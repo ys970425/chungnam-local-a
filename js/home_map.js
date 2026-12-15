@@ -37,7 +37,7 @@
   function scaleFor(k) {   // CSS px / 그림 px
     var bw = board.clientWidth || 1000;
     var x = k * bw * DPR / 1170;
-    var s = x >= 1 ? Math.round(x) : 1 / Math.round(1 / x);
+    var s = x >= 1 ? Math.max(1, Math.round(k === 2 ? x - 0.25 : x)) : 1 / Math.round(1 / x);   // 미니어처·깃발(k=2)은 4:3 화면에서 갑자기 2배로 커져 겹치지 않게 조금 늦게 커짐
     return s / DPR;
   }
   function kOf(n) { return (PXS[n] && PXS[n][2]) || 3; }
@@ -436,6 +436,10 @@
     document.documentElement.style.setProperty("--plq-b", (15 * bs) + "px");
     var snd = soundBtnImg();
     if (snd) fitPx(snd, soundOn ? "ui_sound_on" : "ui_sound_off", 2);
+    if (snd && board.parentNode) {   // 넓은 화면: 지도가 칸보다 낮을 때(4:3)도 소리 단추를 지도 오른쪽 아래 모서리에
+      var dk = board.parentNode, low = dk.getBoundingClientRect().bottom - parseFloat(getComputedStyle(dk).paddingBottom) - board.getBoundingClientRect().bottom;
+      snd.parentNode.style.marginBottom = innerWidth >= 900 ? Math.max(0, low) + 20 + "px" : "";
+    }
     // 책상 배경: 정수배로 화면을 덮는 가장 작은 배율
     var dz = PXS.map_desk;
     if (dz) {
@@ -453,7 +457,9 @@
       drawSea();
     });
     var rzT = null;
-    window.addEventListener("resize", function () { clearTimeout(rzT); rzT = setTimeout(layoutV10, 120); });
+    var rzW = 0, again = function () { clearTimeout(rzT); rzT = setTimeout(function () { rzW = board.clientWidth; layoutV10(); }, 120); };
+    window.addEventListener("resize", again);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (board.clientWidth !== rzW) again(); }).observe(board);   // 창은 그대로인데 지도만 커지는 때(글꼴 늦게 읽힘 등)도 바다를 다시 그림
   }
 
   /* ---------- 알림 ---------- */

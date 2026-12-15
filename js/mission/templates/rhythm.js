@@ -147,7 +147,8 @@
       fx.draw(ctx);
       ctx.restore();
       var fs = Math.round(Math.max(13, lw * 0.16));
-      LANES.forEach(function (ln, i) { K.text(ctx, ln.name + " " + ln.keys[0].toUpperCase(), (i + 0.5) * lw, H - fs, fs); });
+      var over = s.controls.classList.contains("ctl-over");   // 단추가 판 위에 얹힌 화면(4:3 태블릿): 이름은 단추에 있으니 고리 안에 글쇠만(글자 겹침 막기)
+      LANES.forEach(function (ln, i) { K.text(ctx, over ? ln.keys[0].toUpperCase() : ln.name + " " + ln.keys[0].toUpperCase(), (i + 0.5) * lw, over ? hy : H - fs, fs); });
       if (T < 3) K.text(ctx, "재료가 고리에 닿을 때 눌러요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 22)));
       if (K.at(T, 10)) K.text(ctx, "박자가 빨라져요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 20)), { color: "#FFB4A8" });
       if (K.at(T, 20)) K.text(ctx, "두 줄 동시·연타가 나와요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 22)), { color: "#FFB4A8" });
