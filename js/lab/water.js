@@ -9,7 +9,8 @@
     { ink: 50, f: [[6, 80, 20], [74, 80, 20]], r: [], sol: [[[58, 45], [26, 68]], [[42, 45], [74, 68]]] },
     { ink: 56, f: [[74, 82, 20]], r: [[50, 60, 8], [78, 62, 6]], sol: [[[42, 42], [60, 50], [68, 70], [76, 76]]] },
     { ink: 60, f: [[4, 62, 18], [70, 84, 20]], r: [[34, 64, 6], [64, 58, 7]], sol: [[[58, 42], [22, 56]], [[42, 43], [52, 56], [60, 70], [74, 78]]] },
-    { ink: 62, f: [[3, 58, 16], [42, 84, 17], [80, 66, 17]], r: [[50, 56, 8], [26, 74, 7], [72, 80, 6]], sol: [[[58, 40], [20, 52]], [[42, 40], [66, 50], [82, 60]], [[43, 42], [58, 48], null, [74, 58], [60, 76]]] }
+    { ink: 62, f: [[3, 58, 16], [42, 84, 17], [80, 66, 17]], r: [[50, 56, 8], [26, 74, 7], [72, 80, 6]], sol: [[[58, 40], [20, 52]], [[42, 40], [66, 50], [82, 60]], [[43, 42], [58, 48], null, [74, 58], [60, 76]]] },
+    { ink: 64, f: [[4, 84, 18], [78, 50, 18]], r: [[40, 62, 8], [64, 70, 8]], sol: [[[58, 42], [26, 56], [13, 78]], [[42, 40], [79, 48]]] }
   ];
   function Sim(lv, pi) {
     var p = P[pi], G = { p: p, pi: pi, T: 0, drops: [], segs: [], strokes: [], used: 0, ink: p.ink * [1.5, 1.2, 1][lv], need: [12, 15, 18][lv], emit: 0, f: p.f.map(function (q) { return { x: q[0], y: q[1], w: q[2], h: 14, n: 0 }; }), r: p.r, done: false, ev: [], c: 0 };
@@ -39,7 +40,7 @@
     function order(k) { return pi === 4 ? [0, 2, 1][k] : k; }
     return G;
   }
-  var COUNT = [3, 4, 5];
+  var COUNT = [4, 5, 6];
   L.checks.water = function () {
     var out = []; [0, 1, 2].forEach(function (lv) { var t = 0, ok = 0, det = []; for (var i = 0; i < COUNT[lv]; i++) { var G = Sim(lv, i); while (!G.done && G.T < 60) { G.auto(); G.step(); G.ev.length = 0; } if (G.done && G.okLine) ok++; t += G.T; det.push((G.done ? "" : "못품 ") + G.T.toFixed(1) + "초 " + G.f.map(function (f) { return f.n; }).join("/") + (G.okLine ? "" : " 선막힘")); } out.push({ lv: lv, n: COUNT[lv], ok: ok, sec: +t.toFixed(1), det: det }); }); return out;
   };
@@ -60,7 +61,7 @@
     }
     function update(dt) {
       T += dt; fx.update(dt); if (warn > 0) warn -= dt; spl.forEach(function (q) { q.t += dt; }); spl = spl.filter(function (q) { return q.t < 0.35; });
-      if (over) return; acc += dt; while (acc >= STEP) { acc -= STEP; if (BOT) G.auto(); G.step(); }
+      if (Store.testMode) L.G = G; if (over) return; acc += dt; while (acc >= STEP) { acc -= STEP; if (BOT) G.auto(); G.step(); }
       var u = s.W / 100, v = s.H / 100;
       G.ev.forEach(function (e) {
         if (e.k === "in" && spl.length < 8) spl.push({ x: e.x, y: e.f.y + 2, t: 0 }); if (e.k === "full") { fx.judge((e.f.x + e.f.w / 2) * u, (e.f.y - 6) * v, "great", "논에 물이 찼어요!"); }

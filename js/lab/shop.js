@@ -36,7 +36,7 @@
       KIND.forEach(function (k) { if ((G.basket[k] || 0) < (c.need[k] || 0)) miss = k; if ((G.basket[k] || 0) > (c.need[k] || 0)) miss = "x"; });
       if (miss === "x") G.clear(); else if (miss) { if (G.wrapped) G.clear(); else G.add(miss); } else if (!G.wrapped) G.wrap(); else G.give(b);
     };
-    G.score = function () { return Math.min(1000, Math.round(G.coins * [1.5, 1.2, 1.05][lv])); };
+    G.score = function () { return Math.min(1000, Math.round(G.coins * [1.5, 1.1, 1.05][lv])); };
     return G;
   }
   L.checks.shop = function () {

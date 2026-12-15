@@ -1,10 +1,11 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><script>
 var q=new URLSearchParams(location.search),W=+q.get("w"),H=+q.get("h"),list=JSON.parse(q.get("list")),sec=+q.get("sec")||8,i=0;
+function med(a,q){a=a.slice().sort(function(x,y){return x-y});return a.length?a[Math.floor((a.length-1)*q)].toFixed(1):'-'}
 function go(){ if(i>=list.length){console.log("FPSEND");return;}
  var f=document.createElement("iframe");f.style.cssText="border:0;display:block;width:"+W+"px;height:"+H+"px";f.src=list[i];document.body.appendChild(f);
- f.onload=function(){setTimeout(function(){var w=f.contentWindow,n=0,max=0,slow=0,t0=performance.now(),last=t0;
-  function r(t){var n0=performance.now(),d=n0-last;last=n0;n++;if(d>max)max=d;if(d>34)slow++;if(n0-t0<sec*1000)w.requestAnimationFrame(r);
-   else{console.log("FPS|"+list[i].replace(/^.*\//,"")+"|"+(n/((n0-t0)/1000)).toFixed(1)+"|"+max.toFixed(0)+"|"+slow);f.remove();i++;setTimeout(go,300);}}
+ f.onload=function(){setTimeout(function(){var w=f.contentWindow,n=0,A=[],max=0,slow=0,t0=performance.now(),last=t0;
+  function r(t){var n0=performance.now(),d=n0-last;last=n0;n++;A.push(d);if(d>max)max=d;if(d>34)slow++;if(n0-t0<sec*1000)w.requestAnimationFrame(r);
+   else{console.log("FPS|"+list[i].replace(/^.*\//,"")+"|"+(n/((n0-t0)/1000)).toFixed(1)+"|"+max.toFixed(0)+"|"+slow+"|"+med(A,.5)+"|"+med(A,.95)+"|"+med(((w.MissionKit||{}).perf||{}).list||[],.5)+"|"+med(((w.MissionKit||{}).perf||{}).list||[],.95));f.remove();i++;setTimeout(go,300);}}
   w.requestAnimationFrame(r);},3500);};}
 go();
 </script>

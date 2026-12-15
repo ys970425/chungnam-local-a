@@ -2,13 +2,16 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var SEG = 200, MAX = 56, PZ = 4.2, CAMH = 900, DEPTH = 0.84, ROAD = 1150, VIEW = 130;   // MAX = 1초에 지나는 조각 수
+  var SEG = 200, MAX = 56, PZ = 4.2, CAMH = 900, DEPTH = 0.84, ROAD = 1150, VIEW = 130, BEND = 1.35;   // BEND = 굽이를 눈에 더 크게 보이게(모는 힘은 그대로)
+    // MAX = 1초에 지나는 조각 수
   var LIMIT = [[32, 28, 28], [28, 25.5, 25.5], [27, 25, 25]];   // 난이도별 구간 시간(초) — 자동 검사로 확인
   /* 길: [조각 수, 굽이, 언덕 높이] */
-  var PARTS = [[110, 0, 0], [120, 2, 0], [80, 0, 16], [120, -2.6, 0], [90, 0, -10], [130, 3, 12], [90, -1.5, 0], [110, 0, -18], [140, -3.4, 0], [80, 0, 20], [110, 2.4, 6], [100, 0, -20],
-    [130, 3.6, 0], [90, -3, 10], [100, 0, 0], [140, 2, 18], [120, -2.2, -14], [90, 0, 10], [130, 3.2, -8], [130, -3.8, 4], [100, 1.6, -12], [110, 0, 12], [140, 3, 0], [110, -2, -10], [120, 0, 0],
-    [130, -2.8, 14], [100, 1.8, 0], [120, 0, -16], [140, 3.4, 6], [110, -3.2, 0], [90, 0, 14], [130, 2.6, -18], [120, -2, 8], [130, 3, 0], [100, -1.4, -8], [120, 0, 0], [100, 0, 0]];
-  var SIDE = ["road_ginseng_bed", "road_pine", "road_ginseng_bed", "road_hay", "road_stones", "road_rock", "road_pond"];
+  var PARTS = [   // 처음 10초(약 560조각)는 곧고 완만 → 셋째 구간으로 갈수록 굽이·언덕이 심해짐
+    [100, 0, 0], [110, 1.4, 0], [80, 0, 22], [110, -1.6, 0], [90, 0, -24], [80, 0, 0],
+    [110, 2.6, 16], [100, -2.8, 0], [80, 0, -30], [110, 3.2, 10], [90, 0, 34], [110, -3.4, -18], [90, 0, -26], [100, 3, 0], [90, 0, 0],
+    [90, 4, 0], [90, -4.2, 26], [80, 0, -38], [120, 4.4, 14], [80, -3.8, 0], [80, 0, 40], [110, -4.6, -24], [90, 4.2, 0], [80, 0, -30], [110, 4.8, 28], [110, -4.8, 0], [90, 0, -22], [90, 3, 12],
+    [100, 5.2, 0], [100, -5.4, 24], [80, 0, 34], [110, 5.6, -40], [90, -5.2, 0], [100, 5.4, 30], [80, 0, -42], [120, -5.8, 0], [100, 5.4, 20], [100, -5.6, -28], [80, 0, 36], [110, 5.8, -24], [100, -4.8, 0], [80, 2, -20], [130, 0, 0], [100, 0, 0]];
+  var SIDE = ["road_ginseng_bed", "road_pine", "road_ginseng_bed", "road_hay", "road_stones", "road_ginseng_bed", "road_rock", "road_pine", "road_pond"];
   var WD = { road_ginseng_bed: 0.95, road_pine: 1.0, road_hay: 0.6, road_stones: 0.5, road_rock: 0.55, road_pond: 0.7 };
   function ease(a, b, p) { return a + (b - a) * (-Math.cos(p * Math.PI) / 2 + 0.5); }
   function track(lv, seed) {
@@ -17,22 +20,24 @@
       var y0 = y, y1 = y + p[2] * 100;
       for (var i = 0; i < p[0]; i++) {
         var k = i / p[0], c = p[1] * (k < 0.25 ? ease(0, 1, k / 0.25) : k > 0.75 ? ease(1, 0, (k - 0.75) / 0.25) : 1);
-        S.push({ curve: c * [0.8, 1, 1.15][lv], y: ease(y0, y1, k), sp: [] });
+        S.push({ curve: c * [0.85, 1, 1.12][lv], y: ease(y0, y1, k), sp: [] });
       }
       y = y1;
     });
     n = S.length;
     function side(i, d) {
-      if (rnd() > 0.72) return;
+      if (rnd() > 0.82) return;
       var id = SIDE[Math.floor(rnd() * SIDE.length)], w = WD[id];
       S[i].sp.push({ id: id, x: d * (1.22 + w / 2 + rnd() * 0.9), w: w, solid: true });
     }
-    for (i = 20; i < n - 10; i += 5) { side(i, -1); side(i, 1); }
+    for (i = 20; i < n - 10; i += 4) { side(i, -1); side(i + 2, 1); }
+    for (i = 12; i < n - 10; i += 6) [-1, 1].forEach(function (d) { S[i + (d > 0 ? 3 : 0)].sp.push({ id: rnd() < 0.7 ? "road_ginseng_bed" : "road_pine", x: d * (3.3 + rnd() * 0.5), w: 1.1 }); });   // 먼 줄: 인삼밭
+    for (i = 30; i < n - 40; i += 5) if (Math.abs(S[i].curve) > 1.2) S[i].sp.push({ id: "road_flags", x: -Math.sign(S[i].curve) * 1.16, w: 0.24 });   // 굽이 바깥쪽에 깃발을 촘촘히 — 어느 쪽으로 굽는지 멀리서 보임
     var gates = [Math.round(n / 3), Math.round(n * 2 / 3), n - 30];
     function nearGate(i) { return gates.some(function (g) { return Math.abs(g - i) < 12; }); }
-    for (i = 150; i < n - 80; i += Math.round([62, 46, 36][lv] * (0.8 + rnd() * 0.5))) {   // 길 위 상자·건초
+    for (i = 420; i < n - 80; i += Math.round([62, 46, 36][lv] * (0.8 + rnd() * 0.5))) {   // 길 위 상자·건초
       var lane;
-      do { lane = [-0.6, 0, 0.6][Math.floor(rnd() * 3)]; } while (lane === last);
+      do { lane = [-0.62, 0, 0.62][Math.floor(rnd() * 3)]; } while (lane === last);
       last = lane;
       if (!nearGate(i)) S[i].sp.push({ id: rnd() < 0.5 ? "road_crate" : "road_hay", x: lane, w: 0.32, solid: true, road: true });
     }
@@ -45,7 +50,7 @@
   function Sim(lv, seed) {
     var S = track(lv, seed), rnd = L.rng(seed + 9);
     var G = { S: S, lv: lv, z: 0, x: 0, v: 0, t: 0, left: LIMIT[lv][0], gate: 0, boost: 0, gins: 0, hits: 0, spin: 0, over: null, ev: [],
-      rivals: [{ k: "raccoon", z: 34, x: -0.45, tx: -0.45, v: [0.74, 0.8, 0.86][lv] }, { k: "squirrel", z: 62, x: 0.45, tx: 0.45, v: [0.79, 0.85, 0.91][lv] }] };
+      rivals: [0.1, 0.28, 0.48, 0.7, 0.9].map(function (q, i) { var x = [-0.62, 0.62, 0, -0.62, 0.62][i]; return { k: i % 2 ? "squirrel" : "raccoon", q: q, z: 14 + i * 11, x: x, tx: x, v: 0 }; }) };   // q = 길의 어디쯤에서 따라잡게 되는지
     G.rank = function () { return 1 + G.rivals.filter(function (r) { return r.z > G.z; }).length; };
     G.step = function (dt, steer) {
       G.ev.length = 0;
@@ -57,14 +62,20 @@
       var off = Math.abs(G.x) > 1.02;
       if (off) top = MAX * 0.42;
       G.v += G.v < top ? Math.min(top - G.v, (G.boost > 0 ? 60 : 24) * dt) : Math.max(top - G.v, (off ? -70 : -30) * dt);
-      G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.30 * dt;
+      G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.2 * dt;
       G.x = L.clamp(G.x, -2.2, 2.2);
       var z0 = G.z; G.z += G.v * dt; G.off = off;
-      G.rivals.forEach(function (r) {
-        r.z += MAX * r.v * dt * Math.min(1, G.t / 2 + 0.2);
-        if (rnd() < dt * 0.5) r.tx = [-0.55, 0, 0.55][Math.floor(rnd() * 3)];
+      var prog = G.z / S.gates[2];
+      G.rivals.forEach(function (r, i) {
+        /* 앞에 자주 보이게: 따라잡을 곳(q)까지는 내 앞 9~55조각 사이를 지키고, 그 뒤로는 제 빠르기로 달림. 지나친 카트는 조금 느리게 뒤따라와 부딪히면 다시 앞지름 */
+        var gap = r.z - G.z, want = 9 + i * 2 + Math.min(44, Math.max(0, r.q - prog) * 150), tv;
+        if (gap < 0 && prog >= r.q) tv = MAX * [0.84, 0.89, 0.93][lv];
+        else if (prog < r.q) tv = L.clamp(G.v + (want - gap) * 0.9, MAX * 0.5, Math.max(MAX * 1.08, G.v + 12));
+        else tv = MAX * [0.76, 0.8, 0.84][lv];
+        r.v += L.clamp(tv - r.v, -60 * dt, 60 * dt); r.z += r.v * dt;
+        if (rnd() < dt * 0.5) r.tx = [-0.62, 0, 0.62][Math.floor(rnd() * 3)];
         r.x += L.clamp(r.tx - r.x, -0.5 * dt, 0.5 * dt);
-        if (r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > MAX * r.v) { G.v = MAX * r.v * 0.8; G.z = r.z - 1.6; G.ev.push("bump"); }
+        if (r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > r.v) { G.v = r.v * 0.8; G.z = r.z - 1.6; G.ev.push("bump"); }
       });
       for (var i = Math.floor(z0 + PZ); i <= Math.floor(G.z + PZ); i++) (S[i] ? S[i].sp : []).forEach(function (o) {
         if (o.done) return;
@@ -101,20 +112,20 @@
     };
     G.score = function () {
       if (G.over !== "finish") return Math.round(Math.min(1, G.z / S.gates[2]) * 480);
-      return Math.round(520 + [0, 240, 140, 50][G.rank()] + Math.min(140, G.left * 10) + Math.min(100, G.gins * 25));
+      return Math.round(520 + [0, 240, 170, 110, 70, 35, 0][G.rank()] + Math.min(140, G.left * 10) + Math.min(100, G.gins * 25));
     };
     return G;
   }
   L.checks.kart = function () {
     return [0, 1, 2].map(function (lv) {
-      var n = 40, ok = 0, t = 0, left = 99, hits = 0, first = 0;
+      var n = 40, ok = 0, t = 0, left = 99, hits = 0, first = 0, rk = {}, ah = 0, al = 0;
       for (var s = 0; s < n; s++) {
         var G = Sim(lv, 100 + s), st = 0, w = 0;
-        while (!G.over) { if ((w -= 1 / 60) <= 0) { st = G.bot(); w = 0.12; } G.step(1 / 60, st); if (G.gate < 3) left = Math.min(left, G.left); }
-        if (G.over === "finish") { ok++; t += G.t; first += G.rank() === 1 ? 1 : 0; }
+        while (!G.over) { if ((w -= 1 / 60) <= 0) { st = G.bot(); w = 0.12; } G.step(1 / 60, st); al++; if (G.rivals.some(function (r) { return r.z > G.z && r.z - G.z < 45; })) ah++; if (G.gate < 3) left = Math.min(left, G.left); }
+        if (G.over === "finish") { ok++; t += G.t; rk[G.rank()] = (rk[G.rank()] || 0) + 1; first += G.rank() === 1 ? 1 : 0; }
         hits += G.hits;
       }
-      return { lv: lv, n: n, ok: ok, sec: +(t / Math.max(1, ok)).toFixed(1), minLeft: +left.toFixed(1), hits: +(hits / n).toFixed(1), first: first };
+      return { lv: lv, n: n, rk: rk, ahead: Math.round(ah / al * 100) + '%', ok: ok, sec: +(t / Math.max(1, ok)).toFixed(1), minLeft: +left.toFixed(1), hits: +(hits / n).toFixed(1), first: first };
     });
   };
 
@@ -122,8 +133,8 @@
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), lo = L.low(s, 300), fx = K.fx6();
     var I = L.imgs("kart_rabbit kart_rabbit_a kart_rabbit_b kart_rabbit_boost kart_raccoon_1 kart_raccoon_2 kart_squirrel_1 kart_squirrel_2 road_arch road_crate road_finish road_flags road_ginseng_bed road_hay road_pine road_pond road_rock road_stones race_sky item_ginseng tex_floor tex_cobble cr_grass fx_dust");
-    var G = Sim(lv, L.seed()), steer = 0, keyL = 0, keyR = 0, touch = 0, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], gc = document.createElement("canvas");
-    s.hudDefs([{ id: "rank", icon: "v10_road_flags", text: "3위" }, { id: "time", icon: "v10_gi_hourglass", text: "" }, { id: "gate", icon: "v10_road_arch", text: "0/3" }, { id: "spd", icon: "v10_kart_rabbit", text: "0" }]);
+    var G = Sim(lv, L.seed()), steer = 0, keyL = 0, keyR = 0, touch = 0, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], hy = 0, gc = document.createElement("canvas");
+    s.hudDefs([{ id: "rank", icon: "v10_road_flags", text: "6위" }, { id: "time", icon: "v10_gi_hourglass", text: "" }, { id: "gate", icon: "v10_road_arch", text: "0/3" }, { id: "spd", icon: "v10_kart_rabbit", text: "0" }]);
     function left(d) { keyL = d; } function right(d) { keyR = d; }
     api.cleanup(K.keys({ _hold: true, ArrowLeft: left, ArrowRight: right, a: left, d: right }));
     s.canvas.style.touchAction = "none";
@@ -154,18 +165,20 @@
       pts.forEach(function (p) { p.s.sp.forEach(function (o) { if (o.fly) o.fly += dt; }); });
       s.hudSet("rank", G.rank() + "위"); s.hudSet("time", Math.ceil(G.left) + "초"); s.hudSet("gate", G.gate + "/3"); s.hudSet("spd", Math.round(G.v * 1.1) + " km");
     }
+    function mix(a, b) { a = (a >>> 2 & 0x3F3F3F3F) + (b >>> 2 & 0x3F3F3F3F) * 3; return (a | 0xFF000000) >>> 0; }   // 무늬 1 : 색 3
+    var top = 0;
     function ground(W, H, R, hor) {
-      var TR = [L.mips(I("tex_floor")), L.mips(I("tex_floor"), 0.93)], TG = [L.mips(I("cr_grass")), L.mips(I("cr_grass"), 0.94)], TC = [L.mips(I("tex_cobble")), L.mips(I("tex_cobble"), 0.8)];
+      var TR = [L.mips(I("tex_floor")), L.mips(I("tex_floor"), 0.86)], TG = [L.mips(I("cr_grass"), 1, 12), L.mips(I("cr_grass"), 0.86, 12)], TC = [L.mips(I("tex_cobble")), L.mips(I("tex_cobble"), 0.8)];
       if (!TR[0] || !TG[0] || !TC[0]) return false;
       var b0 = Math.floor(G.z), f = G.z - b0, SG = G.S, n = SG.length;
       function seg(i) { return SG[Math.max(0, Math.min(n - 1, i))]; }
       var camY = CAMH + seg(b0 + 4).y + (seg(b0 + 5).y - seg(b0 + 4).y) * f, camX = G.x * ROAD;
       buf.fill(0); pts.length = 0;
-      var cx = 0, dx = -(seg(b0).curve * f), maxy = H, p0 = null;
+      var cx = 0, dx = -(seg(b0).curve * BEND * f), maxy = H, p0 = null;
       for (var i = 0; i < VIEW; i++) {
         var sg = seg(b0 + i), zz = (i - f) * SEG, p = null;
         if (zz > 60) { var sc = DEPTH / zz; p = { s: sg, i: b0 + i, iz: 1 / zz, x: W / 2 + sc * (cx - camX) * R, y: hor - sc * (sg.y - camY) * R, w: sc * ROAD * R, clip: maxy }; }
-        cx += dx; dx += sg.curve;
+        cx += dx; dx += sg.curve * BEND;
         if (!p) continue;
         pts.push(p);
         var q = p0 || { x: p.x, y: Math.max(H, p.y + 1), w: p.w * 1.3, iz: p.iz * 1.3 };
@@ -182,24 +195,36 @@
           for (; j < el; j++) buf[o + j] = mc.d[rv + (Math.floor((j - xx) * rs) & rm)];
           for (; j < er; j++) buf[o + j] = mr.d[rv + (Math.floor((j - xx) * rs) & rm)];
           for (; j < xr; j++) buf[o + j] = mc.d[rv + (Math.floor((j - xx) * rs) & rm)];
+          if (ww > 5) {   // 차선(흰 점선 2줄)과 길 가장자리 빨강·흰 띠
+            var sg8 = Math.floor(wz / SEG), hl = Math.max(0.5, ww * 0.02), he = Math.max(1, ww * 0.06), ec = (sg8 >> 1) & 1 ? 0xFF3A46C8 : 0xFFE2F2FA, q1, q2, e2;
+            if ((sg8 & 7) < 4) for (e2 = -1; e2 < 2; e2 += 2) { q1 = L.clamp(Math.round(xx + e2 * ww / 3 - hl), 0, W); q2 = L.clamp(Math.round(xx + e2 * ww / 3 + hl), 0, W); for (; q1 < q2; q1++) buf[o + q1] = mix(buf[o + q1], 0xFFE2F2FA); }
+            for (q1 = el; q1 < Math.min(er, Math.round(xx - ww + he)); q1++) buf[o + q1] = mix(buf[o + q1], ec);
+            for (q1 = Math.max(el, Math.round(xx + ww - he)); q1 < er; q1++) buf[o + q1] = mix(buf[o + q1], ec);
+          }
           for (; j < W; j++) buf[o + j] = mg.d[gv + (Math.floor((j - xx) * gs) & gm)];
         }
         if (yz < maxy) maxy = yz;
         p0 = p;
       }
-      return true;
+      top = maxy; return true;
     }
     function draw() {
       var W = lo.W, H = lo.H, x = lo.ctx, R = Math.min(W, H * 1.3) / 2, hor = H * 0.44;
       if (!img || img.width !== W || img.height !== H) { img = x.createImageData(W, H); buf = new Uint32Array(img.data.buffer); gc.width = W; gc.height = H; }
       if (!ground(W, H, R, hor)) return;
       x.fillStyle = "#86B04B"; x.fillRect(0, 0, W, H);
-      K.mirrorX(x, I("race_sky"), { x: 4, y: 4, w: 910, h: 206 }, W, skyX * 0.35 + 200, Math.round(hor - H * 0.46), Math.round(H * 0.5));
+      if (!hy) hy = Math.max(hor, Math.min(top, hor + H * 0.2));
+      hy += (Math.max(hor, Math.min(top, hor + H * 0.2)) - hy) * 0.2;   // 고개를 넘을 때 먼 산이 땅과 떨어져 보이지 않게 따라 내려감
+      K.mirrorX(x, I("race_sky"), { x: 4, y: 4, w: 910, h: 206 }, W, skyX * 0.35 + 200, Math.round(hy - H * 0.64), Math.round(H * 0.68));
       gc.getContext("2d").putImageData(img, 0, 0); x.drawImage(gc, 0, 0);
       function spr(im, sx, sy, w, clip, rot) {
         if (!im || !im.ok) return;
         var h = w * im.height / im.width;
         if (clip < sy - h) return;
+        if (!rot) {   // 대부분: 알맞은 크기 그림에서 언덕에 안 가린 위쪽만 바로 그림(빠름)
+          var ch = L.chain(im), k = 0, v = Math.min(1, (clip - sy + h) / h); while (k < ch.length - 1 && ch[k + 1].width >= w) k++;
+          x.drawImage(ch[k], 0, 0, ch[k].width, ch[k].height * v, sx - w / 2, sy - h, w, h * v); return;
+        }
         x.save(); if (clip < sy) { x.beginPath(); x.rect(0, 0, W, clip); x.clip(); }
         L.put(x, im, sx, sy, w, h, { rot: rot }); x.restore();
       }
@@ -209,14 +234,15 @@
         P.s.sp.forEach(function (o) {
           if (o.done && o.item) return;
           var w = o.w * P.w, sx = P.x + o.x * P.w, sy = P.y;
-          if (w < 2 || sx + w < 0 || sx - w > W) return;
+          if (w < 3 || sx + w < 0 || sx - w > W) return;
           if (o.fly) { if (o.fly > 0.7) return; sy -= Math.sin(Math.min(1, o.fly * 1.6) * Math.PI) * w * 1.6; sx += o.fly * w * 3 * (o.x >= G.x ? 1 : -1); }
           if (o.item) sy -= w * (0.35 + 0.12 * Math.sin(T * 5));
-          spr(I(o.id), sx, sy, w, P.clip, o.fly ? o.fly * 8 : 0);
+          if (o.gate) { var ga = (4 * R - w) / R; if (ga <= 0) return; x.globalAlpha = Math.min(1, ga); }   // 문: 화면보다 커지면(지나가는 순간) 흐려짐 — 큰 도트로 화면을 덮지 않게
+          spr(I(o.id), sx, sy, w, P.clip, o.fly ? o.fly * 8 : 0); x.globalAlpha = 1;
         });
-        G.rivals.forEach(function (r) { if (Math.floor(r.z + PZ) === P.i) spr(I("kart_" + r.k + "_" + (1 + Math.floor(T * 6) % 2)), P.x + r.x * P.w, P.y, 0.36 * P.w, P.clip, 0); });
+        G.rivals.forEach(function (r) { if (Math.floor(r.z + PZ) === P.i) spr(I("kart_" + r.k + "_" + (1 + Math.floor(T * 6) % 2)), P.x + r.x * P.w, P.y, 0.42 * P.w, P.clip, 0); });
       }
-      var kw = R * 2 * 0.2, ky = H * 0.965 + Math.sin(T * 30) * Math.min(1, G.v / MAX) * (G.off ? 2 : 0.6);
+      var kw = R * 2 * (W < H ? 0.27 : 0.2), ky = H * 0.965 + Math.sin(T * 30) * Math.min(1, G.v / MAX) * (G.off ? 2 : 0.6);
       var pose = G.boost > 0 ? "kart_rabbit_boost" : steer < 0 ? "kart_rabbit_b" : steer > 0 ? "kart_rabbit_a" : "kart_rabbit";
       x.fillStyle = "rgba(30,18,6,.35)"; x.beginPath(); x.ellipse(W / 2, H * 0.955, kw * 0.46, H * 0.018, 0, 0, 7); x.fill();
       L.put(x, I(pose), W / 2, ky, kw, null, { rot: G.spin > 0 ? Math.sin(G.spin * 25) * 0.15 : 0 });

@@ -9,11 +9,11 @@
       while (LN.length <= i) {
         var n = LN.length, k = n < 2 ? "grass" : null;
         if (!k) { if (!lane.q || !lane.q.length) { var w = rnd() < 0.58, c = 1 + Math.floor(rnd() * [2, 3, 3][lv]); lane.q = []; for (var j = 0; j < c; j++) lane.q.push(w ? "water" : "road"); lane.q.push("grass"); } k = lane.q.shift(); }
-        var o = { k: k, v: 0, o: [], key: null }, hard = Math.min(1, n / 40), x;
+        var o = { k: k, v: 0, o: [], key: null }, hard = Math.min(1.5, Math.max(0, n - 8) / 35), x;
         if (k === "grass") { if (n > 1) { var m = Math.floor(rnd() * 3), used = {}; while (m-- > 0) { x = Math.floor(rnd() * COLS); if (!used[x]) { used[x] = 1; o.o.push({ x: x + 0.5, id: rnd() < 0.5 ? "cr_stone" : "cr_lotus" }); } } if (rnd() < 0.3) { x = Math.floor(rnd() * COLS); if (!used[x]) o.key = x + 0.5; } } }
         else {
           lane.d = -(lane.d || (rnd() < 0.5 ? 1 : -1)); var num = k === "water" ? [5, 4, 4][lv] : [2, 2, 3][lv], gap = SPAN / num, s0 = rnd() * SPAN;
-          o.v = lane.d * (k === "water" ? [0.45, 0.65, 0.85][lv] : [1.1, 1.6, 2.1][lv]) * (0.8 + rnd() * 0.4 + hard * 0.35);
+          o.v = lane.d * (k === "water" ? [0.45, 0.65, 0.85][lv] : [1.1, 1.6, 2.1][lv]) * (0.8 + rnd() * 0.4 + hard * 0.6);
           for (var q = 0; q < num; q++) { var big = k === "water" ? (q === 0 ? 1 : rnd()) : rnd(); o.o.push({ x: s0 + q * gap + (rnd() - 0.5) * 0.5, w: k === "water" ? (big > 0.35 ? 1.7 : 1.3) : 1.8, id: k === "water" ? (big > 0.75 ? "cr_lily_flower" : big > 0.35 ? "cr_lily_big" : "cr_lily_small") : (big < 0.55 ? "cr_oxcart" : "cr_wagon") }); }
         }
         LN.push(o);
@@ -57,7 +57,7 @@
       var danger = o.k === "road" && (cartHit(G.r, G.x, G.T + 0.35, 0.35) || cartHit(G.r, G.x, G.T + 0.6, 0.35)), edge = o.k === "water" && (G.x < 1.3 && o.v < 0 || G.x > COLS - 1.3 && o.v > 0);
       if (danger || edge || (bl.k === "grass" && o.k === "road") || (bl.k === "grass" && o.k !== "road" && !(G.T * 4 % 3 > 1)) || (o.k === "grass" && G.T - G.bT > 1.6)) { if (ok(G.r, x1, t)) return G.go(mid); if ((danger || edge) && G.r > 0 && ok(G.r - 1, G.x, t)) { G.back = rnd() < 0.5 ? "left" : "right"; return G.go("down"); } var other = mid === "left" ? "right" : "left"; if (danger && ok(G.r, G.x + (other === "right" ? 1 : -1), t)) return G.go(other); }
     };
-    G.score = function () { return Math.min(1000, Math.round(G.best * 14 + G.keys * 40)); };
+    G.score = function () { return Math.min(1000, Math.round(G.best * [10, 11, 12.5][lv] + G.keys * 40)); };
     return G;
   }
   L.checks.lily = function () {
@@ -74,7 +74,7 @@
     function go(d) { return function (on) { if (on !== false && !over) G.go(d); }; }
     api.cleanup(K.keys({ ArrowUp: go("up"), ArrowDown: go("down"), ArrowLeft: go("left"), ArrowRight: go("right"), " ": go("up"), w: go("up"), s: go("down"), a: go("left"), d: go("right") }));
     K.holdButtons(s.controls, [{ id: "left", label: "◀" }, { id: "up", label: "▲" }, { id: "down", label: "▼" }, { id: "right", label: "▶" }], function (id, on) { if (on && !over) G.go(id); });
-    s.canvas.style.touchAction = "none"; K.swipe(s.canvas, function (d) { if (!over) G.go(d === "tap" ? "up" : d); });
+    if (Store.testMode) L.G = G; s.canvas.style.touchAction = "none"; K.swipe(s.canvas, function (d) { if (!over) G.go(d === "tap" ? "up" : d); });
     /* 줄 바닥 무늬: 2칸짜리 그림을 칸 크기로 한 번만 만들어 둠 */
     function tile(id, u) {
       var key = id + u; if (tiles[key]) return tiles[key]; var im = I(id); if (!im || !im.ok) return null; var c = document.createElement("canvas"), n = Math.max(8, Math.round(u)); c.width = n * 2; c.height = n * (id === "cr_path" ? 1 : 2); var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
@@ -103,7 +103,7 @@
       for (r = r0; r <= r1; r++) {
         var o = G.lane(r), y = Y(r) - u / 2, t = tile(o.k === "grass" ? "cr_grass" : o.k === "road" ? "cr_path" : "cr_water", u); if (!t) continue;
         var sh = t.height > t.width / 2 ? t.height / 2 : t.height, sy0 = t.height > t.width / 2 && r % 2 ? sh : 0, off = o.k === "water" ? ((G.T * o.v * 0.5 * u) % (2 * u)) : 0;
-        for (var x = off - 2 * u; x < s.W; x += 2 * u) c.drawImage(t, 0, sy0, t.width, sh, Math.round(x), Math.round(y), t.width, Math.ceil(u) + 1);
+        for (var x = off - 2 * u; x < s.W; x += 2 * u) c.drawImage(t, 0, sy0, t.width, sh, Math.round(x), Math.round(y), Math.ceil(2 * u) + 1, Math.ceil(u) + 1);
         if (o.k === "water") { c.fillStyle = "rgba(10,50,70,.28)"; if (G.lane(r + 1).k !== "water") c.fillRect(0, y, s.W, u * 0.09); }
       }
       for (r = r1; r >= r0; r--) {
@@ -116,7 +116,7 @@
       if (!(G.hurt > 0 && G.hx !== undefined && G.lane(G.r).k === "water")) {
         var k = G.hop > 0 ? 1 - G.hop / HOP : 1, px = G.fx + (G.x - G.fx) * k, pr = G.fr + (G.r - G.fr) * k; if (k === 1) { px = G.x; pr = G.r; } var lift = Math.sin(k * Math.PI) * u * 0.35;
         c.fillStyle = "rgba(20,30,10,.3)"; c.beginPath(); c.ellipse(px * u, Y(pr) + u * 0.34, u * 0.28, u * 0.09, 0, 0, 7); c.fill();
-        var id = "cr_rabbit_" + G.face, hh = u * (G.face === "up" || G.face === "down" ? 1.12 : 0.98), im = I(id); if (im && im.ok) L.put(c, im, px * u, Y(pr) + u * 0.42 - lift, hh * im.width / im.height, hh, { alpha: G.safe > 0 && Math.floor(T * 12) % 2 ? 0.5 : 1, rot: G.hurt > 0 ? Math.sin(T * 30) * 0.2 : 0 });
+        var id = "cr_rabbit_" + G.face, hh = u * (G.face === "up" || G.face === "down" ? 1 : 0.98), im = I(id); if (im && im.ok) L.put(c, im, px * u, Y(pr) + u * 0.42 - lift, hh * im.width / im.height, hh, { alpha: G.safe > 0 && Math.floor(T * 12) % 2 ? 0.5 : 1, rot: G.hurt > 0 ? Math.sin(T * 30) * 0.2 : 0 });
       }
       fx.draw(c); if (T < 3.5) L.text(c, "연잎만 밟고 건너요!", s.W / 2, s.H * 0.14, Math.max(15, s.W / 30)); c.restore();
     }

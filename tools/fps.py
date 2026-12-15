@@ -11,6 +11,6 @@ p=subprocess.Popen([B,'--headless=new','--allow-file-access-from-files','--enabl
 t=threading.Timer(30+len(L)*(float(S)+12),p.kill); t.start()
 for b in p.stderr:
     l=b.decode('utf-8','replace')
-    if '"FPS|' in l: a=l.split('"')[1].split('|'); print('%-70s %5s fps  최대 %4sms  느린 프레임 %s'%(a[1],a[2],a[3],a[4]),flush=True)
+    if '"FPS|' in l: a=l.split('"')[1].split('|'); print('%-70s %5s fps  최대 %4sms  느린 프레임 %s  간격 중간 %sms·95%% %sms  게임 계산 중간 %sms·95%% %sms'%tuple(a[1:9]),flush=True)
     if 'FPSEND' in l: break
 t.cancel(); p.kill(); p.wait(); shutil.rmtree(P,ignore_errors=True)

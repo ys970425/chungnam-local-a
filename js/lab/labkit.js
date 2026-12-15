@@ -26,12 +26,12 @@
     return im._chain = a;
   };
   /* 정사각 무늬 → [{n, d:Uint32Array}] (n = 2의 거듭제곱) */
-  L.mips = function (im, bright) {
+  L.mips = function (im, bright, crop, rep) {
     if (!im || !im.ok) return null;
-    var key = "_mip" + (bright || 1); if (im[key]) return im[key];
-    var out = [], n = 128, c = document.createElement("canvas"); c.width = c.height = n;
+    rep = rep || 1; var key = "_mip" + (bright || 1) + "x" + rep; if (im[key]) return im[key];
+    var out = [], n = 128 * rep, c = document.createElement("canvas"); c.width = c.height = n;
     var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
-    x.drawImage(im, 4, 4, im.width - 8, im.height - 8, 0, 0, n, n);   // 가장자리 줄은 뺌(이음매)
+    var e = crop || 4; for (var a = 0; a < rep; a++) for (var b = 0; b < rep; b++) x.drawImage(im, e, e, im.width - e * 2, im.height - e * 2, a * 128, b * 128, 128, 128);   // 가장자리 줄은 뺌(이음매)
     while (n >= 1) {
       var p = c.getContext("2d").getImageData(0, 0, n, n).data;
       if (bright) for (var i = 0; i < p.length; i += 4) { p[i] *= bright; p[i + 1] *= bright; p[i + 2] *= bright; }
@@ -41,6 +41,22 @@
       c = half(c); n >>= 1;
     }
     return im[key] = out;
+  };
+  /* 벽 무늬 짜기: 그림을 원래 도트 크기(반)로 줄여 세로 3칸 × 가로 3칸으로 이어 붙인 벽 한 장 → 단계별로 줄인 픽셀 묶음.
+     rows = 위에서부터 그림 3개, door = 가운데 아래에 얹을 문 그림. 가까이 가도 도트가 크게 깨지지 않고 벽마다 도트 크기가 같음 */
+  var T1 = 92;
+  L.wall = function (key, rows, bright, door) {
+    if (!rows.every(function (r) { return r && r.ok; }) || (door && !door.ok)) return null;
+    var B = L.wall.c || (L.wall.c = {}); key += "_" + bright; if (B[key]) return B[key];
+    var n = T1 * 3, c = document.createElement("canvas"), x = c.getContext("2d"), out = []; c.width = c.height = n; x.imageSmoothingEnabled = false;
+    rows.forEach(function (im, r) { for (var i = 0; i < 3; i++) x.drawImage(im, 4, 4, im.width - 8, im.height - 8, i * T1, r * T1, T1, T1); });
+    if (door) x.drawImage(door, 4, 4, door.width - 8, door.height - 8, T1 / 2, T1, T1 * 2, T1 * 2);
+    for (;;) {
+      n = c.width; var p = c.getContext("2d").getImageData(0, 0, n, n).data;
+      for (var j = 0; j < p.length; j += 4) { p[j] *= bright; p[j + 1] *= bright; p[j + 2] *= bright; p[j + 3] = 255; }
+      out.push({ n: n, d: new Uint32Array(p.buffer.slice(0)) }); if (n < 12) break; c = half(c);
+    }
+    return B[key] = out;
   };
   L.low = function (s, h) {
     var c = document.createElement("canvas"), x = c.getContext("2d"), o = { c: c, ctx: x, W: 0, H: 0 };
