@@ -1,0 +1,102 @@
+/* =========================================================
+   실험 게임(lab.html) 공통 도구 — LabKit(L)
+   게임마다 js/lab/<이름>.js 가 MissionTemplates.lab_<이름>(api, cfg) 를 만들고,
+   규칙(Sim)은 화면과 나눠 L.checks.<이름>() 자동 검사가 같은 코드를 씀.
+   - L.lv(cfg)          : 0 초급 · 1 중급 · 2 고급
+   - L.rng(seed)        : 같은 씨앗이면 같은 순서의 무작위
+   - L.mips(im, bright) : 그림을 반씩 줄인 픽셀 묶음(땅·벽을 원근으로 깔 때)
+   - L.low(s, h)        : 낮은 해상도 캔버스(확대해서 보여 줌)
+   - L.put(ctx, im, x, y, w, h, o) : 줄여 둔 그림 중 알맞은 크기를 골라 그림(x 가운데, y 바닥)
+   - L.end(api, fx, s, points, text) : CLEAR! 를 띄우고 판을 끝냄
+   ========================================================= */
+(function () {
+  "use strict";
+  var K = window.MissionKit, L = { checks: {} }, LV = { beginner: 0, normal: 1, hard: 2 };
+  L.lv = function (cfg) { var v = LV[(cfg || {}).level]; return v === undefined ? 1 : v; };
+  L.rng = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  L.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+
+  function half(c) {
+    var d = document.createElement("canvas"); d.width = Math.max(1, c.width >> 1); d.height = Math.max(1, c.height >> 1);
+    var x = d.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, d.width, d.height); return d;
+  }
+  L.chain = function (im) {
+    if (im._chain) return im._chain;
+    var a = [im], c = im; while (Math.min(c.width, c.height) > 8) { c = half(c); a.push(c); }
+    return im._chain = a;
+  };
+  /* 정사각 무늬 → [{n, d:Uint32Array}] (n = 2의 거듭제곱) */
+  L.mips = function (im, bright) {
+    if (!im || !im.ok) return null;
+    var key = "_mip" + (bright || 1); if (im[key]) return im[key];
+    var out = [], n = 128, c = document.createElement("canvas"); c.width = c.height = n;
+    var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    x.drawImage(im, 4, 4, im.width - 8, im.height - 8, 0, 0, n, n);   // 가장자리 줄은 뺌(이음매)
+    while (n >= 1) {
+      var p = c.getContext("2d").getImageData(0, 0, n, n).data;
+      if (bright) for (var i = 0; i < p.length; i += 4) { p[i] *= bright; p[i + 1] *= bright; p[i + 2] *= bright; }
+      for (var j = 3; j < p.length; j += 4) p[j] = 255;
+      out.push({ n: n, d: new Uint32Array(p.buffer.slice(0)) });
+      if (n === 1) break;
+      c = half(c); n >>= 1;
+    }
+    return im[key] = out;
+  };
+  L.low = function (s, h) {
+    var c = document.createElement("canvas"), x = c.getContext("2d"), o = { c: c, ctx: x, W: 0, H: 0 };
+    o.fit = function () {
+      var H = h, W = Math.round(h * s.W / s.H); if (W < 220) { W = 220; H = Math.round(220 * s.H / s.W); }
+      if (o.W === W && o.H === H) return;
+      o.W = c.width = W; o.H = c.height = H; x.imageSmoothingEnabled = false;
+    };
+    o.show = function (ctx) { ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, s.W, s.H); };
+    o.fit(); return o;
+  };
+  L.put = function (ctx, im, x, y, w, h, o) {
+    if (!im || !im.ok || w < 1) return;
+    o = o || {};
+    var a = L.chain(im), i = 0; while (i < a.length - 1 && a[i + 1].width >= w) i++;
+    if (!h) h = w * im.height / im.width;
+    var pic = a[i];
+    if (ctx.imageSmoothingEnabled) pic = L.fit(im, pic, w, h, ctx);   // 화면 해상도로 그릴 때: 그 크기로 한 번 줄여 둔 것을 1:1 로
+    ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+    ctx.translate(x, y - h / 2); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1);
+    ctx.drawImage(pic, -w / 2, -h / 2, w, h); ctx.restore();
+  };
+  /* 크기마다 한 번만 부드럽게 줄여 둠(그래픽 가속이 없는 컴퓨터에서도 빠르게). 크기가 계속 바뀌면 40개까지만 */
+  function scaled(src, sx, sy, sw, sh, w, h) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); return c;
+  }
+  L.dpr = function (ctx) { return ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1; };
+  L.fit = function (im, src, w, h, ctx) {
+    var d = L.dpr(ctx), q = function (v) { v *= d; return Math.max(1, v < 40 ? Math.round(v) : Math.round(v / 3) * 3); }, W = q(w), H = q(h), k = W + "x" + H, F = im._fit || (im._fit = { n: 0, m: {} });
+    if (F.m[k]) return F.m[k];
+    if (F.n >= 40) { F.n = 0; F.m = {}; }
+    F.n++; return F.m[k] = scaled(src, 0, 0, src.width, src.height, W, H);
+  };
+  /* 배경: 그림의 한 부분을 판 크기로 한 번만 늘려 두고 그대로 깔기 */
+  L.bg = function (ctx, im, sx, sy, sw, sh, dx, dy, dw, dh) {
+    if (!im || !im.ok) return;
+    var d = L.dpr(ctx), W = Math.round(dw * d), H = Math.round(dh * d), k = [sx, sy, sw, sh, W, H].join(), B = im._bg;
+    if (!B || B.k !== k) B = im._bg = { k: k, c: scaled(im, sx, sy, sw, sh, W, H) };
+    ctx.drawImage(B.c, dx, dy, dw, dh);
+  };
+  L.end = function (api, fx, s, points, text, kind) {
+    if (L._over) return;
+    L._over = true;
+    fx.judge(s.W / 2, s.H * 0.42, kind || "clear");
+    if (text) api.say(text, "cheer");
+    api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, 1500);
+  };
+  L.begin = function () { L._over = false; };
+  /* 확인 모드에서 저절로 놀기: #...&bot=1 */
+  L.bot = function () { return !!(window.Store && Store.testMode && /bot=1/.test(location.hash)); };
+  L.seed = function () { return window.Store && Store.testMode ? 7 : Math.floor(Math.random() * 1e6); };
+  L.imgs = function (names) {
+    var SP = K.sprites(names.split(" ").map(function (i) { return "v10_" + i; }));
+    return function (n) { return SP["v10_" + n]; };
+  };
+  L.text = function (ctx, t, x, y, size, color) { K.text(ctx, t, x, y, Math.round(size), { color: color || "#FFF4D6", weight: "800" }); };
+  window.LabKit = L;
+})();

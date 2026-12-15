@@ -1,0 +1,155 @@
+/* 실험 3. 읍성 1인칭 탐험 — 한 줄씩 빛을 쏘아 벽까지 거리를 재는 방식(레이캐스팅). 낮은 해상도로 그려 키움
+   깃발 3개를 모으면 성문이 열림. 거위는 "지나지 않아도 모두 갈 수 있는 길"에서만 왔다 갔다 함(자동 검사로 확인) */
+(function () {
+  "use strict";
+  var K = window.MissionKit, L = window.LabKit;
+  var DUR = 90, SIZE = [11, 13, 15], GEESE = [2, 3, 4];
+  var D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  function bfs(M, sx, sy, block) {
+    var n = M.n, dist = new Int32Array(n * n).fill(-1), q = [sy * n + sx]; dist[q[0]] = 0;
+    for (var h = 0; h < q.length; h++) { var c = q[h], x = c % n, y = (c / n) | 0; D4.forEach(function (d) { var k = (y + d[1]) * n + x + d[0]; if (!M.w[k] && dist[k] < 0 && !(block && block[k])) { dist[k] = dist[c] + 1; q.push(k); } }); }
+    return dist;
+  }
+  function build(lv, seed) {
+    for (var tryN = 0; tryN < 60; tryN++) {
+      var rnd = L.rng(seed * 101 + tryN), n = SIZE[lv], M = { n: n, w: new Uint8Array(n * n).fill(1) }, st = [[1, 1]], i, k; M.w[n + 1] = 0;
+      while (st.length) {
+        var t = st[st.length - 1], o = D4.filter(function (d) { var x = t[0] + d[0] * 2, y = t[1] + d[1] * 2; return x > 0 && y > 0 && x < n - 1 && y < n - 1 && M.w[y * n + x]; });
+        if (!o.length) { st.pop(); continue; }
+        var d = o[Math.floor(rnd() * o.length)]; M.w[(t[1] + d[1]) * n + t[0] + d[0]] = 0; M.w[(t[1] + d[1] * 2) * n + t[0] + d[0] * 2] = 0; st.push([t[0] + d[0] * 2, t[1] + d[1] * 2]);
+      }
+      // 막다른 길을 줄이고 돌아갈 길을 만듦
+      var open = [8, 14, 20][lv], g = 0;
+      while (open > 0 && g++ < 900) { var x = 1 + Math.floor(rnd() * (n - 2)), y = 1 + Math.floor(rnd() * (n - 2)); k = y * n + x; if (!M.w[k]) continue; var h = !M.w[k - 1] && !M.w[k + 1] && M.w[k - n] && M.w[k + n], v = !M.w[k - n] && !M.w[k + n] && M.w[k - 1] && M.w[k + 1]; if (h || v) { M.w[k] = 0; open--; } }
+      var dist = bfs(M, 1, 1), far = [];
+      for (i = 0; i < n * n; i++) if (dist[i] >= 4 && (i % n) % 2 && ((i / n) | 0) % 2) far.push(i);
+      // 깃발: 서로 멀리, 문: 바깥 벽(오른쪽이나 아래) 중 먼 곳
+      var flags = [], cand = far.slice().sort(function (a, b) { return dist[b] - dist[a]; });
+      for (i = 0; i < cand.length && flags.length < 3; i++) { var c = cand[i]; if (flags.every(function (f) { return Math.abs(f % n - c % n) + Math.abs(((f / n) | 0) - ((c / n) | 0)) >= n * 0.45; })) flags.push(c); }
+      if (flags.length < 3) continue;
+      var gate = null; for (i = n - 2; i > 1 && !gate; i -= 1) if (!M.w[i * n + n - 2] && flags.indexOf(i * n + n - 2) < 0) gate = { k: i * n + n - 1, from: i * n + n - 2 };
+      if (!gate) continue;
+      M.w[gate.k] = 9;
+      // 벽 무늬: 1 돌, 2 이끼, 3 거친 돌, 4 기와 담
+      for (i = 0; i < n * n; i++) if (M.w[i] === 1) { var r = rnd(); M.w[i] = r < 0.5 ? 1 : r < 0.72 ? 2 : r < 0.86 ? 3 : 4; }
+      // 거위: 길 3칸을 막아도 모든 깃발·문에 갈 수 있는 곳에만
+      var geese = [], blocked = {}, must = flags.concat([gate.from]);
+      for (g = 0; g < 500 && geese.length < GEESE[lv]; g++) {
+        var s = Math.floor(rnd() * n * n), dr = rnd() < 0.5 ? 1 : n, cells = [s, s + dr, s + 2 * dr];
+        if (cells.some(function (q) { return q >= n * n || M.w[q] || blocked[q] || must.indexOf(q) >= 0 || dist[q] < 4; })) continue;
+        var b = Object.assign({}, blocked); cells.forEach(function (q) { b[q] = 1; }); var ds = bfs(M, 1, 1, b);
+        if (must.every(function (m) { return ds[m] >= 0; })) { blocked = b; geese.push({ a: cells[0], b: cells[2], p: rnd(), dir: 1 }); }
+      }
+      var used = must.concat(Object.keys(blocked).map(Number)), deco = [], chest = [];
+      far.forEach(function (c) { if (used.indexOf(c) < 0 && rnd() < 0.5) { if (chest.length < 2) chest.push(c); else if (deco.length < 5) deco.push({ c: c, id: rnd() < 0.6 ? "fp_brazier" : "fp_well" }); } });
+      M.flags = flags; M.gate = gate; M.geese = geese; M.blocked = blocked; M.deco = deco; M.chest = chest; M.dist = dist;
+      return M;
+    }
+    return null;
+  }
+  function route(M, seed) {   // 거위 길을 안 지나고 깃발 셋 → 문까지 가장 짧은 걸음 수
+    var best = 1e9, F = M.flags, P = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], n = M.n, ds = F.map(function (f) { return bfs(M, f % n, (f / n) | 0, M.blocked); }), d0 = bfs(M, 1, 1, M.blocked); void seed;
+    P.forEach(function (p) { var a = d0[F[p[0]]], b = ds[p[0]][F[p[1]]], c = ds[p[1]][F[p[2]]], e = ds[p[2]][M.gate.from]; if (Math.min(a, b, c, e) >= 0) best = Math.min(best, a + b + c + e); });
+    return best;
+  }
+  L.checks.fort = function () {
+    return [0, 1, 2].map(function (lv) {
+      var n = 300, ok = 0, mx = 0, g = 0;
+      for (var i = 0; i < n; i++) { var M = build(lv, i + 1); if (!M) continue; var r = route(M); if (r < 1e8) { ok++; mx = Math.max(mx, r); } g += M.geese.length; }
+      return { lv: lv, n: n, ok: ok, maxSteps: mx, maxSec: +(mx / SPEED[lv]).toFixed(0), geese: +(g / n).toFixed(1) };
+    });
+  };
+  var SPEED = [2.3, 2.5, 2.7], TURN = [1.9, 2.3, 2.6];
+
+  function run(api, cfg) {
+    L.begin();
+    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.15, flex: 1.0, flexPhone: 1.35 }), lo = L.low(s, 240), fx = K.fx6(), M = build(lv, L.seed() + 1), n = M.n, T = 0, over = false, BOT = L.bot();
+    var I = L.imgs("tex_wall tex_wall_moss tex_wall_rough tex_roof_wall tex_gate tex_floor tex_cobble race_sky fp_flag_red fp_flag_blue fp_flag_yellow fp_goose_1 fp_goose_2 fp_brazier fp_well fp_chest"), WT = ["", "tex_wall", "tex_wall_moss", "tex_wall_rough", "tex_roof_wall"];
+    var P = { x: 1.5, y: 1.5, a: 0 }, FL = M.flags.map(function (c, i) { return { c: c, id: ["fp_flag_red", "fp_flag_blue", "fp_flag_yellow"][i], got: false }; }), CH = M.chest.map(function (c) { return { c: c, got: false }; }), seen = {}, backs = 0, safe = 0, bonus = 0, leftT = DUR, img, buf, zb, gc = document.createElement("canvas");
+    for (var a0 = 0; a0 < 4; a0++) if (!M.w[(1 + D4[a0][1]) * n + 1 + D4[a0][0]]) { P.a = a0 * Math.PI / 2; break; }
+    s.hudDefs([{ id: "flag", icon: "v10_fp_flag_red", text: "0/3" }, { id: "gate", icon: "v10_tex_gate", text: "닫힘" }]);
+    var key = { u: 0, d: 0, l: 0, r: 0 }, map = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" }, km = { _hold: true };
+    Object.keys(map).forEach(function (k) { km[k] = function (on) { key[map[k]] = on ? 1 : 0; }; }); api.cleanup(K.keys(km));
+    K.holdButtons(s.controls, [{ id: "l", label: "◀ 돌기" }, { id: "u", label: "▲ 앞으로" }, { id: "d", label: "▼ 뒤로" }, { id: "r", label: "돌기 ▶" }], function (id, on) { key[id] = on ? 1 : 0; });
+    s.canvas.style.touchAction = "none"; var drag = null;
+    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); drag = s.toLocal(e).x; try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    s.canvas.addEventListener("pointermove", function (e) { if (drag !== null) { var x = s.toLocal(e).x; P.a -= (x - drag) / s.W * 2.4; drag = x; } });
+    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { drag = null; }); });
+    s.onResize = function () { lo.fit(); }; if (Store.testMode) L.G = P;
+    function solid(x, y) { return M.w[Math.floor(y) * n + Math.floor(x)] > 0; }
+    function got() { return FL.filter(function (f) { return f.got; }).length; }
+    function move(dx, dy) { var r = 0.22; if (!solid(P.x + dx + Math.sign(dx) * r, P.y - r) && !solid(P.x + dx + Math.sign(dx) * r, P.y + r)) P.x += dx; if (!solid(P.x - r, P.y + dy + Math.sign(dy) * r) && !solid(P.x + r, P.y + dy + Math.sign(dy) * r)) P.y += dy; }
+    function near(c, r) { return Math.hypot(c % n + 0.5 - P.x, ((c / n) | 0) + 0.5 - P.y) < r; }
+    function goose(g) { var ax = g.a % n + 0.5, ay = ((g.a / n) | 0) + 0.5, bx = g.b % n + 0.5, by = ((g.b / n) | 0) + 0.5; return { x: ax + (bx - ax) * g.p, y: ay + (by - ay) * g.p }; }
+    /* 저절로 걷기(확인 모드): 가까운 깃발 → 문 */
+    function bot(dt) {
+      var tg = FL.filter(function (f) { return !f.got; }), bd = 1e9, goal = M.gate.from, cx = Math.floor(P.x), cy = Math.floor(P.y), ds;
+      tg.forEach(function (f) { var d = bfs(M, f.c % n, (f.c / n) | 0, M.blocked)[cy * n + cx]; if (d >= 0 && d < bd) { bd = d; goal = f.c; } });
+      ds = bfs(M, goal % n, (goal / n) | 0, M.blocked); var bx = P.x, by = P.y, best = ds[cy * n + cx];
+      if (best === 0 && goal === M.gate.from) { bx = n; by = cy + 0.5; } else D4.forEach(function (d) { var k = (cy + d[1]) * n + cx + d[0]; if (ds[k] >= 0 && ds[k] < best) { best = ds[k]; bx = cx + d[0] + 0.5; by = cy + d[1] + 0.5; } });
+      var da = Math.atan2(by - P.y, bx - P.x) - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); P.a += L.clamp(da, -TURN[lv] * dt, TURN[lv] * dt); return Math.abs(da) < 0.3 ? 1 : 0;
+    }
+    function step(dt) {
+      T += dt; leftT -= dt; if (safe > 0) safe -= dt;
+      var f = key.u - key.d; if (BOT || stepBot) f = bot(dt); else P.a += (key.r - key.l) * TURN[lv] * dt;
+      if (f) move(Math.cos(P.a) * f * SPEED[lv] * (f < 0 ? 0.7 : 1) * dt, Math.sin(P.a) * f * SPEED[lv] * (f < 0 ? 0.7 : 1) * dt);
+      var c = Math.floor(P.y) * n + Math.floor(P.x); seen[c] = 1;
+      FL.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; fx.judge(s.W / 2, s.H * 0.4, "great", "깃발 " + got() + "/3"); K.sfx("item"); api.say(got() === 3 ? "깃발을 다 모았어요! 이제 성문을 찾아요." : "깃발을 찾았어요! " + (3 - got()) + "개 남았어요.", "cheer"); } });
+      CH.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; bonus++; fx.pop(s.W / 2, s.H * 0.5, "보물 상자 +50"); } });
+      M.geese.forEach(function (g) {
+        g.p += g.dir * dt * [0.2, 0.26, 0.32][lv]; if (g.p > 1) { g.p = 1; g.dir = -1; } if (g.p < 0) { g.p = 0; g.dir = 1; }
+        var o = goose(g); if (safe <= 0 && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) { P.x = P.y = 1.5; safe = 2; backs++; fx.shake(0.6); fx.judge(s.W / 2, s.H * 0.4, "miss", "꽥! 처음 자리로"); api.say("거위를 만나 처음 자리로 돌아왔어요. 깃발은 그대로예요.", "sad"); }
+      });
+      if (got() === 3 && Math.floor(P.y) * n + n - 2 === M.gate.from && c === M.gate.from && P.x > n - 1.55) finish(true);
+      else if (c === M.gate.from && got() < 3 && P.x > n - 1.55 && !(T < (step.n || 0))) { step.n = T + 3; api.say("성문이 잠겨 있어요. 깃발 " + (3 - got()) + "개를 더 찾아요!", "point"); }
+    }
+    var stepBot = false;
+    function finish(win) { if (over) return; over = true; L.end(api, fx, s, win ? 560 + Math.min(300, Math.max(0, leftT) * 8) + bonus * 50 + (backs ? 0 : 40) : got() * 130 + bonus * 50, win ? "성문을 나왔어요! " + Math.round(T) + "초 걸렸어요." : "시간이 다 됐어요! 깃발 " + got() + "개를 찾았어요.", win ? "clear" : "good"); }
+    function draw() {
+      var W = lo.W, H = lo.H, x = lo.ctx, TX = WT.map(function (t) { return t ? L.mips(I(t)) : null; }), TD = WT.map(function (t) { return t ? L.mips(I(t), 0.78) : null; }), GT = L.mips(I("tex_gate")), FT = L.mips(I("tex_cobble"), 0.95), sky = I("race_sky");
+      if (!TX[1] || !GT || !FT || !sky || !sky.ok) return;
+      if (!img || img.width !== W || img.height !== H) { img = x.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(W); gc.width = W; gc.height = H; }
+      buf.fill(0);
+      var ca = Math.cos(P.a), sa = Math.sin(P.a), fov = W > H ? 0.74 : 0.5, px = -sa * fov, py = ca * fov, hz = H / 2, pr = W / 2 / fov, i, y;
+      // 바닥
+      for (y = Math.ceil(hz); y < H; y++) {
+        var d = 0.5 * pr / (y - hz + 0.5); if (d > 14) continue; var lm = Math.min(7, Math.max(0, Math.round(Math.log2(d * 128 / pr) + 0.8))), F = FT[lm], m = F.n - 1, fx0 = P.x + d * (ca - px), fy0 = P.y + d * (sa - py), sx = d * 2 * px / W, sy = d * 2 * py / W, o = y * W;
+        for (i = 0; i < W; i++) buf[o + i] = F.d[(Math.floor((fy0 + sy * i) * F.n) & m) * F.n + (Math.floor((fx0 + sx * i) * F.n) & m)];
+      }
+      // 벽
+      for (i = 0; i < W; i++) {
+        var cm = 2 * (i + 0.5) / W - 1, rx = ca + px * cm, ry = sa + py * cm, mx = Math.floor(P.x), my = Math.floor(P.y), ddx = Math.abs(1 / rx), ddy = Math.abs(1 / ry), stx = rx < 0 ? -1 : 1, sty = ry < 0 ? -1 : 1, sdx = (rx < 0 ? P.x - mx : mx + 1 - P.x) * ddx, sdy = (ry < 0 ? P.y - my : my + 1 - P.y) * ddy, side = 0, w = 0, gd = 0;
+        while (!w && gd++ < 60) { if (sdx < sdy) { sdx += ddx; mx += stx; side = 0; } else { sdy += ddy; my += sty; side = 1; } w = M.w[my * n + mx]; }
+        var dist = Math.max(0.05, side ? sdy - ddy : sdx - ddx), hh = pr / dist, u = side ? P.x + dist * rx : P.y + dist * ry; u -= Math.floor(u); zb[i] = dist;
+        var mp = w === 9 ? GT : (side ? TD : TX)[w], q = mp[Math.min(7, Math.max(0, Math.round(Math.log2(128 / hh) + 0.2)))], tu = Math.min(q.n - 1, Math.floor(u * q.n)), y0 = hz - hh / 2, ya = Math.max(0, Math.ceil(y0)), yb = Math.min(H, Math.ceil(y0 + hh));
+        for (y = ya; y < yb; y++) buf[y * W + i] = q.d[Math.min(q.n - 1, Math.floor((y - y0) / hh * q.n)) * q.n + tu];
+      }
+      K.mirrorX(x, sky, { x: 4, y: 4, w: 910, h: 206 }, W, P.a / (Math.PI * 2) * Math.round(H * 0.56 * 1820 / 206), 0, Math.ceil(H * 0.56));
+      gc.getContext("2d").putImageData(img, 0, 0); x.drawImage(gc, 0, 0);
+      // 물건·거위: 먼 것부터, 벽에 가린 세로줄은 빼고
+      var B = []; function add(c, id, h, up) { B.push({ x: c % n + 0.5, y: ((c / n) | 0) + 0.5, id: id, h: h, up: up || 0 }); }
+      FL.forEach(function (f) { if (!f.got) add(f.c, f.id, 0.7, 0.03 + 0.03 * Math.sin(T * 3)); }); CH.forEach(function (f) { if (!f.got) add(f.c, "fp_chest", 0.36); }); M.deco.forEach(function (q) { add(q.c, q.id, 0.56); });
+      M.geese.forEach(function (g) { var o = goose(g); B.push({ x: o.x, y: o.y, id: "fp_goose_" + (1 + Math.floor(T * 5) % 2), h: 0.56, up: 0 }); });
+      B.forEach(function (b) { var dx = b.x - P.x, dy = b.y - P.y; b.z = dx * ca + dy * sa; b.s = (-dx * sa + dy * ca) / fov; });
+      B.sort(function (a, b) { return b.z - a.z; }).forEach(function (b) {
+        if (b.z < 0.2) return; var im = I(b.id); if (!im || !im.ok) return; var ch = L.chain(im), h = b.h * pr / b.z, w = h * im.width / im.height, sx = W / 2 * (1 + b.s / b.z), y = hz + 0.5 * pr / b.z - h - b.up * pr / b.z, k = 0; while (k < ch.length - 1 && ch[k + 1].width >= w) k++; var tx = ch[k], l = Math.max(0, Math.floor(sx - w / 2)), r = Math.min(W, Math.ceil(sx + w / 2)), run0 = -1;
+        for (var i = l; i <= r; i++) { var vis = i < r && b.z < zb[i]; if (vis && run0 < 0) run0 = i; if (!vis && run0 >= 0) { var u0 = L.clamp((run0 - sx + w / 2) / w, 0, 1), u1 = L.clamp((i - sx + w / 2) / w, 0, 1); if (u1 > u0) x.drawImage(tx, u0 * tx.width, 0, (u1 - u0) * tx.width, tx.height, run0, y, i - run0, h); run0 = -1; } }
+      });
+      var c = s.ctx; c.save(); fx.applyShake(c); lo.show(c);
+      // 작은 지도(오른쪽 위): 지나온 길. 초급은 깃발도
+      var ms = Math.min(s.W, s.H) * (K.isPhone() ? 0.36 : 0.3), q2 = ms / n, ox = s.W - ms - 14, oy = 26;
+      c.fillStyle = "#3B2414"; c.fillRect(ox - 6, oy - 6, ms + 12, ms + 12); c.fillStyle = "#E8C98C"; c.fillRect(ox, oy, ms, ms);
+      for (i = 0; i < n * n; i++) { var gx = i % n, gy = (i / n) | 0, kn = lv === 0 || seen[i] || seen[i - 1] || seen[i + 1] || seen[i - n] || seen[i + n]; if (!kn) { c.fillStyle = "#B89562"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } else if (M.w[i]) { c.fillStyle = M.w[i] === 9 ? "#C43D2B" : "#7A6A58"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } else if (seen[i]) { c.fillStyle = "#F6E3BC"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } }
+      FL.forEach(function (f) { if (!f.got && (lv === 0 || seen[f.c])) L.put(c, I(f.id), ox + (f.c % n + 0.5) * q2, oy + (((f.c / n) | 0) + 1) * q2, q2 * 1.1); });
+      c.save(); c.translate(ox + P.x * q2, oy + P.y * q2); c.rotate(P.a); c.fillStyle = "#C43D2B"; c.strokeStyle = "#3B2414"; c.lineWidth = 2; c.beginPath(); c.moveTo(q2 * 0.65, 0); c.lineTo(-q2 * 0.45, q2 * 0.42); c.lineTo(-q2 * 0.45, -q2 * 0.42); c.closePath(); c.fill(); c.stroke(); c.restore();
+      fx.draw(c);
+      if (T < 3.5) L.text(c, "깃발 3개를 찾아 성문으로!", s.W / 2, s.H * 0.16, Math.max(15, s.W / 44));
+      c.restore();
+    }
+    if (K.ff()) { stepBot = true; K.fastForward(function (dt) { if (!over) step(dt); }, K.ff()); stepBot = false; }
+    var loop = K.loop(function (dt) { fx.update(dt); if (!over) step(dt); s.hudSet("flag", got() + "/3"); s.hudSet("gate", got() === 3 ? "열림" : "닫힘"); draw(); }); api.cleanup(function () { loop.stop(); });
+    api.timer(DUR, function (left) { if (left === 15) api.say("15초 남았어요!", "point"); }, function () { finish(false); });
+    api.say("깃발 3개를 찾아요. 거위가 있으면 다른 길로 돌아가요!", "point");
+  }
+  (window.MissionTemplates = window.MissionTemplates || {}).lab_fort = run;
+})();

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>스크린샷 틀</title></head>
+<body style="margin:0;background:#888">
+<!-- 스크린샷 도구용: 헤드리스 Chrome 최소 폭(500px)보다 좁은 화면을 찍기 위해
+     정확한 크기의 iframe 안에 페이지를 엽니다. 주소: frame.html?w=360&h=800&src=../index.html -->
+<iframe id="f" style="border:0;display:block"></iframe>
+<script>
+  var q = {};
+  location.search.slice(1).split("&").forEach(function (kv) {
+    var i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+  });
+  var f = document.getElementById("f");
+  f.style.width = (q.w || 360) + "px";
+  f.style.height = (q.h || 800) + "px";
+  f.src = q.src || "../index.html";
+</script>
+</body></html>

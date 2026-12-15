@@ -1,0 +1,214 @@
+/* =========================================================
+   지역 미니게임 모양 (game.html 에서 game.css 다음에 불러옴)
+   ========================================================= */
+.deco { width: 48px; height: 48px; object-fit: contain; }
+.big-pic { width: 128px; height: 128px; object-fit: contain; }
+.desk-deco { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.hint-box { margin-top: 10px; text-align: center; }
+.hint-box summary { min-height: var(--tap); line-height: var(--tap); cursor: pointer; font-weight: 700; }
+
+/* ---------- 천안 1판: 삼거리 ---------- */
+.junction-top { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; }
+.walker-talk { text-align: center; font-weight: 700; font-size: 20px; margin: 4px 0; min-height: 1.6em; }
+.road-strip {
+  position: relative;
+  height: 180px;
+  width: 120px;
+  margin: 0 auto;
+  border-left: 4px dashed var(--walnut);
+  border-right: 4px dashed var(--walnut);
+  background: var(--paper-dark);
+}
+.walker { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 64px; height: 64px; }
+.walker-pic { width: 64px; height: 64px; }
+.walker-bundle { position: absolute; right: -18px; bottom: 0; width: 32px; height: 32px; }
+
+/* ---------- 천안 3판: 태극기 ---------- */
+.flag-board { position: relative; width: min(100%, 540px); margin: 0 auto; border: 2px solid var(--lgray, #CFC8BC); }
+.flag-base { display: block; width: 100%; height: auto; }
+.flag-piece { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.flag-slot {
+  position: absolute;
+  width: 24%;
+  height: 34%;
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
+  border: 3px dashed var(--gray-ink);
+  border-radius: 10px;
+  background: rgba(241, 232, 214, .6);
+  cursor: pointer;
+}
+.flag-slot.filled { border-color: transparent; background: transparent; cursor: default; }
+.choice.gwae img { width: 72px; height: 50px; }
+.flag-ref { width: 180px; height: auto; border: 1px solid #ccc; }
+
+/* ---------- 아산 1판: 미로 ---------- */
+.maze-wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.maze {
+  display: grid;
+  width: min(100%, 440px);
+  aspect-ratio: 13 / 11;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+}
+.mz { position: relative; }
+.mz.wall { background-color: var(--stone, #B8AE9E); background-size: cover; image-rendering: pixelated; }
+.mz.path { background: #F6EBD2; }
+.mz-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mz-pic.me { z-index: 2; }
+.dpad { display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 60px); gap: 4px; }
+.btn.pad { min-width: 60px; padding: 0; font-size: 18px; }
+.dpad .up { grid-column: 2; grid-row: 1; }
+.dpad .left { grid-column: 1; grid-row: 2; }
+.dpad .right { grid-column: 3; grid-row: 2; }
+.dpad .down { grid-column: 2; grid-row: 3; }
+
+/* ---------- 아산 2판: 온천 물 ---------- */
+.spring-box { display: flex; justify-content: center; align-items: flex-end; gap: 24px; }
+.bucket-box { position: relative; width: 128px; }
+.bucket { width: 128px; height: 128px; }
+.steam { position: absolute; left: 24px; top: -60px; width: 80px; height: 80px; transition: opacity .3s; }
+.gauge { position: relative; width: 44px; height: 180px; border: 3px solid var(--ink); border-radius: 10px; background: #EAF5FA; overflow: hidden; }
+.gauge-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, var(--spring), var(--apple)); transition: height .25s; }
+.gauge-zone { position: absolute; left: 0; right: 0; border-top: 3px solid var(--grass); border-bottom: 3px solid var(--grass); background: rgba(127, 176, 105, .35); z-index: 1; }
+.big-word { font-size: 22px; font-weight: 700; }
+
+/* ---------- 아산 3판: 일기 조각 ---------- */
+.strip-slots, .strip-pool { display: grid; gap: 4px; margin: 10px auto; width: min(100%, 560px); }
+.strip-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.strip-slot { aspect-ratio: 1 / 1.4; border: 3px dashed var(--gray-ink); border-radius: 6px; background: var(--paper); min-height: 80px; }
+.strip-slot .strip { width: 100%; height: 100%; }
+.strip {
+  width: 64px;
+  height: 96px;
+  min-width: 48px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background-color: var(--paper-dark);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+  padding: 0;
+}
+.strip.wrong { outline: 4px solid var(--apple); }
+
+/* ---------- 예산 1판: 사과 받기 ---------- */
+.apple-field {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: linear-gradient(#EAF5FA 0 70%, var(--field, #CFE3B4) 70%);
+  touch-action: none;
+}
+.btn.move-btn { min-width: 120px; min-height: 56px; touch-action: none; }
+.basket { position: absolute; left: 0; bottom: 8px; width: 84px; height: 56px; }
+.basket img, .basket .asset-missing { width: 84px; height: 56px; object-fit: contain; }
+.falling { position: absolute; left: 0; top: 0; width: 40px; height: 40px; will-change: transform; }
+
+/* ---------- 예산 2판: 둥지 찾기 ---------- */
+.stork-fly { width: 96px; height: 96px; }
+.paddy { display: grid; gap: 6px; width: min(100%, 420px); margin: 0 auto; }
+.paddy-tile {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 56px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--water, #BFE6F3);
+  cursor: pointer;
+  overflow: hidden;
+}
+.paddy-tile img { width: 100%; height: 100%; object-fit: cover; }
+.paddy-tile.hot { background: #F8DEDC; }
+.paddy-tile.warm { background: #FBEFC9; }
+.paddy-tile.cold { background: #E1EEF4; }
+.paddy-tile.nest { background: #E3F1DA; }
+.paddy-tile .on-nest { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile-word { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+
+/* ---------- 예산 3판: 낱말 ---------- */
+.word-slot { min-width: 64px; font-size: 28px; font-family: var(--font-title); }
+.choice.syl { min-width: 64px; font-size: 26px; }
+.sentence { font-size: 22px; line-height: 1.8; text-align: center; margin: 16px 0; }
+.blank { display: inline-block; min-width: 3em; padding: 0 8px; border-bottom: 4px solid var(--ink); text-align: center; font-weight: 700; }
+.blank.ok { color: var(--sea); }
+
+/* ---------- 홍성 1판: 나누기 ---------- */
+.crate-box { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.crate-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border: 3px solid var(--walnut); border-radius: var(--radius); background: #F3E6D0; min-height: 90px; }
+.choice.sea-item { min-width: 72px; min-height: 72px; padding: 4px; }
+.choice.bin { min-width: 100px; }
+.choice.bin small { font-size: 18px; font-weight: 400; color: var(--gray-ink); }
+
+/* ---------- 홍성 2판: 토굴 ---------- */
+.togul-scene { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.yard-wrap { border: 3px solid var(--ginkgo); border-radius: var(--radius); background: #FFF6D9; padding: 6px; }
+.yard-label { margin: 0; font-weight: 700; text-align: center; }
+.sun-yard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 200px; align-content: flex-start; }
+.togul { border: 3px solid var(--ink); border-radius: 60px 60px var(--radius) var(--radius); background: #CFC3AE; padding: 6px; text-align: center; }
+.togul-door { width: 72px; height: 72px; }
+.togul-shelf { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.jar {
+  position: relative;
+  width: 64px;
+  height: 76px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.jar img, .jar .asset-missing { width: 56px; height: 56px; min-width: 0; min-height: 0; }
+.jar .heat { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 8px; border: 1px solid var(--ink); background: #fff; }
+.jar .heat span { display: block; height: 100%; width: 0; background: var(--apple); }
+.jar.cool { width: 48px; height: 52px; cursor: default; background: #E1EEF4; }
+.jar.cool img { width: 40px; height: 40px; }
+.jar.cool .heat { display: none; }
+
+/* ---------- 홍성 3판: 한우 ---------- */
+.pen { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 10px; border: 3px solid var(--walnut); border-radius: var(--radius); background: #EFF5E6; }
+.cow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 140px;
+  padding: 40px 6px 6px;
+  border: 3px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cow img, .cow .asset-missing { width: 112px; height: 112px; }
+.cow.wants { border-color: var(--apple); background: #fff; }
+.cow-name { font-weight: 700; }
+.need {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ginkgo);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .togul-scene { grid-template-columns: 1fr; }
+  .sun-yard { min-height: 120px; }
+  .pen { flex-wrap: nowrap; gap: 6px; padding: 6px; }
+  .cow { flex: 1 1 0; width: auto; min-width: 0; padding-top: 38px; }
+  .cow img, .cow .asset-missing { width: 88px; height: 88px; }
+}
+
+/* GPT 그림 크기 보정(2차): 작은 새우·송아지 그림이 대하·어미 한우와 같은 크기로 잘려 와서 게임 안에서만 작게 보임 */
+.round-area img[data-asset="hongseong_small_shrimp"] { transform: scale(.6); }
+.round-area img[data-asset="hongseong_calf"] { transform: scale(.75); transform-origin: center bottom; }

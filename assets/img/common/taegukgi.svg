@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600">
+<!-- 태극기: 대한민국국기법 시행령 [별표 1] 비율. 생성: tools/make_taegukgi.py -->
+<title>태극기</title>
+<rect width="900" height="600" fill="#FFFFFF"/>
+<g transform="translate(450 300) rotate(33.6901)">
+  <circle r="150" fill="#0047A0"/>
+  <path d="M -150 0 A 150 150 0 0 1 150 0 A 75 75 0 0 0 0 0 A 75 75 0 0 1 -150 0 Z" fill="#CD2E3A"/>
+  <g fill="#000000"><rect x="-250" y="-75" width="25" height="150"/><rect x="-287.5" y="-75" width="25" height="150"/><rect x="-325" y="-75" width="25" height="150"/><rect x="225" y="-75" width="25" height="68.75"/><rect x="225" y="6.25" width="25" height="68.75"/><rect x="262.5" y="-75" width="25" height="68.75"/><rect x="262.5" y="6.25" width="25" height="68.75"/><rect x="300" y="-75" width="25" height="68.75"/><rect x="300" y="6.25" width="25" height="68.75"/></g>
+</g>
+<g transform="translate(450 300) rotate(-33.6901)" fill="#000000"><rect x="225" y="-75" width="25" height="68.75"/><rect x="225" y="6.25" width="25" height="68.75"/><rect x="262.5" y="-75" width="25" height="150"/><rect x="300" y="-75" width="25" height="68.75"/><rect x="300" y="6.25" width="25" height="68.75"/><rect x="-250" y="-75" width="25" height="150"/><rect x="-287.5" y="-75" width="25" height="68.75"/><rect x="-287.5" y="6.25" width="25" height="68.75"/><rect x="-325" y="-75" width="25" height="150"/></g>
+</svg>

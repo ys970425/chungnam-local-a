@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><title>시간 초과 검사(tests.html 이 씀)</title></head>
+<body>
+<!-- 서버가 영영 답하지 않는 상황을 흉내 냄: fetch 가 끝나지 않음 → 5초 뒤 "down" 이어야 함 -->
+<script>
+  window.A_CONFIG = { SUPABASE_URL: "https://timeout-test.supabase.co", SUPABASE_ANON_KEY: "test-anon-key" };
+  window.fetch = function () { return new Promise(function () {}); };
+  window.A_FORCE_LIVE = true; // fetch 가 가짜라서 실제 서버로는 아무것도 안 나감
+
+</script>
+<script src="../js/common.js"></script>
+<script src="../js/store.js"></script>
+<script>
+  var t0 = Date.now();
+  Promise.all([Store.topScores("yesan", 5), Store.listReviews("yesan", 5), Store.saveScore({ region: "yesan", nickname: "고소한 호두 27", score: 100 })])
+    .then(function (rs) {
+      var ms = Date.now() - t0;
+      parent.postMessage({ kind: "timeout-test", ms: ms, mode: Store.mode, top: rs[0].where, list: rs[1].where, save: rs[2].ok }, "*");
+    });
+</script>
+</body></html>

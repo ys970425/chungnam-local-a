@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>자동 검사</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    main { max-width: 960px; margin: 0 auto; padding: 12px; width: 100%; }
+    .sum { font-size: 22px; font-weight: 700; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 12px; }
+    .sum.pass { background: #E3F1DA; } .sum.fail { background: #F8DEDC; } .sum.wait { background: #FBEFC9; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; background: #fff; }
+    td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; vertical-align: top; }
+    .p { color: #2E7D32; font-weight: 700; } .f { color: #C62828; font-weight: 700; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>자동 검사</h1>
+  <p>이 파일을 더블클릭해서 열면 자동으로 검사합니다. 시간 초과 검사 때문에 약 6초 걸립니다.</p>
+  <p id="sum" class="sum wait">검사 중…</p>
+  <table><thead><tr><th>묶음</th><th>검사</th><th>결과</th><th>내용</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<footer class="site-footer"><span class="maker">myoLab(산쌤)</span></footer>
+
+<script src="data/regions.js"></script>
+<script src="data/missions.js"></script>
+<script src="data/regions_draft.js"></script>
+<script src="assets/map/chungnam_map.js"></script>
+<script src="assets/img/manifest.js"></script>
+<script src="js/common.js"></script>
+<script src="js/filter.js"></script>
+<script src="js/store.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/games/cheonan.js"></script>
+<script src="js/games/asan.js"></script>
+<script src="js/games/yesan.js"></script>
+<script src="js/games/hongseong.js"></script>
+<script src="js/mission/templates/kit.js"></script>
+<script src="js/mission/templates/kit6.js"></script>
+<script src="js/mission/templates/orchard.js"></script>
+<script src="js/mission/templates/inkshoot.js"></script>
+<script src="js/mission/templates/seashoot.js"></script>
+<script src="js/mission/templates/stairs.js"></script>
+<script src="js/mission/templates/snake.js"></script>
+<script src="js/mission/templates/rhythm.js"></script>
+<script src="js/mission/templates/puzzle.js"></script>
+<script src="js/mission/oldflags.js"></script>
+<script src="js/mission/templates/oldflag.js"></script>
+<script src="js/mission/templates/jump.js"></script>
+<script src="js/mission/templates/maze.js"></script>
+<script src="js/mission/templates/archery.js"></script>
+<script src="js/mission/templates/stack.js"></script>
+<script src="js/mission/templates/runner.js"></script>
+<script src="js/mission/engine.js"></script>
+<script>
+(function () {
+  "use strict";
+  var rows = document.getElementById("rows");
+  var pass = 0, fail = 0, pending = 0;
+
+  function add(group, name, ok, info) {
+    if (ok) pass++; else fail++;
+    var tr = document.createElement("tr");
+    [group, name, ok ? "통과" : "실패", info || ""].forEach(function (v, i) {
+      var td = document.createElement("td");
+      td.textContent = v;
+      if (i === 2) td.className = ok ? "p" : "f";
+      tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+    if (!ok) {
+      // 실패한 것은 맨 위 요약 아래에도 바로 보이게(스크린샷 한 장으로 확인)
+      var fl = document.getElementById("fail-list");
+      if (!fl) {
+        fl = document.createElement("ul");
+        fl.id = "fail-list";
+        fl.style.cssText = "color:#b3261e;font-weight:700;margin:6px 0 12px";
+        var sumEl = document.getElementById("sum");
+        sumEl.parentNode.insertBefore(fl, sumEl.nextSibling);
+      }
+      var li = document.createElement("li");
+      li.textContent = "[" + group + "] " + name + " — " + (info || "");
+      fl.appendChild(li);
+    }
+    summary();
+  }
+  function summary() {
+    var s = document.getElementById("sum");
+    var text = "통과 " + pass + " / 실패 " + fail + (pending ? " / 기다리는 중 " + pending : "");
+    s.textContent = (pending ? "검사 중… " : (fail ? "실패 있음: " : "모두 통과: ")) + text;
+    s.className = "sum " + (pending ? "wait" : fail ? "fail" : "pass");
+    document.title = (pending ? "WAIT " : fail ? "FAIL " : "PASS ") + text;
+  }
+
+  /* ---------- 별명 ---------- */
+  var ok = true, bad = "";
+  for (var i = 0; i < 300; i++) {
+    var n = Nick.make();
+    if (!Nick.isValid(n)) { ok = false; bad = n; break; }
+  }
+  add("별명", "자동 별명 300번 모두 규칙(한글·영어·숫자 2~8자, 띄어쓰기 없음)에 맞음", ok, bad || "예) " + Nick.make());
+  // 6차: 직접 쓰는 별명 규칙(js/common.js Nick.check ↔ db/005_a_nickname.sql)
+  var nickGood = ["토끼", "토끼짱", "Rabbit7", "명랑한사과84", "abc123", "사과사과사과사과"];
+  var nickBad = ["가", "", "   ", "토끼 짱", "가나다라마바사아자", "토끼!", "ㅅㅂ", "시발토끼", "병신", "01012345678", "0101234", "abc12345", "한국초등학교", "3학년2반", "fuck"];
+  nickGood.forEach(function (s) { add("별명", "통과: " + s, Nick.check(s).ok, Nick.check(s).reason || ""); });
+  nickBad.forEach(function (s) { add("별명", "막음: " + JSON.stringify(s), !Nick.check(s).ok, Nick.check(s).reason || "통과해 버림"); });
+  var sqlPat = /^[가-힣A-Za-z0-9]{2,8}$/;   // db/005 와 같은 식
+  var allSql = nickGood.every(function (s) { return sqlPat.test(s); });
+  for (var j = 0; j < 200 && allSql; j++) allSql = sqlPat.test(Nick.make());
+  add("별명", "화면 규칙을 통과한 별명은 서버 CHECK(db/005) 꼴과 맞음", allSql, "^[가-힣A-Za-z0-9]{2,8}$");
+  var sv = Nick.set("");
+  add("별명", "비워 두면 자동 별명", sv.ok && Nick.isValid(sv.nickname), sv.nickname || sv.reason);
+  var sv2 = Nick.set("토끼탐험가");
+  add("별명", "직접 쓴 별명을 이 기기에 기억", sv2.ok && Nick.get() === "토끼탐험가" && Nick.saved() === "토끼탐험가", Nick.get());
+  add("별명", "규칙 밖 별명은 저장 안 함", !Nick.set("토끼 짱").ok && Nick.get() === "토끼탐험가", Nick.get());
+  /* ---------- 6차: 난이도(판마다 diffAt(t).k, 클수록 어려움) ---------- */
+  // 8차: 판 시간 3분의 2 + 난이도 3단계(data/missions.js levels). 어려움 곡선은 MissionKit.LV(start·cap·easyMul)로 바뀜
+  // 9차 [9]: 천안 3판(태극기)은 판 시간을 새로 정함(초급 제한 없음·중급 110·고급 75) → 아래 v9 검사에서 따로 봄
+  var OLD_DUR = { cheonan: [75, 60, null], asan: [60, 75, 60], hongseong: [60, 80, 60], yesan: [60, null, 60] };
+  var KK = window.MissionKit;
+  // 8차: K.need — 활성 지역(K.GRAY 없음)에서는 캔버스에 아무것도 안 그리고 이름만 기록, 초안(K.GRAY)에서만 회색 상자
+  (function () {
+    var calls = 0, fake = {};
+    ["save", "restore", "fillRect", "strokeRect", "fillText", "setLineDash", "beginPath", "rect", "fill", "stroke"].forEach(function (m) { fake[m] = function () { calls++; }; });
+    var oldG = KK.GRAY, oldM = KK.missing;
+    KK.GRAY = null; KK.missing = {};
+    KK.need(fake, 0, 0, 80, 60, "puddle");
+    var none = calls, rec = KK.missing.puddle === 1;
+    KK.GRAY = { puddle: "웅덩이" };
+    KK.need(fake, 0, 0, 80, 60, "puddle");
+    var drew = calls - none;
+    KK.GRAY = oldG; KK.missing = oldM;
+    add("회색 상자", "K.need: 활성 지역에서는 캔버스에 그리지 않고 이름만 기록", none === 0 && rec, "그리기 호출 " + none + "번, 기록=" + rec);
+    add("회색 상자", "K.need: 초안 시제품에서만 회색 상자를 그림", drew > 0, "그리기 호출 " + drew + "번");
+  })();
+  // 7차 [2]: 효과음 파일이 없어도(assets/sfx 비어 있음) 부르면 오류 없이 조용히 넘어감
+  (function () {
+    // (소리 끔 상태로 불러 봄 — 실제 Audio 를 만들면 헤드리스 가상 시간이 소리 파일을 기다려 다른 검사가 멈춤)
+    var err = null, was = U.load("a_sound", true);
+    U.save("a_sound", false);
+    try { ["correct", "wrong", "clear", "click"].forEach(function (n) { KK.sfx(n); }); } catch (e) { err = e.message; }
+    U.save("a_sound", was);
+    add("효과음", "correct·wrong·clear·click 을 불러도 오류 없음(소리 끔·파일 없음이면 조용히)", err === null && typeof KK.sfx === "function", err || "");
+  })();
+  function kAt(tpl, rd, lv, t) {
+    var L = (rd.levels && rd.levels[lv]) || window.LEVEL_DEFAULT[lv];
+    KK.LV = { start: L.start || 0, cap: L.cap === undefined ? 1 : L.cap, easyMul: L.easyMul || 1 };
+    KK.inDiff = true;
+    var cfg = Object.assign({}, rd.config, L);
+    var k = tpl.diffAt(t, cfg).k;
+    KK.inDiff = false; KK.LV = null;
+    return typeof k === "number" ? k : 0;
+  }
+  add("난이도", "LEVEL_DEFAULT 에 초급·중급·고급", !!(window.LEVEL_DEFAULT && LEVEL_DEFAULT.beginner && LEVEL_DEFAULT.normal && LEVEL_DEFAULT.hard), "");
+  Object.keys(window.MISSIONS || {}).forEach(function (rid) {
+    var ms = MISSIONS[rid];
+    (ms.rounds || []).forEach(function (rd, ri) {
+      var tpl = (window.MissionTemplates || {})[rd.template];
+      var name = rid + " " + (ri + 1) + "판(" + rd.template + ")";
+      if (!tpl || !tpl.diffAt) { add("난이도", name + ": 난이도 값(diffAt) 있음", false, "없음"); return; }
+      var dur = (rd.config && rd.config.durationSec) || 40;
+      var k0 = kAt(tpl, rd, "normal", 0), k6 = kAt(tpl, rd, "normal", 6), k8 = kAt(tpl, rd, "normal", 8), kEnd = kAt(tpl, rd, "normal", dur);
+      if (rd.template !== "oldflag") {   // 10차 [5]: 그리기 판은 시간이 가도 빨라지지 않음(난이도 = 밑그림·본보기 가림·시간)
+      add("난이도", name + ": [중급] 처음 6초는 쉬움(값이 그대로)", k0 === k6, "0초 " + k0 + " / 6초 " + k6);
+      add("난이도", name + ": [중급] 그 뒤 빨라짐(끝 " + dur + "초 > 8초)", kEnd > k8, "8초 " + k8 + " → 끝 " + kEnd);
+      }
+      // 9차 [8]: 달리기(runner)는 속도 상한이 정해져 있어(중급 1.5배) 2배 검사 대신 아래 v9 검사에서 상한·간격을 봄
+      if (ri === 2 && rd.template !== "runner" && rd.template !== "oldflag") add("난이도", name + ": [중급] 3판은 확실히 어려워짐(끝 값 ≥ 처음의 2배)", kEnd >= k0 * 2, "처음 " + k0 + " → 끝 " + kEnd + " (" + (kEnd / k0).toFixed(1) + "배)");
+      if (ms.draft) return;
+      var lv = rd.levels || {};
+      add("난이도", name + ": 판마다 levels 초급·중급·고급 3단계가 있음", !!(lv.beginner && lv.normal && lv.hard), Object.keys(lv).join(","));
+      var kb = kAt(tpl, rd, "beginner", dur), kh = kAt(tpl, rd, "hard", dur), kn = kEnd;
+      add("난이도", name + ": 끝의 어려움 초급 < 중급 < 고급", kb < kn && kn < kh, "초급 " + kb + " / 중급 " + kn + " / 고급 " + kh);
+      var hb = kAt(tpl, rd, "beginner", 0), hh = kAt(tpl, rd, "hard", 0);
+      add("난이도", name + ": 처음 값 초급 ≤ 고급", hb <= hh, "초급 " + hb + " / 고급 " + hh);
+      var od = (OLD_DUR[rid] || [])[ri];
+      if (od) add("난이도", name + ": 판 시간이 3분의 2(" + od + "초 → " + Math.round(od * 2 / 3) + "초)", rd.config.durationSec === Math.round(od * 2 / 3) && lv.normal.durationSec === Math.round(od * 2 / 3), "config " + rd.config.durationSec + " / 중급 " + (lv.normal || {}).durationSec);
+      else if (rd.template === "stairs") add("난이도", name + ": 목표 계단 3분의 2(250 → 167)", rd.config.goalSteps === 167, "goalSteps " + rd.config.goalSteps);
+    });
+  });
+
+  /* ---------- 8차: 아산 1판 점프 — 닿을 수 있는 거리 ---------- */
+  (function () {
+    var J = (window.MissionTemplates || {}).jump;
+    if (!J || !J.reachable) { add("점프", "run.reachable 있음", false, "없음"); return; }
+    // 발판 사이 최대 높이 차 = 간격 최대(0.2, 고급 끝은 곡선이 1.15라 조금 더) × 1.2(무작위) × 1.2(다시 뽑기) , 가로 최대 = 양옆 이어짐이라 0.53
+    var gmax = 0.2 + (0.2 - 0.13) * 0.15, worst = gmax * 1.2 * 1.2;
+    add("점프", "가장 먼 발판(높이 " + worst.toFixed(3) + ", 가로 0.53)도 한 번에 닿음", J.reachable(worst, 0.53), "");
+    add("점프", "너무 높은 곳(0.45)은 닿지 못한다고 계산", !J.reachable(0.45, 0), "");
+    add("점프", "발판 그림 윗면 비율이 그림 안(0.3~0.6)", ["steam_big", "steam_small"].every(function (k) { var r = J.RIM[k]; return r.top > 0.3 && r.top < 0.6 && r.split < r.top; }), JSON.stringify(J.RIM));
+  })();
+  /* ---------- 10차 [5]: 천안 3판 옛 태극기 따라 그리기 ---------- */
+  (function () {
+    var O = (window.MissionTemplates || {}).oldflag, K = window.MissionKit, F = K.OLD_FLAGS || {}, ids = Object.keys(F), rd = MISSIONS.cheonan.rounds[2];
+    if (!O) { add("옛 태극기", "oldflag 틀 있음", false, "없음"); return; }
+    add("옛 태극기", "천안 3판 = 옛 태극기 따라 그리기, 깃발 6종 이상", rd.template === "oldflag" && ids.length >= 6, ids.length + "종");
+    add("옛 태극기", "깃발마다 이름·때·보관 기관·공식 페이지가 있음", ids.every(function (k) { var f = F[k]; return f.name && f.when && f.keep && /^https:\/\/www\.heritage\.go\.kr\/.*ccbaCpno=\d+$/.test(f.url); }), "");
+    add("옛 태극기", "깃발마다 건·곤·감·리가 하나씩", ids.every(function (k) { return F[k].kinds.slice().sort().join() === "gam,geon,gon,ri"; }), "");
+    function paintOf(id, o) {
+      var f = F[id], c = document.createElement("canvas"); c.width = 960; c.height = Math.round(960 / f.asp);
+      var x = c.getContext("2d");
+      if (o !== null) K.drawOldFlag(x, id, 0, 0, 960, Object.assign({ cloth: false, letters: false, red: O.COL.r, eum: O.COL[f.eumOk[0]], gwae: O.COL[f.gwaeOk[0]] }, o));
+      return c;
+    }
+    var full = [], none = [], swap = [], other = [], solid = [];
+    ids.forEach(function (id, n) {
+      var T = O.targetCells(id);
+      function sc(cv) { return O.scoreCells(id, T, O.paintCells(cv, T.H)); }
+      full.push(sc(paintOf(id, {}))); none.push(sc(paintOf(id, null)));
+      swap.push(sc(paintOf(id, { red: O.COL[F[id].eumOk[0]], eum: O.COL.r })));
+      var oc = document.createElement("canvas"); oc.width = 960; oc.height = Math.round(960 / F[id].asp);
+      oc.getContext("2d").drawImage(paintOf(ids[(n + 3) % ids.length], {}), 0, 0, oc.width, oc.height); other.push(sc(oc));
+      var sd = document.createElement("canvas"); sd.width = oc.width; sd.height = oc.height; var sx = sd.getContext("2d"); sx.fillStyle = O.COL.r; sx.fillRect(0, 0, sd.width, sd.height); solid.push(sc(sd));
+    });
+    add("옛 태극기", "똑같이 그리면 95% 이상(PERFECT)", Math.min.apply(null, full) >= 95, full.join(","));
+    add("옛 태극기", "빈 종이는 0%", Math.max.apply(null, none) === 0, none.join(","));
+    add("옛 태극기", "태극 색을 뒤바꾸면 70% 아래", Math.max.apply(null, swap) < 70, swap.join(","));
+    add("옛 태극기", "온통 빨강으로 칠하면 20% 아래", Math.max.apply(null, solid) < 20, solid.join(","));
+    add("옛 태극기", "다른 깃발을 그리면 PERFECT 가 아님", Math.max.apply(null, other) < 90, other.join(","));
+    var rep = 0, last = [];
+    for (var t = 0; t < 200; t++) { var p = O.pickFlags(2, last); if (p[0] === p[1] || p.some(function (k) { return last.indexOf(k) >= 0; })) rep++; last = p; }
+    add("옛 태극기", "바로 전 판에 나온 깃발은 안 나옴(200판)", rep === 0, "겹침 " + rep);
+    var pool = [rd.quiz].concat(rd.quizAlt), names = ids.map(function (k) { return F[k].name; });
+    add("옛 태극기", "퀴즈: 깃발마다 하나, 정답 = 그 깃발 이름, 오답도 모두 진짜 옛 태극기 이름", pool.length === ids.length && pool.every(function (q) { return q.choices[q.answer] === F[q.flag].name && q.img === "draw:" + q.flag && q.choices.every(function (c) { return names.indexOf(c) >= 0; }) && new Set(q.choices).size === 4; }), pool.length + "문제");
+    add("옛 태극기", "초급 = 밑그림·시간 제한 없음, 고급 = 10초 보고 가림", rd.levels.beginner.timeLimit === false && rd.levels.beginner.outline > 0 && rd.levels.hard.lookSec === 10 && !rd.levels.normal.lookSec, "");
+  })();
+  /* ---------- 8차: 아산 2판 미로 — 풀 수 있음·막다른 길 없음·닭이 느림 ---------- */
+  (function () {
+    var Z = (window.MissionTemplates || {}).maze;
+    if (!Z || !Z.genMaze) { add("미로", "run.genMaze 있음", false, "없음"); return; }
+    var D4 = [[0, -1, "n"], [1, 0, "e"], [0, 1, "s"], [-1, 0, "w"]];
+    var bad = 0, deadEnds = 0, loopsMin = 1e9, tries = 60;
+    for (var t = 0; t < tries; t++) {
+      var n = 7 + (t % 3) * 2, M = Z.genMaze(n, n), seen = {}, q = [[0, 0]], edges = 0;
+      seen["0,0"] = 1;
+      while (q.length) {
+        var c = q.shift();
+        D4.forEach(function (d) { if (M[c[1]][c[0]][d[2]]) return; var nx = c[0] + d[0], ny = c[1] + d[1], k = nx + "," + ny; if (!seen[k]) { seen[k] = 1; q.push([nx, ny]); } });
+      }
+      if (Object.keys(seen).length !== n * n) bad++;
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+        var o = 4 - (M[y][x].n + M[y][x].e + M[y][x].s + M[y][x].w);
+        if (o < 2) deadEnds++;
+        edges += o;
+      }
+      loopsMin = Math.min(loopsMin, edges / 2 - (n * n - 1));
+    }
+    add("미로", "미로 " + tries + "개 모두 모든 칸이 이어짐(볏짚 6개·초가집 어디든 갈 수 있음)", bad === 0, "끊긴 미로 " + bad);
+    add("미로", "막다른 길 없음(닭이 가둘 수 없음)", deadEnds === 0, "막다른 칸 " + deadEnds);
+    add("미로", "돌아가는 고리가 여러 개(가장 적은 미로도 5개 이상)", loopsMin >= 5, "가장 적은 고리 " + loopsMin);
+    var rd = MISSIONS.asan.rounds[1], expect = { beginner: [1, 0.6], normal: [2, 0.75], hard: [3, 0.9] };
+    Object.keys(expect).forEach(function (lv) {
+      var L = rd.levels[lv];
+      MissionKit.LV = { start: L.start, cap: L.cap, easyMul: L.easyMul }; MissionKit.inDiff = true;
+      var dEnd = Z.diffAt(60, Object.assign({}, rd.config, L));
+      MissionKit.LV = null; MissionKit.inDiff = false;
+      add("미로", lv + ": 닭 " + expect[lv][0] + "마리, 토끼의 " + Math.round(expect[lv][1] * 100) + "% 이하로 느림",
+        L.chicks === expect[lv][0] && L.chickRatio === expect[lv][1] && dEnd.count === expect[lv][0] && dEnd.speed <= dEnd.heroV * expect[lv][1] + 1e-9 && dEnd.speed < dEnd.heroV,
+        "닭 " + dEnd.count + "마리, 빠르기 " + dEnd.speed + " / 토끼 " + dEnd.heroV);
+    });
+  })();
+
+  /* ---------- 9차 [14]: 새 검사 ---------- */
+  (function () {
+    var K = window.MissionKit, T = window.MissionTemplates || {};
+    // [5] 배경 밝기: 속도(K.D)가 올라도 흐린 배경 값이 같음, 번쩍임 약해지기 없음
+    var oldD = K.D, vals = [0, 0.5, 1].map(function (d) { K.D = d; return JSON.stringify(K.softD()) + "/" + K.fxK(); });
+    K.D = oldD;
+    add("v9 배경", "속도가 올라도 배경 밝기 그대로(K.D 0·0.5·1 에서 같음)", vals[0] === vals[1] && vals[1] === vals[2] && K.SOFT.bright >= 0.9, vals[0]);
+    // [4] 한글 효과 글자 없음(틀 코드 전체에서)
+    var BAD = /딱!|"좋아"|좋아!|놓침|쿵!|첨벙|꼬꼬|훠이|빗나감|먹물!|쿨쿨|가득!|펄럭!|앗!/;
+    var badT = Object.keys(T).filter(function (n) {
+      var src = String(T[n]);
+      Object.keys(T[n]).forEach(function (p) { if (typeof T[n][p] === "function") src += String(T[n][p]); });
+      return BAD.test(src);
+    });
+    add("v9 판정 글자", "모든 틀(" + Object.keys(T).length + "개)에 한글 효과 글자가 없음", badT.length === 0, badT.join(", ") || "없음");
+    add("v9 판정 글자", "판정 글자 PERFECT!·GREAT!·GOOD·MISS·COMBO·CLEAR!", ["perfect", "great", "good", "miss", "combo", "clear"].every(function (k) { return K.JUDGE_TEXT && K.JUDGE_TEXT[k]; }) && K.JUDGE_TEXT.perfect === "PERFECT!" && K.JUDGE_TEXT.clear === "CLEAR!", JSON.stringify(K.JUDGE_TEXT));
+    // [6] 한쪽으로 걷는 동안 보는 방향이 바뀌지 않음(v6 그림이 원래 보는 쪽: 05·06·09·10 왼쪽, 07·08·16 오른쪽)
+    var NATIVE = { hero_05: "L", hero_06: "L", hero_07: "R", hero_08: "R", hero_09: "L", hero_10: "L", hero_16: "R" };
+    // v9: 위 걷기 시트 3줄 = 왼쪽을 봄, 4줄 = 오른쪽을 봄, 옆 동작 시트 = 모두 오른쪽을 봄
+    function face(p) {
+      var n = NATIVE[p.id] || (/^v9_hero_top_left_/.test(p.id) ? "L" : /^v9_hero_(top_right|side)_/.test(p.id) ? "R" : null);
+      return n ? (p.flip ? (n === "L" ? "R" : "L") : n) : "?";
+    }
+    [["left", -1], ["right", 1]].forEach(function (c) {
+      var w = K.heroWalker({ dir: "down" }), faces = {}, dirs = {};
+      for (var f = 0; f < 180; f++) {
+        var wob = Math.sin(f * 0.7) * 0.5;   // 위아래로 조금씩 흔들려도
+        w.update(c[1], wob, true, 1 / 60, 1);
+        if (f > 2) { faces[face(w.pose())] = 1; dirs[w.dir] = 1; }
+      }
+      w.update(0, 0, false, 1 / 60, 1);
+      var stand = face(w.pose()), want = c[1] < 0 ? "L" : "R";
+      add("v9 토끼", "위에서 보는 판: " + c[0] + " 로 3초 걸으며 보는 쪽이 한 번도 안 바뀜·멈춰도 그쪽", Object.keys(faces).join("") === want && Object.keys(dirs).join("") === c[0] && stand === want,
+        "걸음 " + Object.keys(faces).join(",") + " / 방향 " + Object.keys(dirs).join(",") + " / 멈춤 " + stand);
+      var sf = {};
+      ["stand", "walk", "prep", "rise", "top", "fall", "land"].forEach(function (st) { for (var ph = 0; ph < 4; ph++) sf[face(K.heroSide(st, ph, c[1] < 0))] = 1; });
+      add("v9 토끼", "옆에서 보는 판: " + c[0] + " 쪽 모든 동작이 같은 쪽을 봄", Object.keys(sf).join("") === want, Object.keys(sf).join(","));
+    });
+    // [7] 붓길 하트 5·3·3
+    var sl = MISSIONS.yesan.rounds[1];
+    add("v9 붓길", "예산 2판 하트 초급 5·중급 3·고급 3", sl.template === "stairs" && sl.levels.beginner.lives === 5 && sl.levels.normal.lives === 3 && sl.levels.hard.lives === 3, [sl.levels.beginner.lives, sl.levels.normal.lives, sl.levels.hard.lives].join("·"));
+    // [8] 달리기: 속도 상한·간격·연속 장애물(난이도마다 무작위 판 30개)
+    var rr = MISSIONS.hongseong.rounds[2], R2 = T.runner, CAP = { beginner: [1.3, 1], normal: [1.5, 2], hard: [1.8, 3] };
+    Object.keys(CAP).forEach(function (lv) {
+      var L = rr.levels[lv], cfg = Object.assign({}, rr.config, L), allPass = true, rmax = 0, cmax = 0, n = 0, seed = 7, why = {}, whyEx = "";
+      function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var k = 0; k < 30; k++) [0.56, 0.9, 1.6].forEach(function (ratio) {   // 폰 세로·PC 화면비
+        K.LV = { start: L.start || 0, cap: L.cap === undefined ? 1 : L.cap, easyMul: L.easyMul || 1 };
+        var p = R2.plan(cfg, ratio, rnd);
+        K.LV = null;
+        if (!p.ok) {
+          allPass = false;
+          var badO = p.list.filter(function (o, oi) { return oi > 0 && o.gap + 1e-9 < o.safe; })[0];
+          why[ratio] = (why[ratio] || 0) + 1;
+          whyEx = whyEx || ("비 " + ratio + " " + JSON.stringify(badO || { above: p.timeAbove }));
+        }
+        rmax = Math.max(rmax, p.ratioMax); cmax = Math.max(cmax, p.clusterMax); n += p.list.length;
+      });
+      add("v9 달리기", lv + ": 속도 최대 " + CAP[lv][0] + "배 이하", L.speedMax === CAP[lv][0] && rmax <= CAP[lv][0] + 1e-6, "가장 빠름 " + rmax + "배");
+      add("v9 달리기", lv + ": 장애물 " + n + "개 모두 넘을 수 있음(간격 ≥ 한 번 점프+착지)", allPass && n > 0, allPass ? "" : JSON.stringify(why) + " " + whyEx);
+      add("v9 달리기", lv + ": 연속 장애물 " + CAP[lv][1] + "개 이하" + (lv === "hard" ? "(3개는 고급만)" : ""), cmax <= CAP[lv][1] && L.cluster === CAP[lv][1], "가장 많이 " + cmax + "개");
+    });
+    // [11] 퀴즈: 덧붙인 문제(quizAlt)도 보기 4개·정답 범위 안
+    Object.keys(MISSIONS).forEach(function (rid) {
+      (MISSIONS[rid].rounds || []).forEach(function (r, ri) {
+        (r.quizAlt || []).forEach(function (q, qi) {
+          var okq = q.q && q.explain && q.choices.length === 4 && new Set(q.choices).size === 4 && q.answer >= 0 && q.answer < 4;
+          add("v9 퀴즈", rid + " " + (ri + 1) + "판 덧붙인 문제 " + (qi + 1) + ": 보기 4개·정답 범위 안", !!okq, q.q);
+        });
+      });
+    });
+    // [0] 다시: v9 그림 75장(잘라 낸 74 + 바다 타일 1)이 manifest 에 있고, 코드가 찾는 이름과 맞음
+    var M9 = window.ASSET_MANIFEST || {}, need9 = ["frame_game", "howto_panel", "sea_tile", "hourglass", "heart", "star"];
+    ["down", "up", "left", "right"].forEach(function (d) { for (var q = 1; q <= 4; q++) need9.push("hero_top_" + d + "_" + q); });
+    ["stand", "ready", "prep", "rise", "top", "fall", "land", "hurt", "walk_1", "walk_2", "walk_3", "walk_4", "run_1", "run_2", "cheer_1", "cheer_2"].forEach(function (x) { need9.push("hero_side_" + x); });
+    K.JUDGE.forEach(function (j) { need9.push("judge_" + j); });
+    ["up", "down", "left", "right", "space", "tap", "drag", "swipe", "click"].forEach(function (x) { need9.push("ctl_" + x); });
+    var miss9 = need9.filter(function (n) { return !M9["v9_" + n]; });
+    var all9 = Object.keys(M9).filter(function (k) { return /^v9_/.test(k); });
+    add("v9 그림", "v9 그림 75장이 manifest 에 있음(필요한 이름 " + need9.length + "개 모두)", miss9.length === 0 && all9.length === 75 && all9.filter(function (k) { return /^v9_oeam_/.test(k); }).length === 16, miss9.join(", ") || all9.length + "장");
+    add("v9 그림", "K.v9 가 v9 이름을 찾음(판정·테두리·위 걷기)", K.v9("judge_miss") === "v9_judge_miss" && K.v9("frame_game") === "v9_frame_game" && K.heroWalker({ dir: "left" }).pose().id === "v9_hero_top_left_1", "");
+    add("v9 퀴즈", "예산사과 해설에 지리적표시 뜻", /지리적표시는/.test(MISSIONS.yesan.rounds[0].quiz.explain), "");
+  })();
+
+  var a1 = Nick.get(), a2 = Nick.get();
+  add("별명", "브라우저에 유지(두 번 불러도 같음)", a1 === a2, a1);
+
+  /* ---------- 점수 ---------- */
+  var goodS = [0, 1, 300, 3300, 5000].every(Store.validScore);
+  var badS = [-1, 5001, 1.5, NaN, Infinity, "100", null].every(function (v) { return !Store.validScore(v); });
+  add("점수", "0~5000 정수만 통과(3차: 미션 최대 3300점에 맞춰 늘림)", goodS && badS, "0,1,300,3300,5000 통과 / -1,5001,1.5,NaN,Infinity,\"100\",null 거름");
+  add("점수", "config.js 없으면 점검 중(down) 모드", Store.mode === "down", "Store.mode = " + Store.mode);
+  // 확인(test) 모드 검사: tests/testmode.html 이 가짜 설정 + test=1 로 Store 를 열어 fetch 가 한 번도 불리지 않는지 알려 줌
+  pending++;
+  var tmGot = false;
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.kind !== "testmode-test" || tmGot) return;
+    tmGot = true; pending--;
+    add("저장소", "test=1 이면 서버로 점수·후기를 보내지 않음", e.data.calls === 0 && e.data.mode === "test" && e.data.save === "test",
+      "fetch 호출 " + e.data.calls + "번, 모드 " + e.data.mode + ", 저장 " + e.data.save);
+  });
+  var tmf = document.createElement("iframe");
+  tmf.style.display = "none";
+  tmf.src = "tests/testmode.html?test=1";
+  document.body.appendChild(tmf);
+
+  /* ---------- 금칙어·개인 정보 ---------- */
+  var blocked = ["너 씨발", "시 . 발", "병신아", "ㅅㅂ", "010-1234-5678", "01012345678", "010 1234 5678", "전화 1234567", "OO초등학교 다녀요", "3학년 2반이에요", "fuck", "", "가".repeat(101)];
+  var allowed = ["사과 받기가 재미있었어요!", "호두과자 먹고 싶어요", "황새가 귀여워요 ★5", "3판이 어려웠어요", "토굴이 신기해요 100점!"];
+  blocked.forEach(function (t) { add("금칙어", "막음: " + (t.length > 20 ? t.slice(0, 20) + "…" : JSON.stringify(t)), !Filter.check(t).ok, Filter.check(t).reason || ""); });
+  allowed.forEach(function (t) { add("금칙어", "통과: " + t, Filter.check(t).ok, Filter.check(t).reason || ""); });
+
+  /* ---------- regions.js ---------- */
+  var R = window.REGIONS || [];
+  add("regions.js", "칸 14개", R.length === 14, R.length + "개");
+  var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
+  add("regions.js", "활성 4곳 = 천안·아산·예산·홍성", act === "asan,cheonan,hongseong,yesan", act);
+  var ids = R.map(function (r) { return r.id; });
+  add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
+  var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");
+  add("regions.js", "지도 모양 14칸과 ID가 짝이 맞음", mapIds === ids.slice().sort().join(","), mapIds);
+  var nonsan = R.filter(function (r) { return r.id === "nonsan_gyeryong"; })[0];
+  add("regions.js", "논산계룡 한 칸, 세종·대전 없음", !!nonsan && nonsan.name === "논산계룡" && ids.indexOf("sejong") < 0 && ids.indexOf("daejeon") < 0, nonsan ? nonsan.name : "없음");
+  R.filter(function (r) { return r.active; }).forEach(function (r) {
+    var need = r.color && r.gameName && r.intro && r.topics && r.topics.length >= 2 && r.topics.length <= 3 && r.oh && r.more && r.more.length && r.links && r.links.length;
+    add("regions.js", r.name + ": 필요한 칸이 모두 있음(소재 2~3개)", !!need, (r.topics || []).length + "개 소재");
+    var urlOk = (r.links || []).every(function (l) { return /^https:\/\//.test(l.url); });
+    add("regions.js", r.name + ": 링크가 https", urlOk, (r.links || []).map(function (l) { return l.url; }).join(" "));
+  });
+
+  /* ---------- 게임 등록 ---------- */
+  ["cheonan", "asan", "yesan", "hongseong"].forEach(function (id) {
+    var g = (window.GAMES || {})[id];
+    var okg = g && g.rounds && g.rounds.length === 3 && g.rounds.every(function (x) { return x.title && x.howto && typeof x.start === "function"; });
+    add("게임", id + ": 3판 등록(제목·방법·시작)", !!okg, g ? g.rounds.map(function (x) { return x.title; }).join(" / ") : "없음");
+  });
+
+  /* ---------- 스토리 미션(3차, data/missions.js) ---------- */
+  var MIS = window.MISSIONS || {};
+  add("미션", "예산 미션 자료가 있음", !!MIS.yesan, Object.keys(MIS).join(",") || "없음");
+  Object.keys(MIS).forEach(function (rid) {
+    var mi = MIS[rid];
+    add("미션", rid + ": 제목·인트로·파노라마 그림·3판·엔딩이 있음",
+      !!(mi.storyTitle && mi.intro && mi.panoramaBg && mi.rounds && mi.rounds.length === 3 && mi.ending && mi.ending.story),
+      mi.storyTitle || "");
+    if (mi.draft) {
+      var rgD = R.filter(function (r) { return r.id === rid; })[0];
+      add("초안", rid + ": 초안 지역은 지도에서 잠김(active=false)", !!rgD && !rgD.active, rgD ? "active=" + rgD.active : "regions.js에 없음");
+      add("초안", rid + ": 초안 표시(draft)와 회색 상자 이름표(grayNames)", mi.draft === true && !!mi.grayNames, "");
+    } else
+    add("미션", rid + ": 파노라마 그림 ID가 manifest에 있음", !!(window.ASSET_MANIFEST || {})[mi.panoramaBg], mi.panoramaBg);
+    (mi.rounds || []).forEach(function (r, ri) {
+      var tplOk = !!(window.MissionTemplates || {})[r.template];
+      add("미션", rid + " " + (ri + 1) + "판: 틀(" + r.template + ")이 등록됨", tplOk, r.title);
+      add("미션", rid + " " + (ri + 1) + "판: 제목·방법·사실이 있음", !!(r.title && r.howto && r.fact), r.title);
+      var factLenOk = r.fact && r.fact.length >= 5 && r.fact.length <= 120;
+      add("미션", rid + " " + (ri + 1) + "판: 사실 카드 글자 수 5~120자", !!factLenOk, r.fact ? r.fact.length + "자" : "없음");
+      var imgs = r.factImgs || [];
+      var imgOk = imgs.length > 0 && imgs.every(function (id) { return id.indexOf("draw:") === 0 || !!(window.ASSET_MANIFEST || {})[id]; });
+      if (!mi.draft) add("미션", rid + " " + (ri + 1) + "판: 사실 카드에 그림이 있음(manifest ID)", imgOk, imgs.join(", ") || "없음");
+      var cfgIds = [];
+      (function walk(v) {
+        if (typeof v === "string") { if (/^[a-z]+_[a-z0-9_]+$/.test(v)) cfgIds.push(v); }
+        else if (v && typeof v === "object") Object.keys(v).forEach(function (k) { if (k !== "draw") walk(v[k]); });   // draw: 코드로 그리는 임시 그림 이름
+      })(r.config);
+      var missIds = cfgIds.filter(function (id) { return !(window.ASSET_MANIFEST || {})[id]; });
+      add("미션", rid + " " + (ri + 1) + "판: 설정의 그림 ID가 모두 manifest에 있음", missIds.length === 0, missIds.join(", ") || (cfgIds.length + "개"));
+      var q = r.quiz;
+      var qOk = q && q.q && Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 4 &&
+        typeof q.answer === "number" && q.answer >= 0 && q.answer < q.choices.length && q.explain;
+      add("미션", rid + " " + (ri + 1) + "판: 퀴즈 정답 번호가 보기 범위 안", !!qOk, q ? ("답 " + q.answer + " / 보기 " + q.choices.length + "개") : "없음");
+      var q4 = q && q.choices.length === 4 && new Set(q.choices).size === 4 && q.choices.every(function (c) { return typeof c === "string" && c.trim().length > 0; });
+      add("미션", rid + " " + (ri + 1) + "판: 퀴즈 보기 4개(겹침·빈칸 없음)", !!q4, q ? q.choices.join(" / ") : "없음");
+    });
+    // 6차 5단계: 더 알아보기 장소 카드와 링크 형식
+    var OFFICIAL = /^https:\/\/([a-z0-9-]+\.)*(go\.kr|i815\.or\.kr)(\/|$)/;
+    var cards = (mi.ending && mi.ending.more) || [];
+    var cardOk = cards.length >= 2 && cards.every(function (c) { return c.title && c.text && c.img && c.url && c.src; });
+    add("링크", rid + ": 장소 카드 2개 이상(그림·한 줄·누리집)", cardOk, cards.map(function (c) { return c.title; }).join(", "));
+    var badUrl = cards.filter(function (c) { return !OFFICIAL.test(c.url || ""); });
+    add("링크", rid + ": 장소 카드 링크가 https 공식 누리집(go.kr·독립기념관)", badUrl.length === 0, badUrl.map(function (c) { return c.url; }).join(" ") || "모두 공식");
+    var encyOnly = cards.some(function (c) { return /encykorea|wikipedia|namu\.wiki|doopedia/.test(c.url || ""); });
+    add("링크", rid + ": 백과사전 링크 단독 사용 없음", !encyOnly, "");
+    var imgMiss = cards.filter(function (c) { return !(window.ASSET_MANIFEST || {})[c.img]; });
+    if (!mi.draft) add("링크", rid + ": 장소 카드 그림이 manifest에 있음", imgMiss.length === 0, imgMiss.map(function (c) { return c.img; }).join(", ") || "모두 있음");
+    var long = cards.filter(function (c) { return (c.text || "").length > 60; });
+    add("링크", rid + ": 장소 소개는 한 줄(60자 이하)", long.length === 0, long.map(function (c) { return c.title; }).join(", ") || "");
+  });
+  (function () {
+    var ch = ((MIS.cheonan || {}).ending || {}).more || [];
+    var names = ch.map(function (c) { return c.title; });
+    var must = ["천안삼거리공원", "독립기념관", "유관순열사사적지", "직산현 관아"];
+    var miss = must.filter(function (n) { return names.indexOf(n) < 0; });
+    add("링크", "천안 장소 카드에 삼거리공원·독립기념관·유관순열사사적지·직산현 관아", miss.length === 0, miss.join(", ") || names.join(", "));
+  })();
+  R.filter(function (r) { return r.active; }).forEach(function (r) {
+    var off = (r.links || []).every(function (l) { return /^https:\/\/([a-z0-9-]+\.)*go\.kr(\/|$)/.test(l.url); });
+    add("링크", r.name + ": 지역 링크가 모두 시·군 누리집", off, (r.links || []).map(function (l) { return l.url; }).join(" "));
+  });
+  // 전체 흐름 자동 확인: 지역마다 game.html?region=..&test=1#m=auto 를 열어 인트로→3판→엔딩까지 단추를 대신 누름
+  var flowWait = {};
+  Object.keys(MIS).forEach(function (rid) {
+    pending++;
+    flowWait[rid] = true;
+    var fr2 = document.createElement("iframe");
+    fr2.style.cssText = "position:absolute;left:-3000px;top:0;width:800px;height:900px;border:0";
+    fr2.src = "game.html?region=" + rid + "&test=1" + (MIS[rid].draft ? "&preview=1" : "") + "#m=auto";
+    document.body.appendChild(fr2);
+  });
+  // 6차: 강제 진행(?demo=1) 흐름 — "다음 판 ▶"으로 넘기면 점수를 저장하지 않아야 함
+  if (MIS.yesan) {
+    pending++;
+    flowWait["force:yesan"] = true;
+    var fr3 = document.createElement("iframe");
+    fr3.style.cssText = "position:absolute;left:-3000px;top:0;width:800px;height:900px;border:0";
+    fr3.src = "game.html?region=yesan&test=1&demo=1#m=auto&force=1";
+    document.body.appendChild(fr3);
+  }
+  // 8차 [9]: 일시정지(?demo=1) — 멈춘 3초 동안 남은 시간이 그대로, "이 판 넘기기"로 다음 판, 저장 안 함
+  if (MIS.cheonan) {
+    pending++;
+    flowWait["pause:cheonan"] = true;
+    var fr4 = document.createElement("iframe");
+    fr4.style.cssText = "position:absolute;left:-3000px;top:0;width:800px;height:900px;border:0";
+    fr4.src = "game.html?region=cheonan&test=1&demo=1#m=auto&pausetest=1";
+    document.body.appendChild(fr4);
+  }
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (d && d.kind === "flow-test" && d.pauseRun && flowWait["pause:" + d.region]) {
+      flowWait["pause:" + d.region] = false;
+      pending--;
+      var pc = d.pauseCheck || {};
+      add("일시정지", d.region + ": 멈춘 3초 동안 남은 시간이 줄지 않음", !!d.pauseCheck && pc.before > 0 && pc.before === pc.after && pc.paused === true,
+        "전 " + pc.before + "초 / 후 " + pc.after + "초, paused=" + pc.paused);
+      add("일시정지", d.region + ": ?demo=1 이면 판넬에 \"이 판 넘기기 ▶\"이 보임", pc.skipShown === true, "skipShown=" + pc.skipShown);
+      add("일시정지", d.region + ": 넘기기 후 파노라마→다음 판으로 진입", pc.afterSkip === "panorama1" && d.log.indexOf("round2") >= 0,
+        "넘긴 직후=" + pc.afterSkip + ", round2 " + (d.log.indexOf("round2") >= 0 ? "있음" : "없음"));
+      add("일시정지", d.region + ": 넘기기를 쓴 플레이는 점수를 저장하지 않음", d.forced === true && d.saveTried === false,
+        "forced=" + d.forced + ", 저장 시도=" + d.saveTried);
+      return;
+    }
+    if (d && d.kind === "flow-test" && d.forceRun && flowWait["force:" + d.region]) {
+      flowWait["force:" + d.region] = false;
+      pending--;
+      add("강제 진행", d.region + ": ?demo=1 이면 단추가 켜짐", d.forceOn === true, "forceOn=" + d.forceOn);
+      add("강제 진행", d.region + ": \"다음 판 ▶\"을 쓴 플레이는 점수를 저장하지 않음", d.forced === true && d.saveTried === false,
+        "forced=" + d.forced + ", 저장 시도=" + d.saveTried);
+      return;
+    }
+    if (!d || d.kind !== "flow-test" || !flowWait[d.region]) return;
+    flowWait[d.region] = false;
+    pending--;
+    var need = ["intro", "round1", "quiz1", "round2", "quiz2", "round3", "quiz3", "end"];
+    var miss = need.filter(function (n) { return d.log.indexOf(n) < 0; });
+    add("흐름", d.region + ": 인트로→3판(파노라마·사실·퀴즈)→엔딩 자동 진행", !miss.length && !d.errors.length,
+      miss.length ? "빠짐: " + miss.join(",") : d.errors.length ? "오류: " + d.errors.join(" / ") : d.log.length + "화면");
+    add("흐름", d.region + ": 퀴즈를 틀려도 진행, 점수 = 판 점수 합(보너스 0)", d.total === 1500 && d.max === 3300 && d.quizBonus.join(",") === "0,0,0",
+      "합계 " + d.total + " / 만점 " + d.max + " / 보너스 " + d.quizBonus.join(","));
+    // 8차: 회색 상자·"그림 필요"는 초안(10개 시군 시제품)에만
+    if (MIS[d.region] && MIS[d.region].draft)
+      add("회색 상자", d.region + ": 초안 시제품에는 회색 상자가 보임(검사 장치가 제대로 찾는지 확인)", (d.grayFound || []).length > 0, (d.grayFound || []).join(", ") || "못 찾음");
+    else
+      add("회색 상자", d.region + ": 놀이 화면 3판에 회색 상자·\"그림 필요\" 글자가 없음", !!d.grayFound && d.grayFound.length === 0,
+        (d.grayFound || ["(값 없음)"]).join(", ") || "없음" + (d.missing && d.missing.length ? " (그리지 않고 넘긴 요소: " + d.missing.join(",") + ")" : ""));
+    if (MIS[d.region] && MIS[d.region].draft)
+      add("초안", d.region + ": 미리보기(초안)는 점수를 저장하지 않음", d.saveTried === false, "저장 시도=" + d.saveTried);
+    else
+      add("강제 진행", d.region + ": 강제 진행을 안 쓰면 점수 저장을 시도함", d.forced === false && d.saveTried === true, "forced=" + d.forced + ", 저장 시도=" + d.saveTried);
+  });
+  setTimeout(function () {
+    Object.keys(flowWait).forEach(function (rid) {
+      if (flowWait[rid]) { flowWait[rid] = false; pending--; add("흐름", rid + ": 자동 진행 응답", false, "30초 안에 엔딩까지 못 감"); }
+    });
+  }, 30000);
+
+  // 7차 [6]: 설명 글에 "(게임을 위한 놀이예요.)" 같은 군말이 없음(활성·초안 모두)
+  (function () {
+    var bad = [];
+    Object.keys(MIS).forEach(function (rid) {
+      (MIS[rid].rounds || []).forEach(function (rd, k) { if (/게임을 위한|게임을 위해/.test(rd.howto || "")) bad.push(rid + " " + (k + 1) + "판"); });
+    });
+    add("글", "판 설명에 \"(게임을 위한 놀이예요.)\" 같은 글이 없음", bad.length === 0, bad.join(", ") || Object.keys(MIS).length + "개 지역 봄");
+  })();
+  // 7차 [9]: 장소 카드 실제 사진 — 기관명이 있고, assets/img/places/ 안의 파일이 실제로 열림
+  Object.keys(MIS).forEach(function (rid) {
+    ((MIS[rid].ending && MIS[rid].ending.more) || []).forEach(function (m) {
+      if (!m.photo) return;
+      add("사진", rid + " " + m.title + ": 사진 기관명(photoBy)과 places 폴더 경로", !!m.photoBy && /^assets\/img\/places\/[a-z_]+\.jpg$/.test(m.photo), m.photo + " · " + m.photoBy);
+      pending++;
+      var im = new Image();
+      im.onload = function () { pending--; add("사진", rid + " " + m.title + ": 사진 파일이 열림", im.naturalWidth > 100, im.naturalWidth + "×" + im.naturalHeight); };
+      im.onerror = function () { pending--; add("사진", rid + " " + m.title + ": 사진 파일이 열림", false, "못 엶: " + m.photo); };
+      im.src = m.photo;
+    });
+  });
+  // 7차 [10]: 퀴즈 보기 중 장소 이름처럼 생긴 것은 우리 자료(사실 문장·엔딩 이야기·더 알아보기·지역 이름)에 실제로 나오는 이름만
+  (function () {
+    function nz(s) { return String(s || "").replace(/\([^)]*\)/g, "").replace(/[\s·『』]/g, ""); }
+    var corpus = [];
+    Object.keys(MIS).forEach(function (rid) {
+      var m = MIS[rid];
+      corpus.push(m.storyTitle, m.intro);
+      (m.rounds || []).forEach(function (rd) { corpus.push(rd.fact); });
+      if (m.ending) { corpus.push(m.ending.story); (m.ending.more || []).forEach(function (x) { corpus.push(x.title, x.text); }); }
+    });
+    (window.REGIONS || []).forEach(function (r) { corpus.push(r.name); });
+    var all = nz(corpus.join("|"));
+    var PLACE = /(행궁|읍성|산성|항|마을|고택|기념관|해수욕장|사|바위|다리|공원|장터|온천|사구|갈대밭|토굴|광장|인삼관|삼거리|숲|궁|지)$/;
+    var odd = [], seen = 0;
+    Object.keys(MIS).forEach(function (rid) {
+      (MIS[rid].rounds || []).forEach(function (rd, k) {
+        ((rd.quiz && rd.quiz.choices) || []).forEach(function (c) {
+          var n = nz(c);
+          if (!PLACE.test(n)) return;
+          seen++;
+          if (all.indexOf(n) < 0) odd.push(rid + " " + (k + 1) + "판: " + c);
+        });
+      });
+    });
+    add("퀴즈", "보기의 장소 이름이 모두 우리 자료에 나오는 실제 이름(지어낸 이름 없음)", odd.length === 0, odd.join(" / ") || "장소 보기 " + seen + "개 모두 있음");
+    add("퀴즈", "아산 1판 보기에 지어낸 행궁 이름(외암·현충·삼거리행궁) 없음", !/외암행궁|현충행궁|삼거리행궁/.test(MIS.asan.rounds[0].quiz.choices.join()), MIS.asan.rounds[0].quiz.choices.join(", "));
+  })();
+  // 미션 지역의 최대 점수(1000+100)*3 = 3300 이, store.js가 허용하는 점수(0~5000) 안에 있음
+  var missionMax = 3 * (1000 + 100);
+  add("미션", "지역 최대 점수(3300)가 저장소 허용 범위 안", Store.validScore(missionMax), "missionMax=" + missionMax);
+
+  /* ---------- manifest.js ---------- */
+  var M = window.ASSET_MANIFEST || {};
+  var EXPECT = ["guide_idle","guide_wave","guide_point","guide_cheer",
+    "icon_star_full","icon_star_empty","icon_stamp","icon_lock","icon_sound_on","icon_sound_off","icon_home","icon_retry","icon_medal_gold","icon_medal_silver","icon_medal_bronze","icon_heart","icon_clock","icon_check","icon_cross","icon_pin",
+    "badge_cheonan","badge_asan","badge_yesan","badge_hongseong",
+    "cheonan_walnut","cheonan_walnut_cracked","cheonan_walnut_kernel","cheonan_hodugwaja","cheonan_hodugwaja_mold","cheonan_redbean","cheonan_dough","cheonan_signpost","cheonan_willow","cheonan_bundle","cheonan_road_tile","cheonan_traveler",
+    "asan_hotspring","asan_steam","asan_waterdrop","asan_bucket","asan_thatched_house","asan_tile_house","asan_stonewall","asan_straw_rope","asan_straw_shoes","asan_straw_basket","asan_diary","asan_brush","asan_inkstone","asan_hanji","asan_turtleship_model","asan_ginkgo_leaf",
+    "yesan_apple","yesan_apple_tree","yesan_apple_basket","yesan_crate","yesan_stork_stand","yesan_stork_fly","yesan_stork_nest","yesan_loach","yesan_paddy","yesan_dokbon","yesan_desk","yesan_pencil",
+    "hongseong_hanwoo","hongseong_calf","hongseong_hay","hongseong_trough","hongseong_togul_door","hongseong_onggi","hongseong_small_shrimp","hongseong_daeha","hongseong_saejogae","hongseong_boat","hongseong_gim","hongseong_fish_crate",
+    "bg_cheonan","bg_asan","bg_yesan","bg_hongseong","bg_title","common_taegukgi"];
+  var missingIds = EXPECT.filter(function (id) { return !M[id]; });
+  add("manifest.js", "에셋 목록 82개 ID가 모두 있음", !missingIds.length, missingIds.length ? "빠짐: " + missingIds.join(", ") : Object.keys(M).length + "개 등록");
+
+  // 모든 ID 파일이 실제로 열리는지(그림 불러오기)
+  var keys = Object.keys(M), loaded = 0, broken = [];
+  pending++;
+  keys.forEach(function (id) {
+    var im = new Image();
+    im.onload = function () { loaded++; doneImg(); };
+    im.onerror = function () { broken.push(id + " → " + M[id]); doneImg(); };
+    im.src = M[id];
+  });
+  var seen = 0;
+  function doneImg() {
+    seen++;
+    if (seen === keys.length) {
+      pending--;
+      add("manifest.js", "모든 ID의 파일이 열림", !broken.length, broken.length ? "안 열림: " + broken.join(", ") : loaded + "개 열림");
+    }
+  }
+
+  // 게임 코드에서 쓰는 에셋 ID가 manifest 에 다 있는지(문자열 검사는 tools/check_text.py 가 함)
+
+  /* ---------- 로컬 글꼴(인터넷 없이) ---------- */
+  var sheets = Array.prototype.map.call(document.styleSheets, function (s) { return s.href || ""; });
+  add("글꼴", "인터넷 글꼴 주소를 쓰지 않음", sheets.every(function (h) { return h.indexOf("http") !== 0; }), sheets.map(function (h) { return h.split("/").pop(); }).join(", "));
+  if (document.fonts && document.fonts.load) {
+    pending++;
+    Promise.all([
+      document.fonts.load("400 20px Pretendard", "가나다"),
+      document.fonts.load("700 20px Pretendard", "가나다"),
+      document.fonts.load("700 20px Galmuri11", "가나다")
+    ]).then(function (r) {
+      pending--;
+      var n = r.map(function (x) { return x.length; });
+      add("글꼴", "assets/fonts 의 Pretendard·Galmuri11 을 불러옴", n.every(function (k) { return k > 0; }), "불러온 글꼴 수 " + n.join("/"));
+    }, function (e) { pending--; add("글꼴", "assets/fonts 글꼴 불러오기", false, String(e)); });
+  }
+
+  /* ---------- 5초 시간 초과 ---------- */
+  pending++;
+  summary();
+  var fr = document.createElement("iframe");
+  fr.style.display = "none";
+  var got = false;
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.kind !== "timeout-test" || got) return;
+    got = true;
+    pending--;
+    var d = e.data;
+    add("저장소", "서버가 답이 없으면 5초 뒤 점검 중(down)", d.top === "down" && d.list === "down" && d.ms >= 4900 && d.ms < 7000,
+        "걸린 시간 " + d.ms + "ms, 순위 " + d.top + ", 후기 " + d.list + ", 모드 " + d.mode);
+    add("저장소", "서버가 답이 없어도 점수 저장 함수는 실패로 멈추지 않음", d.save === true, "saveScore ok=" + d.save);
+  });
+  fr.src = "tests/timeout.html";
+  // 8차: 다른 검사 iframe 이 많아 이 페이지가 늦게 열릴 수 있어, 10초는 이 페이지가 열린 뒤부터 잼
+  fr.onload = function () {
+    setTimeout(function () {
+      if (!got) { got = true; pending--; add("저장소", "시간 초과 검사 페이지 응답", false, "열린 뒤 10초 안에 응답 없음"); }
+    }, 10000);
+  };
+  document.body.appendChild(fr);
+})();
+</script>
+</body>
+</html>

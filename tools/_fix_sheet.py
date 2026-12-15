@@ -1,0 +1,10 @@
+# inbox_sheet.py: 칸 수·크기 인자 추가, 목록 출력은 파일로만(콘솔 글자 문제 피함)
+import io, os
+p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inbox_sheet.py")
+s = io.open(p, encoding="utf-8").read()
+s = s.replace("T = 420\n", "T = int(sys.argv[5]) if len(sys.argv) > 5 else 420\nCOLS = int(sys.argv[4]) if len(sys.argv) > 4 else 3\n")
+s = s.replace("    cols = 3\n", "    cols = COLS\n")
+s = s.replace('print("\n".join(listing))', 'print(len(listing), "files")')
+s = s.replace('d.text((x + 6, y + 4), "%02d  %dx%d" % (n, im.width, im.height)', 'd.text((x + 6, y + 4), "%02d %s" % (n, f[:-4][:14]) if T < 300 else "%02d  %dx%d" % (n, im.width, im.height)')
+io.open(p, "w", encoding="utf-8", newline="\n").write(s)
+print("ok")

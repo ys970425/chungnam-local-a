@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>충남 고장 게임</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/games.css">
+  <link rel="stylesheet" href="css/mission.css">
+</head>
+<body>
+  <main class="game-page" id="stage">
+    <section class="panel"><p>불러오는 중…</p></section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="maker">myoLab(산쌤)</span>
+    <span class="source">지도: 통계청 2013 센서스용 행정구역경계(southkorea-maps 가공, 자유 이용)</span>
+  </footer>
+
+  <!-- 순서 중요: 자료 → 공통 도구 → 저장소 → 미션 틀 → 게임 틀 -->
+  <script src="data/regions.js"></script>
+  <script src="data/missions.js"></script>
+  <script src="data/regions_draft.js"></script>
+  <script src="assets/img/manifest.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/filter.js"></script>
+  <script src="js/reviews.js"></script>
+  <script src="js/mission/templates/kit.js"></script>
+  <script src="js/mission/templates/kit6.js"></script>
+  <script src="js/mission/templates/orchard.js"></script>
+  <script src="js/mission/templates/inkshoot.js"></script>
+  <script src="js/mission/templates/seashoot.js"></script>
+  <script src="js/mission/templates/stairs.js"></script>
+  <script src="js/mission/templates/snake.js"></script>
+  <script src="js/mission/templates/rhythm.js"></script>
+  <script src="js/mission/templates/puzzle.js"></script>
+  <script src="js/mission/oldflags.js"></script>
+  <script src="js/mission/templates/oldflag.js"></script>
+  <script src="js/mission/templates/jump.js"></script>
+  <script src="js/mission/templates/maze.js"></script>
+  <script src="js/mission/templates/archery.js"></script>
+  <script src="js/mission/templates/stack.js"></script>
+  <script src="js/mission/templates/runner.js"></script>
+  <script src="js/mission/engine.js"></script>
+  <script src="js/game-frame.js"></script>
+</body>
+</html>

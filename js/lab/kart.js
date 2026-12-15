@@ -1,0 +1,242 @@
+/* 실험 1. 인삼밭 카트 레이싱 — 길을 조각(segment)으로 나눠 원근으로 세우는 방식(굽이·언덕). 낮은 해상도로 그려 키움 */
+(function () {
+  "use strict";
+  var K = window.MissionKit, L = window.LabKit;
+  var SEG = 200, MAX = 56, PZ = 4.2, CAMH = 900, DEPTH = 0.84, ROAD = 1150, VIEW = 130;   // MAX = 1초에 지나는 조각 수
+  var LIMIT = [[32, 28, 28], [28, 25.5, 25.5], [27, 25, 25]];   // 난이도별 구간 시간(초) — 자동 검사로 확인
+  /* 길: [조각 수, 굽이, 언덕 높이] */
+  var PARTS = [[110, 0, 0], [120, 2, 0], [80, 0, 16], [120, -2.6, 0], [90, 0, -10], [130, 3, 12], [90, -1.5, 0], [110, 0, -18], [140, -3.4, 0], [80, 0, 20], [110, 2.4, 6], [100, 0, -20],
+    [130, 3.6, 0], [90, -3, 10], [100, 0, 0], [140, 2, 18], [120, -2.2, -14], [90, 0, 10], [130, 3.2, -8], [130, -3.8, 4], [100, 1.6, -12], [110, 0, 12], [140, 3, 0], [110, -2, -10], [120, 0, 0],
+    [130, -2.8, 14], [100, 1.8, 0], [120, 0, -16], [140, 3.4, 6], [110, -3.2, 0], [90, 0, 14], [130, 2.6, -18], [120, -2, 8], [130, 3, 0], [100, -1.4, -8], [120, 0, 0], [100, 0, 0]];
+  var SIDE = ["road_ginseng_bed", "road_pine", "road_ginseng_bed", "road_hay", "road_stones", "road_rock", "road_pond"];
+  var WD = { road_ginseng_bed: 0.95, road_pine: 1.0, road_hay: 0.6, road_stones: 0.5, road_rock: 0.55, road_pond: 0.7 };
+  function ease(a, b, p) { return a + (b - a) * (-Math.cos(p * Math.PI) / 2 + 0.5); }
+  function track(lv, seed) {
+    var rnd = L.rng(seed), S = [], y = 0, n, i, last = -1;
+    PARTS.forEach(function (p) {
+      var y0 = y, y1 = y + p[2] * 100;
+      for (var i = 0; i < p[0]; i++) {
+        var k = i / p[0], c = p[1] * (k < 0.25 ? ease(0, 1, k / 0.25) : k > 0.75 ? ease(1, 0, (k - 0.75) / 0.25) : 1);
+        S.push({ curve: c * [0.8, 1, 1.15][lv], y: ease(y0, y1, k), sp: [] });
+      }
+      y = y1;
+    });
+    n = S.length;
+    function side(i, d) {
+      if (rnd() > 0.72) return;
+      var id = SIDE[Math.floor(rnd() * SIDE.length)], w = WD[id];
+      S[i].sp.push({ id: id, x: d * (1.22 + w / 2 + rnd() * 0.9), w: w, solid: true });
+    }
+    for (i = 20; i < n - 10; i += 5) { side(i, -1); side(i, 1); }
+    var gates = [Math.round(n / 3), Math.round(n * 2 / 3), n - 30];
+    function nearGate(i) { return gates.some(function (g) { return Math.abs(g - i) < 12; }); }
+    for (i = 150; i < n - 80; i += Math.round([62, 46, 36][lv] * (0.8 + rnd() * 0.5))) {   // 길 위 상자·건초
+      var lane;
+      do { lane = [-0.6, 0, 0.6][Math.floor(rnd() * 3)]; } while (lane === last);
+      last = lane;
+      if (!nearGate(i)) S[i].sp.push({ id: rnd() < 0.5 ? "road_crate" : "road_hay", x: lane, w: 0.32, solid: true, road: true });
+    }
+    for (i = 120; i < n - 100; i += 170) S[i + Math.floor(rnd() * 40)].sp.push({ id: "item_ginseng", x: [-0.5, 0.1, 0.5][Math.floor(rnd() * 3)], w: 0.3, item: true });
+    gates.forEach(function (g, k) { S[g].sp.push({ id: k === 2 ? "road_finish" : "road_arch", x: 0, w: 2.75, gate: k + 1 }); });
+    for (i = 4; i < 20; i += 5) S[i].sp.push({ id: "road_flags", x: -1.5, w: 0.6 }, { id: "road_flags", x: 1.5, w: 0.6 });
+    S.gates = gates;
+    return S;
+  }
+  function Sim(lv, seed) {
+    var S = track(lv, seed), rnd = L.rng(seed + 9);
+    var G = { S: S, lv: lv, z: 0, x: 0, v: 0, t: 0, left: LIMIT[lv][0], gate: 0, boost: 0, gins: 0, hits: 0, spin: 0, over: null, ev: [],
+      rivals: [{ k: "raccoon", z: 34, x: -0.45, tx: -0.45, v: [0.74, 0.8, 0.86][lv] }, { k: "squirrel", z: 62, x: 0.45, tx: 0.45, v: [0.79, 0.85, 0.91][lv] }] };
+    G.rank = function () { return 1 + G.rivals.filter(function (r) { return r.z > G.z; }).length; };
+    G.step = function (dt, steer) {
+      G.ev.length = 0;
+      if (G.over) return;
+      G.t += dt; G.left -= dt;
+      var top = MAX * (G.boost > 0 ? 1.32 : 1), seg = S[Math.min(S.length - 1, Math.floor(G.z + PZ))], sp = G.v / MAX, rank0 = G.rank();
+      if (G.boost > 0) G.boost -= dt;
+      if (G.spin > 0) G.spin -= dt;
+      var off = Math.abs(G.x) > 1.02;
+      if (off) top = MAX * 0.42;
+      G.v += G.v < top ? Math.min(top - G.v, (G.boost > 0 ? 60 : 24) * dt) : Math.max(top - G.v, (off ? -70 : -30) * dt);
+      G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.30 * dt;
+      G.x = L.clamp(G.x, -2.2, 2.2);
+      var z0 = G.z; G.z += G.v * dt; G.off = off;
+      G.rivals.forEach(function (r) {
+        r.z += MAX * r.v * dt * Math.min(1, G.t / 2 + 0.2);
+        if (rnd() < dt * 0.5) r.tx = [-0.55, 0, 0.55][Math.floor(rnd() * 3)];
+        r.x += L.clamp(r.tx - r.x, -0.5 * dt, 0.5 * dt);
+        if (r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > MAX * r.v) { G.v = MAX * r.v * 0.8; G.z = r.z - 1.6; G.ev.push("bump"); }
+      });
+      for (var i = Math.floor(z0 + PZ); i <= Math.floor(G.z + PZ); i++) (S[i] ? S[i].sp : []).forEach(function (o) {
+        if (o.done) return;
+        if (o.gate) {
+          o.done = true; G.gate = o.gate;
+          if (o.gate === 3) { G.over = "finish"; G.ev.push("finish"); } else { G.left += LIMIT[lv][o.gate]; G.ev.push("gate"); }
+          return;
+        }
+        var near = Math.abs(o.x - G.x) < o.w / 2 + 0.13;
+        if (o.item && near) { o.done = true; G.boost = 2; G.gins++; G.ev.push("boost"); }
+        else if (o.solid && near && !o.hit) {
+          o.hit = true; G.hits++; G.spin = 0.5; if (o.road) o.fly = 0.01;
+          G.v *= G.boost > 0 ? 0.7 : 0.3; if (!o.road) G.x -= Math.sign(o.x) * 0.25;
+          G.ev.push("hit");
+        }
+      });
+      if (G.rank() < rank0) G.ev.push("pass");
+      if (!G.over && G.left <= 0) { G.left = 0; G.over = "time"; G.ev.push("time"); }
+    };
+    /* 사람처럼 보고 모는 bot: 앞쪽 장애물을 피해 줄을 고르고, 굽이를 이겨 냄 */
+    G.bot = function () {
+      var want = 0, best = 1e9;
+      [-0.7, -0.35, 0, 0.35, 0.7].forEach(function (ln) {
+        var c = Math.abs(ln) * 0.5 + Math.abs(ln - G.x) * 0.6;
+        for (var d = 2; d < 38; d++) (S[Math.floor(G.z + PZ) + d] || { sp: [] }).sp.forEach(function (o) {
+          if (o.road && !o.hit && Math.abs(o.x - ln) < o.w / 2 + 0.2) c += 60 / (d + 4);
+          if (o.item && !o.done && Math.abs(o.x - ln) < 0.22) c -= 2;
+        });
+        G.rivals.forEach(function (r) { var d = r.z - G.z; if (d > 0 && d < 14 && Math.abs(r.x - ln) < 0.42) c += 40 / (d + 3); });
+        if (c < best) { best = c; want = ln; }
+      });
+      var e = want - G.x;
+      return Math.abs(e) < 0.05 ? 0 : e > 0 ? 1 : -1;
+    };
+    G.score = function () {
+      if (G.over !== "finish") return Math.round(Math.min(1, G.z / S.gates[2]) * 480);
+      return Math.round(520 + [0, 240, 140, 50][G.rank()] + Math.min(140, G.left * 10) + Math.min(100, G.gins * 25));
+    };
+    return G;
+  }
+  L.checks.kart = function () {
+    return [0, 1, 2].map(function (lv) {
+      var n = 40, ok = 0, t = 0, left = 99, hits = 0, first = 0;
+      for (var s = 0; s < n; s++) {
+        var G = Sim(lv, 100 + s), st = 0, w = 0;
+        while (!G.over) { if ((w -= 1 / 60) <= 0) { st = G.bot(); w = 0.12; } G.step(1 / 60, st); if (G.gate < 3) left = Math.min(left, G.left); }
+        if (G.over === "finish") { ok++; t += G.t; first += G.rank() === 1 ? 1 : 0; }
+        hits += G.hits;
+      }
+      return { lv: lv, n: n, ok: ok, sec: +(t / Math.max(1, ok)).toFixed(1), minLeft: +left.toFixed(1), hits: +(hits / n).toFixed(1), first: first };
+    });
+  };
+
+  function run(api, cfg) {
+    L.begin();
+    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), lo = L.low(s, 300), fx = K.fx6();
+    var I = L.imgs("kart_rabbit kart_rabbit_a kart_rabbit_b kart_rabbit_boost kart_raccoon_1 kart_raccoon_2 kart_squirrel_1 kart_squirrel_2 road_arch road_crate road_finish road_flags road_ginseng_bed road_hay road_pine road_pond road_rock road_stones race_sky item_ginseng tex_floor tex_cobble cr_grass fx_dust");
+    var G = Sim(lv, L.seed()), steer = 0, keyL = 0, keyR = 0, touch = 0, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], gc = document.createElement("canvas");
+    s.hudDefs([{ id: "rank", icon: "v10_road_flags", text: "3위" }, { id: "time", icon: "v10_gi_hourglass", text: "" }, { id: "gate", icon: "v10_road_arch", text: "0/3" }, { id: "spd", icon: "v10_kart_rabbit", text: "0" }]);
+    function left(d) { keyL = d; } function right(d) { keyR = d; }
+    api.cleanup(K.keys({ _hold: true, ArrowLeft: left, ArrowRight: right, a: left, d: right }));
+    s.canvas.style.touchAction = "none";
+    function at(e) { touch = s.toLocal(e).x < s.W / 2 ? -1 : 1; }
+    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); at(e); try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    s.canvas.addEventListener("pointermove", function (e) { if (touch) at(e); });
+    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { touch = 0; }); });
+    K.holdButtons(s.controls, [{ id: "l", label: "◀ 왼쪽" }, { id: "r", label: "오른쪽 ▶" }], function (id, on) { if (id === "l") keyL = on; else keyR = on; });
+    s.onResize = function () { lo.fit(); };
+
+    function update(dt) {
+      T += dt; fx.update(dt);
+      steer = BOT ? G.bot() : (keyR ? 1 : 0) - (keyL ? 1 : 0) || touch;
+      G.step(dt, steer);
+      var seg = G.S[Math.min(G.S.length - 1, Math.floor(G.z + PZ))], cx = s.W / 2, cy = s.H * 0.5;
+      skyX += seg.curve * G.v * dt * 0.28;
+      G.ev.forEach(function (e) {
+        if (e === "boost") { fx.judge(cx, cy, "great", "인삼 부스터!"); K.sfx("item"); }
+        if (e === "hit" || e === "bump") { fx.shake(0.7); if (e === "hit") fx.pop(cx, cy, "쿵!", "#FFB4A8"); }
+        if (e === "gate") { fx.judge(cx, cy, "perfect", "시간 +" + LIMIT[lv][G.gate] + "초"); api.say(G.gate + "번째 문을 지났어요!", "cheer"); }
+        if (e === "pass") fx.pop(cx, cy, G.rank() + "위로 올라갔어요!", "#FFE066");
+        if (e === "finish") L.end(api, fx, s, G.score(), G.rank() + "위로 들어왔어요! 남은 시간 " + Math.floor(G.left) + "초", "clear");
+        if (e === "time") L.end(api, fx, s, G.score(), "시간이 다 됐어요! " + Math.round(G.z / G.S.gates[2] * 100) + "% 달렸어요.", "good");
+      });
+      if (G.off && G.v > 8 && Math.random() < dt * 20) puffs.push({ x: (Math.random() - 0.5) * 0.14, t: 0 });
+      puffs.forEach(function (p) { p.t += dt; });
+      puffs = puffs.filter(function (p) { return p.t < 0.45; });
+      pts.forEach(function (p) { p.s.sp.forEach(function (o) { if (o.fly) o.fly += dt; }); });
+      s.hudSet("rank", G.rank() + "위"); s.hudSet("time", Math.ceil(G.left) + "초"); s.hudSet("gate", G.gate + "/3"); s.hudSet("spd", Math.round(G.v * 1.1) + " km");
+    }
+    function ground(W, H, R, hor) {
+      var TR = [L.mips(I("tex_floor")), L.mips(I("tex_floor"), 0.93)], TG = [L.mips(I("cr_grass")), L.mips(I("cr_grass"), 0.94)], TC = [L.mips(I("tex_cobble")), L.mips(I("tex_cobble"), 0.8)];
+      if (!TR[0] || !TG[0] || !TC[0]) return false;
+      var b0 = Math.floor(G.z), f = G.z - b0, SG = G.S, n = SG.length;
+      function seg(i) { return SG[Math.max(0, Math.min(n - 1, i))]; }
+      var camY = CAMH + seg(b0 + 4).y + (seg(b0 + 5).y - seg(b0 + 4).y) * f, camX = G.x * ROAD;
+      buf.fill(0); pts.length = 0;
+      var cx = 0, dx = -(seg(b0).curve * f), maxy = H, p0 = null;
+      for (var i = 0; i < VIEW; i++) {
+        var sg = seg(b0 + i), zz = (i - f) * SEG, p = null;
+        if (zz > 60) { var sc = DEPTH / zz; p = { s: sg, i: b0 + i, iz: 1 / zz, x: W / 2 + sc * (cx - camX) * R, y: hor - sc * (sg.y - camY) * R, w: sc * ROAD * R, clip: maxy }; }
+        cx += dx; dx += sg.curve;
+        if (!p) continue;
+        pts.push(p);
+        var q = p0 || { x: p.x, y: Math.max(H, p.y + 1), w: p.w * 1.3, iz: p.iz * 1.3 };
+        var ya = Math.min(maxy, Math.ceil(q.y)), yz = Math.max(0, Math.ceil(p.y));
+        for (var y = yz; y < ya; y++) {
+          var k = (q.y - y) / (q.y - p.y); if (!(k >= 0)) k = 0; if (k > 1) k = 1;
+          var ww = q.w + (p.w - q.w) * k, xx = q.x + (p.x - q.x) * k, wz = 1 / (q.iz + (p.iz - q.iz) * k) + G.z * SEG;
+          var wpp = ROAD / ww, band = Math.floor(wz / (SEG * 4)) & 1;
+          var lr = Math.min(7, Math.max(0, Math.round(Math.log2(wpp * 128 / 620) + 0.7))), lg = Math.min(7, Math.max(0, Math.round(Math.log2(wpp * 128 / 1000) + 0.7)));
+          var mr = TR[band][lr], mc = TC[band][lr], mg = TG[band][lg], rm = mr.n - 1, gm = mg.n - 1;
+          var rv = ((wz / 620 * mr.n) & rm) * mr.n, gv = ((wz / 1000 * mg.n) & gm) * mg.n, o = y * W, rs = wpp * mr.n / 620, gs = wpp * mg.n / 1000;
+          var xl = L.clamp(Math.round(xx - ww * 1.09), 0, W), xr = L.clamp(Math.round(xx + ww * 1.09), 0, W), el = L.clamp(Math.round(xx - ww), xl, xr), er = L.clamp(Math.round(xx + ww), el, xr), j;
+          for (j = 0; j < xl; j++) buf[o + j] = mg.d[gv + (Math.floor((j - xx) * gs) & gm)];
+          for (; j < el; j++) buf[o + j] = mc.d[rv + (Math.floor((j - xx) * rs) & rm)];
+          for (; j < er; j++) buf[o + j] = mr.d[rv + (Math.floor((j - xx) * rs) & rm)];
+          for (; j < xr; j++) buf[o + j] = mc.d[rv + (Math.floor((j - xx) * rs) & rm)];
+          for (; j < W; j++) buf[o + j] = mg.d[gv + (Math.floor((j - xx) * gs) & gm)];
+        }
+        if (yz < maxy) maxy = yz;
+        p0 = p;
+      }
+      return true;
+    }
+    function draw() {
+      var W = lo.W, H = lo.H, x = lo.ctx, R = Math.min(W, H * 1.3) / 2, hor = H * 0.44;
+      if (!img || img.width !== W || img.height !== H) { img = x.createImageData(W, H); buf = new Uint32Array(img.data.buffer); gc.width = W; gc.height = H; }
+      if (!ground(W, H, R, hor)) return;
+      x.fillStyle = "#86B04B"; x.fillRect(0, 0, W, H);
+      K.mirrorX(x, I("race_sky"), { x: 4, y: 4, w: 910, h: 206 }, W, skyX * 0.35 + 200, Math.round(hor - H * 0.46), Math.round(H * 0.5));
+      gc.getContext("2d").putImageData(img, 0, 0); x.drawImage(gc, 0, 0);
+      function spr(im, sx, sy, w, clip, rot) {
+        if (!im || !im.ok) return;
+        var h = w * im.height / im.width;
+        if (clip < sy - h) return;
+        x.save(); if (clip < sy) { x.beginPath(); x.rect(0, 0, W, clip); x.clip(); }
+        L.put(x, im, sx, sy, w, h, { rot: rot }); x.restore();
+      }
+      // 길가 물건·경쟁 카트: 먼 것부터, 언덕에 가린 만큼 자름
+      for (var i = pts.length - 1; i >= 0; i--) {
+        var P = pts[i];
+        P.s.sp.forEach(function (o) {
+          if (o.done && o.item) return;
+          var w = o.w * P.w, sx = P.x + o.x * P.w, sy = P.y;
+          if (w < 2 || sx + w < 0 || sx - w > W) return;
+          if (o.fly) { if (o.fly > 0.7) return; sy -= Math.sin(Math.min(1, o.fly * 1.6) * Math.PI) * w * 1.6; sx += o.fly * w * 3 * (o.x >= G.x ? 1 : -1); }
+          if (o.item) sy -= w * (0.35 + 0.12 * Math.sin(T * 5));
+          spr(I(o.id), sx, sy, w, P.clip, o.fly ? o.fly * 8 : 0);
+        });
+        G.rivals.forEach(function (r) { if (Math.floor(r.z + PZ) === P.i) spr(I("kart_" + r.k + "_" + (1 + Math.floor(T * 6) % 2)), P.x + r.x * P.w, P.y, 0.36 * P.w, P.clip, 0); });
+      }
+      var kw = R * 2 * 0.2, ky = H * 0.965 + Math.sin(T * 30) * Math.min(1, G.v / MAX) * (G.off ? 2 : 0.6);
+      var pose = G.boost > 0 ? "kart_rabbit_boost" : steer < 0 ? "kart_rabbit_b" : steer > 0 ? "kart_rabbit_a" : "kart_rabbit";
+      x.fillStyle = "rgba(30,18,6,.35)"; x.beginPath(); x.ellipse(W / 2, H * 0.955, kw * 0.46, H * 0.018, 0, 0, 7); x.fill();
+      L.put(x, I(pose), W / 2, ky, kw, null, { rot: G.spin > 0 ? Math.sin(G.spin * 25) * 0.15 : 0 });
+      puffs.forEach(function (p) { L.put(x, I("fx_dust"), W / 2 + p.x * W, H * 0.97, kw * (0.5 + p.t), null, { alpha: 1 - p.t / 0.45 }); });
+      var c = s.ctx, bx = s.W * 0.965, by = s.H * 0.16, bh = s.H * 0.5, bw = Math.max(6, s.W * 0.008), fin = G.S.gates[2];
+      c.save(); fx.applyShake(c); lo.show(c);
+      // 오른쪽 막대: 어디쯤 왔는지
+      c.fillStyle = "rgba(59,36,20,.7)"; c.fillRect(bx - bw, by - 4, bw * 2, bh + 8); c.fillStyle = "#E8C98C"; c.fillRect(bx - bw / 2, by, bw, bh);
+      G.S.gates.forEach(function (g) { c.fillStyle = "#C43D2B"; c.fillRect(bx - bw, by + bh * (1 - g / fin) - 2, bw * 2, 4); });
+      G.rivals.forEach(function (r) { L.put(c, I("kart_" + r.k + "_1"), bx, by + bh * (1 - Math.min(1, r.z / fin)) + 12, s.H * 0.035); });
+      L.put(c, I("kart_rabbit"), bx, by + bh * (1 - Math.min(1, G.z / fin)) + 14, s.H * 0.045);
+      fx.draw(c);
+      if (T < 3) L.text(c, "← → 로 몰아요! 저절로 달려요", s.W / 2, s.H * 0.16, Math.max(15, s.W / 42));
+      if (G.off && !G.over) L.text(c, "길로 돌아와요!", s.W / 2, s.H * 0.27, Math.max(16, s.W / 38), "#FFB4A8");
+      c.restore();
+    }
+    if (K.ff()) K.fastForward(function (dt) { G.step(dt, G.bot()); }, K.ff());
+    var loop = K.loop(function (dt) { update(dt); draw(); });
+    api.cleanup(function () { loop.stop(); });
+    api.say("← → 로 몰고, 인삼을 먹으면 2초 동안 빨라져요!", "run");
+  }
+  (window.MissionTemplates = window.MissionTemplates || {}).lab_kart = run;
+})();

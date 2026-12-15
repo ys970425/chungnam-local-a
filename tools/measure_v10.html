@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>v10 화면 비율 재기</title>
+<!-- 10차 [1]: 화면 크기마다 창·판의 getBoundingClientRect 비율을 잼(확인 모드, 저장 없음).
+     game.html?region=..&test=1#m=..&measure=1 을 정확한 크기 iframe 에 열면, engine.js 가 재서 postMessage 로 알려 줌.
+     주소: tools/measure_v10.html?sizes=1920x1080,1280x800&set=all  → 결과 표(#out), 끝나면 제목이 "done" -->
+<style>body{font:13px sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:2px 6px}iframe{position:absolute;left:-6000px;top:0;border:0}</style>
+</head>
+<body>
+<table id="out"><tr><th>크기</th><th>화면</th><th>지역</th><th>너비%</th><th>높이%</th><th>너비px</th><th>높이px</th><th>위px</th><th>본문px</th><th>제목px</th><th>캔버스속px</th><th>캔버스겉px</th></tr></table>
+<script>
+  var q = new URLSearchParams(location.search);
+  var sizes = (q.get("sizes") || "1280x800,1366x768,1920x1080,2560x1440,390x844").split(",");
+  var set = q.get("set") || "win";
+  var screens = set === "boards"
+    ? [["cheonan", "round1"], ["cheonan", "round2"], ["cheonan", "round3"], ["asan", "round1"], ["asan", "round2"], ["asan", "round3"],
+       ["hongseong", "round1"], ["hongseong", "round2"], ["hongseong", "round3"], ["yesan", "round1"], ["yesan", "round2"], ["yesan", "round3"]]
+    : [["yesan", "intro"], ["yesan", "howto1"], ["yesan", "round1"], ["yesan", "panorama1"], ["yesan", "fact1"], ["yesan", "quiz1"], ["yesan", "end"]];
+  var jobs = [];
+  sizes.forEach(function (sz) { screens.forEach(function (s) { jobs.push({ sz: sz, rid: s[0], m: s[1] }); }); });
+  var out = document.getElementById("out"), cur = null, timer = null;
+  function next() {
+    if (cur && cur.fr) cur.fr.remove();
+    cur = jobs.shift();
+    if (!cur) { document.title = "done"; return; }
+    var wh = cur.sz.split("x");
+    var fr = document.createElement("iframe");
+    fr.width = wh[0]; fr.height = wh[1];
+    fr.style.width = wh[0] + "px"; fr.style.height = wh[1] + "px";
+    fr.src = "../game.html?region=" + cur.rid + "&test=1#m=" + cur.m + "&measure=1";
+    cur.fr = fr;
+    document.body.appendChild(fr);
+    clearTimeout(timer);
+    timer = setTimeout(function () { row(null); next(); }, 6000);
+  }
+  function row(d) {
+    var tr = document.createElement("tr");
+    var cells = d ? [cur.sz, d.scr + (cur.m.replace(/\D/g, "") || ""), cur.rid, d.wp, d.hp, d.w, d.h, d.top, d.fs, d.ft, d.cvw, d.cvcss] : [cur.sz, cur.m, cur.rid, "시간 넘김"];
+    cells.forEach(function (c) { var td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+    out.appendChild(tr);
+  }
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.kind !== "measure" || !cur || e.source !== cur.fr.contentWindow) return;
+    clearTimeout(timer);
+    row(e.data);
+    setTimeout(next, 50);
+  });
+  next();
+</script>
+</body>
+</html>

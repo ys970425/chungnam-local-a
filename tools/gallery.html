@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>에셋 갤러리(확인용)</title>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    body { padding: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    figure { margin: 0; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; text-align: center; }
+    figure img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; background: var(--paper-dark); }
+    figure.bg img { width: 100%; height: auto; }
+    figcaption { font-size: 18px; word-break: break-all; }
+    .src { color: var(--gray-ink); font-size: 18px; }
+    .bad { border-color: var(--apple); background: #F8DEDC; }
+  </style>
+</head>
+<body>
+  <h1>에셋 갤러리(확인용)</h1>
+  <p>assets/img/manifest.js 의 모든 ID. 경로가 temp 이면 임시 그림, gpt 이면 GPT 그림입니다. 빨간 칸은 파일이 안 열린 것입니다.</p>
+  <div class="grid" id="g"></div>
+  <script src="../assets/img/manifest.js"></script>
+  <script>
+    var g = document.getElementById("g");
+    Object.keys(window.ASSET_MANIFEST).forEach(function (id) {
+      var p = window.ASSET_MANIFEST[id];
+      var f = document.createElement("figure");
+      if (id.indexOf("bg_") === 0 || id.indexOf("common_") === 0) f.className = "bg";
+      var im = document.createElement("img");
+      im.src = "../" + p; im.alt = id;
+      im.onerror = function () { f.className += " bad"; };
+      var c = document.createElement("figcaption");
+      c.innerHTML = "<strong></strong><br><span class='src'></span>";
+      c.firstChild.textContent = id;
+      c.lastChild.textContent = p.indexOf("/gpt/") > 0 ? "GPT" : p.indexOf("/temp/") > 0 ? "임시" : "정식";
+      f.appendChild(im); f.appendChild(c); g.appendChild(f);
+    });
+  </script>
+</body>
+</html>

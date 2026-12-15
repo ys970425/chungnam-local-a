@@ -1,0 +1,12 @@
+# 올리지 않는 것 (tools/deploy_check.py 의 SKIP 과 같게 맞춤)
+assets/assets/inbox/
+docs/shots/
+helpy/
+tools/_peek/
+tools/_tmp_fps/
+__pycache__/
+*.pyc
+.claude/
+backups/
+*.zip
+*.bak

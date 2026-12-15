@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>후기 관리(선생님용)</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <style>
+    .admin { max-width: 960px; margin: 0 auto; padding: 12px; width: 100%; }
+    .admin label { display: block; font-weight: 700; margin-top: 8px; }
+    .admin input[type=email], .admin input[type=password] { width: 100%; max-width: 360px; min-height: var(--tap); padding: 6px 10px; font: inherit; border: 3px solid var(--ink); border-radius: 10px; }
+    .rv { padding: 10px 12px; margin: 8px 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+    .rv.hidden-rv { background: var(--paper-dark); border-style: dashed; }
+    .rv .meta { color: var(--gray-ink); }
+    .rv .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .btn.danger { border-color: var(--apple); color: var(--apple); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .filters .btn[aria-pressed=true] { background: var(--ginkgo); }
+  </style>
+</head>
+<body>
+  <main class="admin">
+    <h1>후기 관리(선생님용)</h1>
+    <p class="muted">Supabase Auth 이메일 계정으로 로그인합니다. 비밀번호는 이 화면에만 입력하고 어디에도 저장하지 않습니다.
+      로그인 정보는 이 탭을 닫으면 사라집니다.</p>
+
+    <section class="panel" id="force-box">
+      <h2>강제 진행 단추(시연용)</h2>
+      <p class="muted">켜면 게임 화면 오른쪽 위에 "다음 판 ▶", 이야기·퀴즈 화면에 "건너뛰기 ▶"가 나와요.
+        이 단추를 한 번이라도 쓴 플레이는 점수를 저장하지 않아요(순위 보호).</p>
+      <label class="switch-row"><input type="checkbox" id="force-switch"> 강제 진행 단추 켜기</label>
+      <p id="force-msg" class="review-msg" aria-live="polite"></p>
+      <p class="muted">로그인하면 모든 기기에 적용되고(db/006 실행 필요), 로그인하지 않았거나 표가 없으면 이 기기에만 적용돼요.
+        주소 끝에 <code>?demo=1</code>을 붙여도 그 화면에서만 켜져요.</p>
+    </section>
+
+    <section class="panel" id="login-box">
+      <h2>로그인</h2>
+      <form id="login-form" autocomplete="on">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="pw">비밀번호</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+        <div class="btn-row"><button class="btn primary" type="submit">로그인</button></div>
+      </form>
+      <p id="login-msg" class="review-msg" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" id="list-box" hidden>
+      <div class="btn-row" style="margin-top:0">
+        <span id="who" class="muted"></span>
+        <button class="btn small" type="button" id="reload">새로 고침</button>
+        <button class="btn small" type="button" id="logout">로그아웃</button>
+      </div>
+      <div class="filters" role="group" aria-label="보기">
+        <button class="btn small" type="button" data-f="all" aria-pressed="true">전체</button>
+        <button class="btn small" type="button" data-f="reported" aria-pressed="false">신고 있는 것</button>
+        <button class="btn small" type="button" data-f="hidden" aria-pressed="false">숨긴 것</button>
+      </div>
+      <p id="list-msg" class="review-msg" aria-live="polite"></p>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="maker">myoLab(산쌤)</span>
+    <span class="source">지도: 통계청 2013 센서스용 행정구역경계(southkorea-maps 가공, 자유 이용)</span>
+  </footer>
+
+  <script src="data/regions.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

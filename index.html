@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>충남 고장 탐험 지도</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/home_v6.css">
+</head>
+<body class="home v6">
+  <!-- 6차 첫 화면: 책상(map_desk) 위 충남 지도. 그림은 모두 assets/img/v6 (GPT 그림). 코드로 그린 그림 없음 -->
+  <div class="desk" id="desk">
+    <header class="title-ribbon" id="title-ribbon">
+      <h1>충남 고장 탐험 지도</h1>
+      <p class="title-sub">초록 땅이 보이는 고장을 눌러 탐험을 떠나요!</p>
+    </header>
+    <button type="button" class="sound-btn" id="sound-btn" aria-pressed="false" aria-label="배경 음악 켜기"></button>
+
+    <div class="map-board" id="map-board" aria-label="충청남도 지도"></div>
+
+    <section class="open-list" aria-labelledby="open-title">
+      <h2 id="open-title" class="sr-only">지금 열린 고장 4곳</h2>
+      <div class="open-btns" id="open-btns"></div>
+    </section>
+  </div>
+
+  <!-- 고장 문(게이트) → 토끼 안내 → 별명 → 출발 -->
+  <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-bg" id="gate-bg"></div>
+    <div class="gate-box">
+      <h2 id="gate-title" class="gate-title"></h2>
+      <div class="talk" id="gate-talk"></div>
+      <div class="nick-step" id="nick-step" hidden>
+        <label for="nick-input" class="nick-label">탐험가 별명</label>
+        <div class="nick-row">
+          <input id="nick-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="비우면 자동으로 지어 줘요">
+          <button type="button" class="btn small" id="nick-auto">자동 별명</button>
+        </div>
+        <p class="nick-rule">한글·영어·숫자 2~8자. <strong>이름·학교·전화번호는 쓰지 마세요.</strong></p>
+        <p class="nick-msg" id="nick-msg" aria-live="polite"></p>
+      </div>
+      <!-- 8차: 별명 다음에 난이도 고르기 -->
+      <div class="level-step" id="level-step" hidden>
+        <p class="nick-label">난이도를 골라요</p>
+        <div class="level-row" role="radiogroup" aria-label="난이도">
+          <button type="button" class="level-btn" data-level="beginner" role="radio" aria-checked="false"><b>초급</b><span>처음 해 봐요</span></button>
+          <button type="button" class="level-btn" data-level="normal" role="radio" aria-checked="true"><b>중급</b><span>조금 해 봤어요</span></button>
+          <button type="button" class="level-btn" data-level="hard" role="radio" aria-checked="false"><b>고급</b><span>자신 있어요!</span></button>
+        </div>
+        <p class="nick-rule">순위표는 난이도마다 따로 보여요.</p>
+      </div>
+      <div class="gate-acts">
+        <button type="button" class="btn" id="gate-back">돌아가기</button>
+        <button type="button" class="btn primary" id="gate-next">다음 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+  <footer class="site-footer">
+    <span class="maker">myoLab(산쌤)</span>
+    <span class="source" id="map-source">지도: 통계청 2013 센서스용 행정구역경계(southkorea-maps 가공, 자유 이용)</span>
+  </footer>
+
+  <script src="data/regions.js"></script>
+  <script src="data/missions.js"></script>
+  <script src="data/regions_draft.js"></script>
+  <script src="assets/map/chungnam_map.js"></script>
+  <script src="assets/img/manifest.js"></script>
+  <script src="assets/img/v10/px_sizes.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/filter.js"></script>
+  <script src="js/home_map.js"></script>
+</body>
+</html>

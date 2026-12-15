@@ -1,0 +1,25 @@
+/* 실험 게임(lab.html) — 고르기 화면과 결과 별. 판 화면은 css/mission.css 그대로 */
+body.lab-menu .game-page { max-width: none; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.lab-home { width: min(1500px, 96vw); }
+.lab-head { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 2vh; padding: 10px 20px; background: rgba(58, 36, 18, .82); border: 4px solid #A8703A; }
+.lab-head h1 { margin: 0; flex: 1 1 auto; color: #FFF4D6; font-size: clamp(22px, 2.4vw, 42px); }
+.lab-levels { display: flex; gap: 8px; }
+.lab-head .btn { font-size: clamp(15px, 1.2vw, 22px); }
+.lab-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 20px); }
+.lab-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 2.2vh 1vw; min-height: 30vh; box-sizing: border-box; text-align: center; text-decoration: none; word-break: keep-all;
+  color: #4a3420; background: #F6E3BC; border: 5px solid #8A5A2C; outline: 3px solid #3B2414; }
+.lab-card:hover, .lab-card:focus-visible { background: #FFF1CF; border-color: #D89A35; transform: translateY(-3px); }
+.lab-icon { height: 15vh; width: auto; max-width: 80%; object-fit: contain; }
+.lab-card strong { font-size: clamp(16px, 1.45vw, 27px); color: #6B1E14; }
+.lab-card span { font-size: clamp(13px, 1vw, 19px); line-height: 1.45; }
+.lab-stars { display: flex; justify-content: center; gap: 1vw; }
+.lab-star { width: clamp(44px, 11vh, 120px); height: auto; }
+.lab-star.off { filter: grayscale(1) brightness(.75); opacity: .35; }
+body.lab .force-btn.force-next { font-size: 14px; min-height: 0; }
+@media (max-width: 719px) {
+  .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-card { min-height: 0; padding: 12px 8px; }
+  .lab-icon { height: 84px; }
+  .lab-head { justify-content: center; }
+  .lab-head h1 { flex-basis: 100%; text-align: center; }
+}

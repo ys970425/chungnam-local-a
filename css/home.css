@@ -1,0 +1,175 @@
+/* =========================================================
+   첫 화면(index.html) — 제목 영역 + 지도 + 열린 고장 카드
+   360px · 768px · 1280px 에서 빈 곳 없이 꽉 차 보이게
+   ========================================================= */
+
+/* ---------- 제목 영역 ---------- */
+.hero {
+  position: relative;
+  padding: 14px 12px 10px;
+  background-color: var(--paper-dark);
+  border-bottom: 3px solid var(--ink);
+  overflow: hidden;
+}
+.hero-strip { position: absolute; inset: 0; display: flex; }
+.hero-strip span {
+  flex: 1 1 0;
+  background-size: cover;
+  background-position: center 70%;
+  image-rendering: pixelated;
+  border-right: 3px solid var(--ink);
+}
+.hero-strip span:last-child { border-right: 0; }
+.hero-inner {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+}
+.hero-guide {
+  flex: 0 0 auto;
+  width: 112px;
+  height: 112px;
+  margin-bottom: -10px;          /* 아래 선에 발을 딛고 선 느낌 */
+}
+.hero-guide img, .hero-guide .asset-missing { width: 100%; height: 100%; object-fit: contain; }
+.hero-text {
+  flex: 0 1 auto;
+  padding: 10px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 5px 0 var(--ink);
+  text-align: left;
+}
+.hero-text h1 { margin: 0; font-size: 32px; }
+.hero-kicker {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ginkgo);
+  font-weight: 700;
+}
+.hero-sub { margin: 2px 0 0; }
+
+/* ---------- 본문 배치 ---------- */
+.home .map-page {
+  max-width: 1280px;
+  padding: 12px;
+  gap: 16px;
+}
+.map-col { width: 100%; display: flex; justify-content: center; }
+.map-col .map-wrap { max-width: 720px; }
+.side-col { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+.home .info-card { max-width: none; min-height: 0; box-shadow: 0 5px 0 var(--ink); }
+
+/* ---------- 열린 고장 카드 ---------- */
+.open-regions h2 { margin: 0 0 8px; font-size: 22px; }
+.region-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.region-card {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--tap);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: 0 5px 0 var(--ink);
+  transition: transform .12s, box-shadow .12s;
+}
+.region-card:hover { transform: translateY(-4px); box-shadow: 0 9px 0 var(--ink); }
+.region-card:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.rc-top {
+  position: relative;
+  display: block;
+  height: 64px;
+  background-color: var(--c);
+  background-size: cover;
+  background-position: center 70%;
+  image-rendering: pixelated;
+  border-bottom: 3px solid var(--ink);
+}
+.rc-badge {
+  position: absolute;
+  left: 10px;
+  bottom: -26px;
+  width: 56px;
+  height: 56px;
+  padding: 2px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.rc-body { display: flex; flex-direction: column; gap: 2px; padding: 30px 12px 12px; }
+.rc-name { font-family: var(--font-title); font-size: 22px; line-height: 1.2; color: var(--ink); }
+.rc-name::after {
+  content: "";
+  display: inline-block;
+  width: 12px; height: 12px;
+  margin-left: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--c);
+  vertical-align: 1px;
+}
+.rc-game { font-weight: 700; font-size: 19px; }
+.rc-line { color: var(--gray-ink); font-size: 18px; }
+.rc-icons { display: flex; gap: 6px; margin-top: 6px; }
+.rc-icon { width: 40px; height: 40px; padding: 2px; border: 2px solid var(--paper-dark); border-radius: 8px; background: var(--paper); object-fit: contain; }
+
+/* ---------- 넓은 화면·가로 화면: 지도 왼쪽, 카드 오른쪽 ---------- */
+@media (min-width: 1000px), (orientation: landscape) and (min-width: 640px) {
+  .home .map-page { flex-direction: row; align-items: flex-start; justify-content: center; }
+  .map-col { flex: 1 1 auto; width: auto; }
+  .map-col .map-wrap { max-width: min(720px, calc((100vh - 250px) * 1.13)); min-width: 340px; }
+  .side-col { flex: 0 1 440px; max-width: 460px; }
+  .home .info-card { position: static; flex: none; max-width: none; }
+}
+
+/* 아주 넓은 화면: 지도를 조금 더 크게 */
+@media (min-width: 1200px) and (min-height: 900px) {
+  .map-col .map-wrap { max-width: min(760px, calc((100vh - 250px) * 1.13)); }
+}
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 520px) {
+  .hero { padding: 10px 8px 8px; }
+  .hero-inner { gap: 6px; }
+  .hero-guide { width: 84px; height: 84px; margin-bottom: -8px; }
+  .hero-text { padding: 8px 12px; }
+  .hero-text h1 { font-size: 22px; }
+  .hero-sub { display: none; }
+  .home .map-page { padding: 8px 6px; gap: 12px; }
+  .region-cards { grid-template-columns: 1fr; gap: 10px; }
+  /* 한 줄 카드: 배지 왼쪽, 글 오른쪽 */
+  .region-card { flex-direction: row; align-items: stretch; }
+  .rc-top { flex: 0 0 84px; height: auto; min-height: 96px; border-bottom: 0; border-right: 3px solid var(--ink); }
+  .rc-badge { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: 56px; height: 56px; }
+  .rc-body { padding: 8px 10px; }
+  .rc-icons { margin-top: 4px; }
+  .rc-icon { width: 34px; height: 34px; }
+}
+
+/* 높이가 낮은 가로 화면 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero { padding: 4px 8px; }
+  .hero-guide { width: 64px; height: 64px; margin-bottom: -4px; }
+  .hero-kicker, .hero-sub { display: none; }
+  .hero-text { padding: 4px 12px; box-shadow: 0 3px 0 var(--ink); }
+  .hero-text h1 { font-size: 22px; }
+  .map-col .map-wrap { max-width: max(340px, calc((100vh - 100px) * 1.13)); }
+}
+
+@media (hover: none) {
+  .region-card:hover { transform: none; box-shadow: 0 5px 0 var(--ink); }
+}

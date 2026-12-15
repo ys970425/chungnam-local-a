@@ -1,0 +1,35 @@
+/* =========================================================
+   로컬 글꼴 — 인터넷(CDN)이 막혀도 같은 모습
+   파일: assets/fonts/ (tools/fetch_fonts.py 로 내려받음)
+   Pretendard v1.3.9 · Galmuri 2.40.3 — 둘 다 SIL Open Font License 1.1
+   라이선스: assets/fonts/Pretendard-LICENSE.txt, assets/fonts/Galmuri-LICENSE.txt
+   ========================================================= */
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/Pretendard-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/Pretendard-Bold.woff2") format("woff2");
+}
+/* 제목용 도트 글꼴. 굵게(700)만 쓰므로 보통(400)도 굵은 파일로 이어 줌(파일 하나만 내려받게) */
+@font-face {
+  font-family: "Galmuri11";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/Galmuri11-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Galmuri11";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/Galmuri11-Bold.woff2") format("woff2");
+}

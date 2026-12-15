@@ -1,0 +1,386 @@
+/* =========================================================
+   스토리 미션 자료 (3차 작업) — 지역별 3판 설정, 사실 카드, 퀴즈, 엔딩 글
+   모든 글은 이 파일에서만 고칩니다. [지역 자료]에 있는 문장만 쓰고,
+   새 사실을 지어내지 않습니다.
+
+   한 지역 모양
+   window.MISSIONS.지역ID = {
+     storyTitle : 지역 상단 제목(예: "예산의 세 보물 밝히기")
+     intro      : 인트로 한 줄
+     panoramaBg : 파노라마에 쓸 배경 에셋 ID(assets/img/manifest.js)
+     rounds: [
+       {
+         title   : 판 이름
+         howto   : 방법 한 줄
+         template: "catch" | "stairs" | ... (js/mission/templates/*.js)
+         config  : 틀에 넘길 설정(틀마다 모양이 다름)
+         fact    : 사실 카드 문장([지역 자료] 문장 그대로/거의 그대로)
+         quiz    : { q, choices:[보기 4개], answer:(choices의 번호, 0부터), explain }
+                   (6차) 보기는 4개. 정답은 승인된 사실만, 오답은 그럴듯하지만 틀린 것.
+       }, ...
+     ],
+     ending: { story, more:[장소 카드] }
+       장소 카드(6차) = { title, text(한 줄), img(관문 그림·미니 에셋 ID), pos(그림의 어느 부분), url, src(누리집 이름) }
+       url 은 군청·시청·국가유산청·공식 관광 누리집만. tools/check_links.py 로 열리는지 확인.
+   }
+   ========================================================= */
+window.MISSIONS = window.MISSIONS || {};
+
+/* 8차: 난이도 기본값(levels 가 없는 판 — 초안 10개 시군 — 에 씀). 판마다 값은 각 판의 levels 에서 고침 */
+window.LEVEL_DEFAULT = {
+  beginner: { start: 0, cap: 0.5, easyMul: 1.5 },
+  normal: { start: 0, cap: 1, easyMul: 1 },
+  hard: { start: 0.3, cap: 1.15, easyMul: 0.5 }
+};
+
+window.MISSIONS.cheonan = {
+  storyTitle: "삼거리 장터 살리기",
+  intro: "조용해진 삼거리 장터! 호두를 나르고, 호두과자를 굽고, 태극기를 완성해 장터를 다시 살려 보자!",
+  panoramaBg: "gate_cheonan",
+
+  rounds: [
+    {
+      title: "삼거리 배달 대작전",
+      howto: "보부상 토끼를 움직여 호두를 모은 뒤(초급 2개·중급 3개·고급 4개), ★ 반짝이는 길(서울·경상도·전라도) 끝으로 배달해요. 배달할수록 짐 줄이 길어지고 빨라져요.",
+      template: "snake",
+      // 9차 [3]: 설명 판넬(규칙 한 줄 · 누르면 무엇이 되는지 3칸 · 나오는 물건)
+      guide: { rule: "호두를 모아 반짝이는 길 끝으로 배달해요!", steps: [{ ctl: ["arrows"], t: "가는 방향 바꾸기" }, { ctl: ["▲ ▼ ◀ ▶"], t: "아래 단추로 방향 바꾸기" }, { ctl: ["arrows"], t: "벽·짐에 부딪히지 않기" }],
+        items: [{ img: "walnut", t: "호두 +10" }, { img: "signpost", t: "길 끝 = 배달" }, { img: "rabbit_peddler", t: "보부상 토끼" }] },
+      factImgs: ["signpost", "rabbit_peddler", "jige_bundle"],
+      config: { durationSec: 50, need: 3 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 57, need: 2 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 50, need: 3 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 45, need: 4 }
+      },
+      fact: "천안삼거리는 서울·경상도·전라도로 가는 길이 갈라지던 곳이에요.",
+      quiz: {
+        q: "천안삼거리는 어디로 가는 길이 갈라지던 곳일까요?",
+        choices: ["서울·경상도·전라도", "서울·강원도·전라도", "서울·경상도·강원도", "평안도·함경도·황해도"],
+        answer: 0,
+        explain: "천안삼거리는 서울·경상도·전라도로 가는 길이 갈라지던 곳이에요."
+      }
+    },
+    {
+      title: "호두과자 리듬",
+      howto: "반죽·팥·호두·굽기 재료가 4줄로 내려와요. 고리에 닿을 때 그 줄을 눌러요(D·F·J·K). 순서는 매번 달라요.",
+      template: "rhythm",
+      guide: { rule: "재료가 고리에 닿을 때 그 줄을 눌러요!", steps: [{ ctl: ["D", "F", "J", "K"], t: "그 줄 누르기" }, { ctl: ["tap"], t: "줄을 직접 누르기" }, { ctl: ["D", "K"], t: "두 줄은 같이 누르기" }],
+        items: [{ img: "mold_dough", t: "반죽" }, { img: "walnut", t: "호두" }, { img: "mold_baked", t: "8번 맞히면 호두과자" }] },
+      factImgs: ["mold_baked", "walnut", "mold_dough"],
+      config: { durationSec: 40 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 46 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 36 }
+      },
+      fact: "천안 호두과자는 1930년대 천안역 근처에서 시작되었어요.",
+      quiz: {
+        q: "천안 호두과자는 언제쯤 시작되었을까요?",
+        choices: ["1930년대", "1880년대", "1970년대", "2000년대"],
+        answer: 0,
+        explain: "천안 호두과자는 1930년대 천안역 근처에서 시작되었어요."
+      }
+    },
+    {
+      title: "옛 태극기 따라 그리기",
+      howto: "옛 태극기를 잘 보고 붓으로 똑같이 따라 그려요. 태극의 모양과 색, 네 귀퉁이의 괘를 잘 살펴봐요. 한 판에 2장을 그려요. 초급은 흐린 선을 따라 그리고, 고급은 10초 동안 보고 나서 기억해서 그려요.",
+      guide: { rule: "옛 태극기를 보고 똑같이 따라 그려요!", steps: [{ ctl: ["drag"], t: "붓으로 그리기" }, { ctl: ["1", "2", "3"], t: "빨강·파랑·검정" }, { ctl: ["Z"], t: "되돌리기" }],
+        items: [{ img: "v10_brush_red", t: "색과 굵기 고르기" }, { img: "draw:denny", t: "태극과 네 괘 잘 보기" }, { img: "v10_fx_petals", t: "닮을수록 높은 점수" }] },
+      template: "oldflag",   // 10차 [5]: 만세 태극기 그리기(flagdraw) → 옛 태극기 따라 그리기
+      factImgs: ["draw:oldflag"],   // 방금 그린 깃발 2장(engine.js 사실 카드가 이름·때·보관 기관을 함께 보여 줌)
+      config: { durationSec: 180, flagSec: 90 },
+      levels: {   // outline = 밑그림 진하기, lookSec = 본보기를 보는 시간(그 뒤 가림), flagSec = 한 장 시간, timeLimit false = 시간 제한 없음
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, timeLimit: false, outline: 0.38 },
+        normal: { start: 0, cap: 1, easyMul: 1, flagSec: 90 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, flagSec: 80, lookSec: 10 }
+      },
+      // 국가유산포털: 김구 서명문·한국광복군 서명문·남상락 자수·불원복 태극기의 소재지 = 충남 천안시 동남구 목천읍 독립기념관
+      fact: "천안에 있는 독립기념관에서는 옛 태극기를 여러 장 간직하고 있어요. 옛날에는 태극기의 태극과 괘 모양이 조금씩 달랐어요.",
+      // quizBy "flag": 방금 그린 깃발의 문제를 냄(engine.js). 문제 그림에서는 글자를 뺌
+      quizBy: "flag",
+      quiz:
+        { flag: "denny", img: "draw:denny", q: "이 태극기의 이름은 무엇일까요?", choices: ["데니 태극기", "불원복 태극기", "대한민국 임시의정원 태극기", "남상락 자수 태극기"], answer: 0, explain: "데니 태극기예요. 1890년 이전에 만들어진 것으로 보이고, 국립중앙박물관에 있어요." },
+      quizAlt: [
+        { flag: "kimgu", img: "draw:kimgu", q: "이 태극기의 이름은 무엇일까요?", choices: ["김구 서명문 태극기", "데니 태극기", "대한민국 임시의정원 태극기", "뉴욕 월도프 아스토리아 호텔 게양 태극기"], answer: 0, explain: "김구 서명문 태극기예요. 1941년에 만들어졌고, 독립기념관에 있어요." },
+        { flag: "bulwonbok", img: "draw:bulwonbok", q: "이 태극기의 이름은 무엇일까요?", choices: ["불원복 태극기", "데니 태극기", "김구 서명문 태극기", "한국광복군 서명문 태극기"], answer: 0, explain: "불원복 태극기예요. 1907년에 만들어졌고, 독립기념관에 있어요." },
+        { flag: "uijeongwon", img: "draw:uijeongwon", q: "이 태극기의 이름은 무엇일까요?", choices: ["대한민국 임시의정원 태극기", "불원복 태극기", "남상락 자수 태극기", "김구 서명문 태극기"], answer: 0, explain: "대한민국 임시의정원 태극기예요. 일제 강점기에 만들어졌고, 대한민국역사박물관에 있어요." },
+        { flag: "waldorf", img: "draw:waldorf", q: "이 태극기의 이름은 무엇일까요?", choices: ["뉴욕 월도프 아스토리아 호텔 게양 태극기", "데니 태극기", "한국광복군 서명문 태극기", "대한민국 임시의정원 태극기"], answer: 0, explain: "뉴욕 월도프 아스토리아 호텔 게양 태극기예요. 1930년대에 만들어졌고, 국회기록원에 있어요." },
+        { flag: "namsangrak", img: "draw:namsangrak", q: "이 태극기의 이름은 무엇일까요?", choices: ["남상락 자수 태극기", "김구 서명문 태극기", "불원복 태극기", "뉴욕 월도프 아스토리아 호텔 게양 태극기"], answer: 0, explain: "남상락 자수 태극기예요. 1919년에 만들어졌고, 독립기념관에 있어요." },
+        { flag: "kwangbok", img: "draw:kwangbok", q: "이 태극기의 이름은 무엇일까요?", choices: ["한국광복군 서명문 태극기", "대한민국 임시의정원 태극기", "남상락 자수 태극기", "데니 태극기"], answer: 0, explain: "한국광복군 서명문 태극기예요. 1945년에 만들어졌고, 독립기념관에 있어요." }
+      ]
+    }
+  ],
+
+  ending: {
+    story: "오늘 삼거리 장터를 다시 살렸어요. 천안삼거리는 서울·경상도·전라도로 가는 길이 갈라지던 곳이에요. 천안 호두과자는 1930년대 천안역 근처에서 시작되었어요. 그리고 유관순은 1919년 아우내장터(병천) 만세운동에 앞장섰어요.",
+    more: [
+      { title: "천안삼거리공원", text: "오늘날의 공원이에요. 옛날 천안삼거리는 서울·경상도·전라도 길이 갈라지던 곳이었어요.", img: "gate_cheonan", pos: "15% 55%", url: "https://www.cheonan.go.kr/tour/sub01_11_01.do", src: "천안시 문화관광 · 천안명소" },
+      { title: "독립기념관", text: "나라의 독립을 위해 힘쓴 사람들의 이야기와 자료를 볼 수 있어요.", img: "gate_cheonan", pos: "50% 40%", url: "https://i815.or.kr/2018/tour/info.do", src: "독립기념관 관람안내" },
+      { title: "유관순열사사적지", text: "유관순 열사를 기리는 사적지와 기념관이 있어요.", img: "gate_cheonan", pos: "85% 55%", url: "https://www.cheonan.go.kr/yugwansun/sub03_01.do", src: "천안시 유관순열사기념관" },
+      { title: "직산현 관아", text: "조선 시대 직산현의 관청 건물이 남아 있어요.", img: "mini_cheonan", pos: "50% 50%", url: "https://heritage.go.kr/heri/cul/culSelectDetail.do?ccbaKdcd=21&ccbaAsno=00420000&ccbaCtcd=34&ccbaCpno=2113400420000", src: "국가유산청 국가유산포털" }
+    ]
+  }
+};
+
+window.MISSIONS.asan = {
+  storyTitle: "온양 행궁 행차 준비",
+  intro: "임금님 행차를 준비하는 아산! 온천 김을 타고 오르고, 돌담길에서 볏짚을 모으고, 과녁을 맞혀 보자!",
+  panoramaBg: "gate_asan",
+
+  rounds: [
+    {
+      title: "온천 김 점프",
+      howto: "토끼가 김 구름을 밟으면 저절로 튀어 올라요. ◀ ▶ 로 움직여 높이높이! 10초 뒤부터 김 구름이 작아지고 움직여요.",
+      template: "jump",
+      guide: { rule: "김 구름을 밟고 높이높이 올라가요!", steps: [{ ctl: ["lr"], t: "왼쪽·오른쪽 움직이기" }, { ctl: ["tap"], t: "누른 쪽으로 가기" }, { ctl: ["lr"], t: "구름 위에 내리면 저절로 점프" }],
+        items: [{ img: "steam_big", t: "큰 김 구름" }, { img: "steam_small", t: "작은 김 구름" }, { img: "hotspring", t: "온천" }] },
+      factImgs: ["hotspring", "steam_big", "steam_small"],
+      config: { durationSec: 40 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 40 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 40 }
+      },
+      fact: "세종 등 조선의 임금들이 온양온천에 행차했고, 그곳에 온양행궁이 있었어요.",
+      quiz: {
+        // 10차 [6]: 문제 속 '온양온천'이 답 '온양행궁'을 알려 주던 것을 고침. 뜻: 한국민족문화대백과 행재소(행궁) encykorea.aks.ac.kr/Article/E0062836
+        q: "조선 시대 임금이 온천에 갔을 때처럼, 궁궐을 떠나 잠시 머물던 곳을 무엇이라고 할까요?",
+        choices: ["행궁", "향교", "서원", "주막"],
+        answer: 0,
+        explain: "임금이 궁궐을 떠나 머물던 곳을 행궁이라고 해요. 아산에는 온양행궁이 있었어요."
+      }
+    },
+    {
+      title: "외암마을 돌담 미로",
+      howto: "돌담길에서 볏짚을 모두 모은 뒤 초가집으로 가요. 닭은 10초 뒤 깨어나 쫓아와요!",
+      template: "maze",
+      guide: { rule: "볏짚을 모두 모아 초가집으로 가요!", steps: [{ ctl: ["arrows"], t: "골목 걷기" }, { ctl: ["tap"], t: "누른 쪽으로 걷기" }, { ctl: ["arrows"], t: "닭은 피하기" }],
+        items: [{ img: "straw_gold", t: "볏짚 +40" }, { img: "thatch_roof", t: "초가집 +150" }, { img: "chicken_1", t: "닭 -30" }] },
+      factImgs: ["stonewall", "thatch_roof", "straw_gold"],
+      config: { durationSec: 50, straw: 6 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 57, chicks: 1, chickRatio: 0.6 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 50, chicks: 2, chickRatio: 0.75 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 45, chicks: 3, chickRatio: 0.9 }
+      },
+      fact: "아산 외암마을은 국가민속문화유산이고, 지금도 사람이 살아요. 돌담이 유명해요.",
+      quiz: {
+        q: "아산 외암마을에 대해 맞는 것은?",
+        choices: ["지금도 사람이 사는 마을이에요", "사람은 모두 떠나고 빈집만 남은 마을이에요", "바닷가 항구 마을이에요", "요즘 새로 지은 놀이공원이에요"],
+        answer: 0,
+        explain: "외암마을은 국가민속문화유산이고, 지금도 사람이 살아요. 돌담이 유명해요."
+      },
+      // 9차 [11]: 같은 라운드에서 번갈아 나오는 문제(국가유산청 국가유산포털 '아산 외암마을' 설명에서 확인)
+      quizAlt: [
+        {
+          q: "외암마을이라는 이름은 어디에서 왔을까요?",
+          choices: ["이간이 지은 호 '외암'에서", "임금님이 내려 준 상 이름에서", "바닷가 항구 이름에서", "새로 지은 놀이공원 이름에서"],
+          answer: 0,
+          explain: "이정의 6대손 이간이 호를 '외암'이라 지은 뒤, 마을 이름도 '외암'이라 불렀다고 전해요."
+        },
+        {
+          q: "외암마을을 지나 흐르는 냇물은 어느 산에서 시작될까요?",
+          choices: ["설화산", "한라산", "백두산", "지리산"],
+          answer: 0,
+          explain: "외암마을은 설화산 기슭에 있고, 설화산에서 시작된 냇물이 마을을 지나며 멋진 정원을 이루어요."
+        }
+      ]
+    },
+    {
+      title: "국궁 과녁",
+      howto: "화면 위 바람 글씨(← 바람 2)를 보고, ◀ ▶ 로 바람 반대쪽을 겨눈 뒤 활 놓기(스페이스·화면 누르기). 화살 15발, 5발마다 과녁이 멀어지고 바람이 세져요.",
+      template: "archery",
+      guide: { rule: "바람 반대쪽을 겨누고 과녁 가운데를 맞혀요!", steps: [{ ctl: ["lr"], t: "겨누는 곳 옮기기" }, { ctl: ["space"], t: "활 놓기" }, { ctl: ["tap"], t: "화면 눌러 활 놓기" }],
+        items: [{ img: "target", t: "가운데 10점" }, { img: "wind_flag_1", t: "바람 보기" }, { img: "arrow", t: "화살 15발" }] },
+      factImgs: ["target", "bow", "arrow"],
+      config: { durationSec: 40 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 46 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 36 }
+      },
+      fact: "아산은 이순신 장군 집안의 터전이며, 현충사가 있어요.",
+      quiz: {
+        q: "이순신 장군을 기억하려고 만든, 아산에 있는 곳은 어디일까요?",
+        choices: ["현충사", "추사고택", "독립기념관", "해미읍성"],
+        answer: 0,
+        explain: "아산은 이순신 장군 집안의 터전이며, 현충사가 있어요."
+      }
+    }
+  ],
+
+  ending: {
+    story: "오늘 임금님 행차 준비를 모두 마쳤어요. 세종 등 조선의 임금들이 온양온천에 행차했고, 그곳에 온양행궁이 있었어요. 아산 외암마을은 국가민속문화유산이고 지금도 사람이 살며, 돌담이 유명해요. 그리고 아산은 이순신 장군 집안의 터전이며, 현충사가 있어요.",
+    more: [
+      { title: "현충사", text: "이순신 장군을 기리는 곳이에요.", photo: "assets/img/places/asan_hyeonchungsa.jpg", photoBy: "아산시", img: "gate_asan", pos: "80% 50%", url: "https://hcs.khs.go.kr/html/HtmlPage.do?pg=%2Fn_hcs%2Fintro%2Fintro01.jsp&mn=HCS_04_01", src: "국가유산청 현충사관리소" },
+      { title: "외암마을", text: "돌담길이 이어진, 지금도 사람이 사는 옛 마을이에요.", photo: "assets/img/places/asan_oeam.jpg", photoBy: "아산시", img: "gate_asan", pos: "20% 55%", url: "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=18%2C02360000%2C34&pageNo=1_1_1_0", src: "국가유산청 국가유산포털" },
+      { title: "곡교천 은행나무길", text: "가을이면 노란 은행나무 길이 펼쳐져요.", photo: "assets/img/places/asan_gokgyo.jpg", photoBy: "아산시", img: "mini_asan", pos: "50% 50%", url: "https://www.asan.go.kr/main/", src: "아산시청 누리집" }
+    ]
+  }
+};
+
+window.MISSIONS.hongseong = {
+  storyTitle: "광천 새우젓 장 열기",
+  intro: "곧 장이 열려요! 남당항에서 해산물을 받고, 토굴에 항아리를 쌓고, 목장을 달려 장 열 준비를 하자!",
+  panoramaBg: "gate_hongseong",
+
+  rounds: [
+    {
+      title: "남당항 바다 지키기",
+      howto: "배를 움직여요. 물대포 물은 저절로 나가요. 쓰레기는 물로 치우고, 해파리는 물로 밀어내고, 대하·새조개는 배로 받아 그물에 담아요!",
+      template: "seashoot",
+      guide: { rule: "쓰레기는 물로 치우고, 대하·새조개는 배로 받아요!", steps: [{ ctl: ["arrows"], t: "배 움직이기" }, { ctl: ["tap"], t: "누른 쪽으로 배 옮기기" }, { ctl: ["arrows"], t: "물은 저절로 나가요" }],
+        items: [{ img: "daeha", t: "대하 받기" }, { img: "saejogae", t: "새조개 받기" }, { img: "can", t: "쓰레기 치우기" }, { img: "jellyfish", t: "해파리 밀어내기" }] },
+      factImgs: ["daeha", "saejogae", "boat"],
+      config: { durationSec: 40 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 46 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 36 }
+      },
+      fact: "홍성 남당항은 대하와 새조개로 알려져 있어요.",
+      quiz: {
+        q: "홍성 남당항은 무엇으로 알려져 있을까요?",
+        choices: ["대하와 새조개", "사과와 배", "호두와 팥", "인삼과 대추"],
+        answer: 0,
+        explain: "홍성 남당항은 대하와 새조개로 알려져 있어요."
+      }
+    },
+    {
+      title: "토굴 항아리 쌓기",
+      howto: "항아리 블록을 돌리고(↑) 옮겨(←→) 한 줄을 가득 채워요. 다음 블록을 보고, C로 보관할 수 있어요. 점점 빨라져요!",
+      template: "stack",
+      guide: { rule: "항아리 블록으로 한 줄을 가득 채워요!", steps: [{ ctl: ["lr"], t: "옮기기" }, { ctl: ["↑"], t: "돌리기" }, { ctl: ["↓"], t: "빨리 내리기" }],
+        items: [{ img: "v10_onggi_brown", t: "옹기 블록" }, { img: "v10_onggi_brown_crack", t: "한 줄 채우면 깨져요 +100" }] },
+      factImgs: ["jar_3", "bg_hongseong_cave"],
+      config: { durationSec: 53 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 61 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 53 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 48 }
+      },
+      fact: "광천 토굴새우젓은 2024년 국가중요어업유산 제15호로 지정되었어요. 토굴은 1년 내내 14~15℃ 안팎이에요.",
+      quiz: {
+        q: "광천 토굴은 1년 내내 몇 도 안팎일까요?",
+        choices: ["14~15℃", "4~5℃", "24~25℃", "34~35℃"],
+        answer: 0,
+        explain: "광천 토굴은 1년 내내 14~15℃ 안팎이에요."
+      }
+    },
+    {
+      title: "한우 목장 달리기",
+      howto: "소가 저절로 달려요. 울타리·건초·바위·웅덩이와 낮은 새는 뛰어넘고(길게 누르면 더 높이), 높은 새는 ↓로 숙여요. 황금 워낭은 3초 무적, 여물은 점수! 새는 15초 뒤부터 와요.",
+      template: "runner",
+      guide: { rule: "뛰어넘고 숙이며 끝까지 달려요!", steps: [{ ctl: ["space"], t: "뛰기(길게 = 높이)" }, { ctl: ["down"], t: "숙이기(높은 새)" }, { ctl: ["tap"], t: "화면 눌러 뛰기" }],
+        items: [{ img: "v10_item_bell", t: "워낭 = 3초 무적" }, { img: "v10_item_feed", t: "여물 +30" }, { img: "v10_bird_magpie_2", t: "새는 피하기" }] },
+      factImgs: ["v10_cow_run_1", "v10_obs_hay", "v10_obs_fence"],
+      config: { durationSec: 40, speedMax: 1.5, cluster: 2 },   // 8차: 시간 3분의 2
+      levels: {   // 9차 [8]: speedMax = 처음 속도의 최대 배수, cluster = 연속 장애물 최대 개수(1 = 없음). 판 시간 끝까지 달리면 성공
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 40, speedMax: 1.3, cluster: 1, birdP: 0.3 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40, speedMax: 1.5, cluster: 2, birdP: 0.4 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 40, speedMax: 1.8, cluster: 3, birdP: 0.5 }
+      },
+      fact: "홍성 사람들은 들판에서 소를 키워 왔어요.",
+      quiz: {
+        q: "홍성 사람들은 들판에서 무엇을 키워 왔을까요?",
+        choices: ["소", "낙타", "순록", "캥거루"],
+        answer: 0,
+        explain: "홍성 사람들은 들판에서 소를 키워 왔어요."
+      }
+    }
+  ],
+
+  ending: {
+    story: "오늘 광천 새우젓 장을 활짝 열었어요. 홍성 남당항은 대하와 새조개로 알려져 있어요. 광천 토굴새우젓은 2024년 국가중요어업유산 제15호로 지정되었고, 토굴은 1년 내내 14~15℃ 안팎이에요. 그리고 홍성 사람들은 들판에서 소를 키워 왔어요.",
+    more: [
+      { title: "남당항", text: "대하와 새조개로 알려진 바닷가 항구예요.", img: "gate_hongseong", pos: "20% 55%", url: "https://www.hongseong.go.kr/prog/tursmCn/tour/sub01_0202/view.do?cntNo=13", src: "홍성군 문화관광" },
+      { title: "광천 토굴새우젓", text: "토굴에서 새우젓을 익혀요. 가을에 축제가 열려요.", photo: "assets/img/places/hs_gwangcheon.jpg", photoBy: "충남문화관광재단", img: "gate_hongseong", pos: "80% 50%", url: "https://www.hongseong.go.kr/prog/tursmCn/tour/sub03_02/view.do?cntNo=42", src: "홍성군 문화관광 · 축제" },
+      { title: "용봉산", text: "바위가 아름다운 산이에요.", img: "mini_hongseong", pos: "50% 50%", url: "https://www.hongseong.go.kr/prog/tursmCn/tour/sub01_0103/view.do?cntNo=3", src: "홍성군 문화관광" }
+    ]
+  }
+};
+
+window.MISSIONS.yesan = {
+  storyTitle: "예산의 세 보물 밝히기",
+  intro: "예산에 숨어 있는 세 가지 보물 - 사과, 세한도, 농민독본을 찾아보자!",
+  panoramaBg: "gate_yesan",
+
+  rounds: [
+    {
+      title: "사과 수확 러시",
+      howto: "과수원을 돌아다니며 잘 익은 사과를 따요. 벌레 사과는 피해요. 방향키나 화면을 눌러 움직여요.",
+      template: "orchard",
+      guide: { rule: "잘 익은 사과를 따고, 벌레 사과는 피해요!", steps: [{ ctl: ["arrows"], t: "토끼 걷기" }, { ctl: ["tap"], t: "누른 곳으로 걷기" }, { ctl: ["arrows"], t: "사과에 닿으면 따기" }],
+        items: [{ img: "apple", t: "사과 +25" }, { img: "apple_gold", t: "황금 사과 +80" }, { img: "apple_bug", t: "벌레 사과 -40" }] },
+      factImgs: ["apple", "apple_gold", "v10_apple_basket"],
+      config: { durationSec: 40, easySec: 10, rampSec: 40 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 46 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 36 }
+      },
+      fact: "예산사과는 지리적표시 등록 특산물이에요.",
+      quiz: {
+        // 10차 [6]: 정답 속에 문제 낱말(등록·특산물)이 보이고 오답의 종류가 달랐던 것을 고침
+        q: "예산에서 나는 과일 가운데, 나라에 이름이 등록된 특산물은 무엇일까요?",
+        choices: ["사과", "귤", "바나나", "망고"],
+        answer: 0,
+        explain: "예산사과는 지리적표시 등록 특산물이에요. 지리적표시는 그 지역의 자연환경이나 사람들의 솜씨 덕분에 품질이 좋고 유명해진 특산물이 바로 그 지역에서 났다는 것을 알려 주는 표시예요."
+      }
+    },
+    {
+      title: "추사 붓길",
+      howto: "방향 바꾸기·오르기 단추로 붓 자국 계단을 올라요. '세·한·도' 세 글자를 모으면 부스터! 떨어지면 하트가 하나 줄고 그 자리에서 다시 올라요.",
+      template: "stairs",
+      guide: { rule: "붓 자국 계단을 올라요. 세·한·도를 모으면 부스터!", steps: [{ ctl: ["→", "space"], t: "오르기" }, { ctl: ["←"], t: "방향 바꾸기" }, { ctl: ["tap"], t: "왼쪽 = 바꾸기, 오른쪽 = 오르기" }],
+        items: [{ img: "brush_step_1", t: "붓 자국 계단" }, { img: "ui_square", t: "글자 모으기" }, { img: "ui_heart", t: "하트 = 기회" }] },
+      factImgs: ["scroll_frame", "brush_step_1", "inkstone"],
+      config: { word: ["세", "한", "도"], goalSteps: 167, lives: 3 },   // 8차: 시간 3분의 2
+      levels: {   // 8차: 난이도. 9차 [7]: lives = 하트(기회) 수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, goalSteps: 120, drainMul: 0.75, lives: 5 },
+        normal: { start: 0, cap: 1, easyMul: 1, goalSteps: 167, drainMul: 1, lives: 3 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, goalSteps: 220, drainMul: 1.3, lives: 3 }
+      },
+      fact: "추사 김정희의 옛집 추사고택이 예산에 있어요. 대표 작품으로 세한도가 있어요.",
+      quiz: {
+        q: "추사 김정희의 대표 작품은 무엇일까요?",
+        choices: ["세한도", "몽유도원도", "인왕제색도", "금강전도"],
+        answer: 0,
+        explain: "추사 김정희의 대표 작품으로 세한도가 있어요."
+      }
+    },
+    {
+      title: "먹물 글자 뿌리기",
+      howto: "뿌리기 단추(스페이스·화면 누르기)로 먹물을 뿌려 낱말에 들어가는 글자만 맞혀요. 먹물은 개수가 정해져 있고 천천히 다시 차요. 틀린 글자가 떨어뜨리는 먹물 방울은 피해요!",
+      template: "inkshoot",
+      guide: { rule: "낱말에 들어가는 글자에만 먹물을 뿌려요!", steps: [{ ctl: ["lr"], t: "토끼 옮기기" }, { ctl: ["space"], t: "먹물 뿌리기" }, { ctl: ["tap"], t: "누른 쪽에 뿌리기" }],
+        items: [{ img: "ui_square", t: "글자판" }, { img: "ink_drop", t: "먹물 방울은 피하기" }, { img: "books", t: "낱말 완성" }] },
+      factImgs: ["books", "ink_drop", "lantern"],
+      config: { words: ["농민독본", "윤봉길", "덕산"], durationSec: 40,   // 8차: 시간 3분의 2
+        // 8차: 낱말을 완성하면 보여 줄 뜻 한 줄 — 아래 fact 문장(윤봉길은 예산 덕산 출신으로, 고향에서 농민들에게 글을 가르치고 『농민독본』을 썼어요)에서만 뽑음
+        meanings: { "농민독본": "윤봉길이 고향 농민들에게 글을 가르치며 쓴 책", "윤봉길": "예산 덕산 출신, 고향 농민들에게 글을 가르쳤어요", "덕산": "윤봉길의 고향(예산 덕산)" } },
+      levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 46, inkMax: 8, inkRefill: 0.9, dropRate: 0.05 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40, inkMax: 6, inkRefill: 1.3, dropRate: 0.4 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 36, inkMax: 5, inkRefill: 1.8, dropRate: 1 }
+      },
+      fact: "윤봉길은 예산 덕산 출신으로, 고향에서 농민들에게 글을 가르치고 『농민독본』을 썼어요.",
+      quiz: {
+        q: "윤봉길 선생이 고향 농민들에게 가르친 것은 무엇일까요?",
+        choices: ["글", "노래", "춤", "그림"],
+        answer: 0,
+        explain: "윤봉길은 고향에서 농민들에게 글을 가르치고 『농민독본』을 썼어요."
+      }
+    }
+  ],
+
+  ending: {
+    story: "오늘 예산에서 세 가지 보물을 모두 찾았어요. 예산사과는 지리적표시 등록 특산물이에요. 추사 김정희의 옛집 추사고택이 예산에 있고, 대표 작품으로 세한도가 있어요. 예산 덕산 출신인 윤봉길은 고향에서 농민들에게 글을 가르치고 『농민독본』을 썼어요.",
+    more: [
+      { title: "추사고택", text: "추사 김정희의 옛집이에요.", img: "gate_yesan", pos: "50% 45%", url: "https://www.yesan.go.kr/prog/trrsrt/tour/sub02_01_03/view.do?trrsrtNo=8", src: "예산군 문화관광 · 예산10경" },
+      { title: "충의사", text: "윤봉길 의사를 기리는 사당과 기념관이 있어요.", photo: "assets/img/places/ys_chungui.jpg", photoBy: "국가유산청", img: "gate_yesan", pos: "85% 55%", url: "https://www.yesan.go.kr/prog/trrsrt/tour/sub02_01_02/view.do?trrsrtNo=7", src: "예산군 문화관광 · 예산10경" },
+      { title: "예당호 출렁다리", text: "넓은 호수 위를 걸어서 건너는 출렁다리예요.", photo: "assets/img/places/ys_yedang.jpg", photoBy: "충청남도", img: "mini_yesan", pos: "50% 50%", url: "https://yesan.go.kr/bridge/sub03_02.do", src: "예산군 예당호출렁다리" }
+    ]
+  }
+};
