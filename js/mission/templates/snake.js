@@ -28,7 +28,7 @@
       { id: "deliv", icon: "rabbit_pack", text: "배달 0번" },
       { id: "score", icon: "ui_coin", text: "0점" }
     ]);
-    var SP = K.sprites(["bg_cheonan_samgeori", "rabbit_peddler", "jige_bundle", "walnut", "signpost", "sparkle_m", "sparkle_gold", "v12_sam_seoul", "v12_sam_jeolla", "v12_sam_gyeongsang"]);   // 12차: 도착 지점 3곳(그림이 없으면 K.ALT 의 초가·기와집)
+    var SP = K.sprites(["bg_cheonan_samgeori", "rabbit_peddler", "jige_bundle", "walnut", "signpost", "sparkle_m", "sparkle_gold", "v12_sam_seoul", "v12_sam_jeolla", "v12_sam_gyeongsang", "v12_sam_post", "v12_sam_willow"]);   // 12차: 도착 지점 3곳(서울 쪽은 K.ALT 의 기와집) + 이정표·버드나무
     var fx = K.fx6();
 
     var dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -75,8 +75,8 @@
       function gy(fy) { return U.clamp(Math.floor((dy + fy * ih * sc - G.oy) / G.cell), 1, G.rows - 2); }
       G.gates = [
         { name: "서울", im: "v12_sam_seoul", x: gx(0.487), y: 0, lx: 0.5, ly: 1.6, align: "center" },
-        { name: "전라도", im: "v12_sam_jeolla", x: gx(0.16), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "left" },
-        { name: "경상도", im: "v12_sam_gyeongsang", x: gx(0.86), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "right" }
+        { name: "전라도", im: "v12_sam_jeolla", side: -1, x: Math.max(2, gx(0.16)), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "left" },
+        { name: "경상도", im: "v12_sam_gyeongsang", side: 1, x: Math.min(G.cols - 3, gx(0.86)), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "right" }
       ];
       // 가운데 갈림길 이정표(뒤집은 그림에서 0.47, 0.58 쯤) 2칸
       var cx = gx(0.47), cy = gy(0.58);
@@ -248,12 +248,17 @@
           var pul = 1 + Math.sin(T * 5) * 0.06;
           ctx.save(); ctx.beginPath(); ctx.rect(0, bT, W, bB - bT); ctx.clip(); ctx.globalAlpha = full ? 0.75 : 0.35; ctx.fillStyle = "#FFE48A"; ctx.beginPath(); ctx.ellipse(gxp, q.y + c * 0.02, c * 1.12 * pul, c * 0.42 * pul, 0, 0, 7); ctx.fill(); ctx.restore();
         }
-        ctx.fillStyle = "rgba(52,30,12,.34)"; ctx.beginPath(); ctx.ellipse(gxp, q.y - c * 0.06, q.w * 0.47, c * 0.2, 0, 0, 7); ctx.fill();
-        K.spr(ctx, SP[g.im], gxp, q.y, q.w, null, { anchor: "bottom", name: g.im });
+        /* 전라도·경상도 집은 화면 옆 끝에 붙는 그림(잘린 쪽이 끝선) → 길 끝 칸 바로 옆에 앉힘 */
+        var hw = g.side ? g.side < 0 ? Math.min(c * 3.1, gxp - c * 0.35) : Math.min(c * 2.7, W - gxp - c * 0.35) : q.w, hx = g.side ? g.side < 0 ? hw / 2 : W - hw / 2 : gxp, hy = g.side ? bB - lw : q.y;
+        ctx.fillStyle = "rgba(52,30,12,.34)"; ctx.beginPath(); ctx.ellipse(hx, hy - c * 0.1, hw * 0.5, c * 0.2, 0, 0, 7); ctx.fill();
+        K.spr(ctx, SP[g.im], hx, hy, hw, null, { anchor: "bottom", name: g.im });
         if (full) K.spr(ctx, SP.sparkle_gold, gxp, q.y - q.w * 0.95 + Math.sin(T * 5) * 3, c * 0.8, null, {});
       });
       // 이정표(장식 — 지나갈 수 있음)
-      K.spr(ctx, SP.signpost, cellX(G.post[0].x), cellY(G.post[1].y) + c * 0.5, c * 1.5, null, { anchor: "bottom", name: "signpost", alpha: 0.85 });
+      var px = cellX(G.post[0].x), py = cellY(G.post[1].y) + c * 0.5, wx = px + c * 2.7, wy = py - c * 1.5;
+      [[wx + c * 0.12, wy, 0.9], [px, py, 0.8]].forEach(function (e) { ctx.fillStyle = "rgba(30,34,12,.32)"; ctx.beginPath(); ctx.ellipse(e[0], e[1] - c * 0.08, c * e[2], c * 0.2, 0, 0, 7); ctx.fill(); });
+      K.spr(ctx, SP.v12_sam_willow, wx, wy, c * 3, null, { anchor: "bottom", name: "v12_sam_willow" });
+      K.spr(ctx, SP.v12_sam_post, px, py, c * 1.6, null, { anchor: "bottom", name: "v12_sam_post" });
       // 호두: 짙은 갈색 외곽선으로 또렷하게(10차 [6]: 흰 테두리 없앰)
       items.forEach(function (it) {
         var g2 = Math.min(1, it.t / 0.25);
