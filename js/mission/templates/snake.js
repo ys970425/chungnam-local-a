@@ -16,6 +16,7 @@
   var K = window.MissionKit;
   var el = window.U.el;
 
+  var HURRY = 1.8;
   function stepGap(t) { return K.lerp(0.24, 0.10, K.ramp(t, { easy: 10, ramp: 45 })); }
 
   function run(api, cfg) {
@@ -39,9 +40,21 @@
       btns[d[0]] = b;
     });
     var unkey = K.keys({ ArrowUp: function () { turn("up"); }, ArrowDown: function () { turn("down"); }, ArrowLeft: function () { turn("left"); }, ArrowRight: function () { turn("right"); },
-      w: function () { turn("up"); }, s: function () { turn("down"); }, a: function () { turn("left"); }, d: function () { turn("right"); } });
+      w: function () { turn("up"); }, s: function () { turn("down"); }, a: function () { turn("left"); }, d: function () { turn("right"); },
+      "ㅈ": function () { turn("up"); }, "ㄴ": function () { turn("down"); }, "ㅁ": function () { turn("left"); }, "ㅇ": function () { turn("right"); } });
     api.cleanup(unkey);
-    K.swipe(s.canvas, function (d) { if (dirs[d]) turn(d); });
+    /* 12차: 밀기는 손가락을 뗄 때까지 기다리지 않고 18px 밀린 그 순간 꺾음. 떼지 않고 이어서 밀면 또 꺾음 */
+    (function () {
+      var p = null, cv = s.canvas; cv.style.touchAction = "none";
+      cv.addEventListener("pointerdown", function (e) { p = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+      cv.addEventListener("pointermove", function (e) {
+        if (!p || p.id !== e.pointerId) return;
+        var dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy);
+        if (Math.max(ax, ay) < 18) return;
+        turn(ax > ay ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); p.x = e.clientX; p.y = e.clientY;
+      });
+      ["pointerup", "pointercancel"].forEach(function (v) { cv.addEventListener(v, function () { p = null; }); });
+    })();
 
     /* ---------- 칸 나누기 ---------- */
     var G = {};
@@ -74,12 +87,12 @@
     s.onResize = function () { var oc = G.cols, orr = G.rows; layout(); if (oc !== G.cols || orr !== G.rows) reset(); };
 
     /* ---------- 상태 ---------- */
-    var body, dir, nextDir, carry, deliveries, score, items, target, T = 0, acc = 0, safe = 0, over = false, lastDeliverT = -9, prev = [];
+    var body, dir, queue = [], carry, deliveries, score, items, target, T = 0, acc = 0, safe = 0, over = false, lastDeliverT = -9, prev = [];
     var stat = run.last = { bumps: 0, gateBumps: 0, deliveries: 0 };   // 7차: 테스트용 기록
     function reset() {
       var x = Math.floor(G.cols / 2), y = Math.floor(G.rows * 0.3);
       body = [{ x: x, y: y }, { x: x - 1, y: y }, { x: x - 2, y: y }];
-      dir = "right"; nextDir = "right"; carry = 0; items = [];
+      dir = "right"; queue = []; carry = 0; items = [];
       if (deliveries === undefined) { deliveries = 0; score = 0; }
       target = Math.floor(Math.random() * 3);
       spawnItem();
@@ -95,10 +108,12 @@
         if (!occupied(x, y) && Math.abs(x - body[0].x) + Math.abs(y - body[0].y) > 2) { items.push({ x: x, y: y, t: 0 }); return; }
       }
     }
+    function back(a, b) { return dirs[a][0] === -dirs[b][0] && dirs[a][1] === -dirs[b][1]; }   // 바로 뒤로는 못 감
     function turn(d) {
-      var a = dirs[d], c = dirs[dir];
-      if (a[0] === -c[0] && a[1] === -c[1]) return;   // 바로 뒤로는 못 감
-      nextDir = d;
+      /* 12차: 입력 대기열 2칸. 마지막으로 예약한 방향과 비교하므로 빠르게 두 번 누르면 차례로 두 번 꺾임 */
+      if (over || K.paused || queue.length >= 2) return;
+      var r = queue.length ? queue[queue.length - 1] : dir;
+      if (d !== r && !back(d, r)) queue.push(d);
     }
     function bump(why) {
       stat.bumps++;
@@ -116,7 +131,7 @@
         var v = dirs[d], nx = body[0].x + v[0], ny = body[0].y + v[1];
         return nx >= 0 && ny >= 0 && nx < G.cols && ny < G.rows && !body.some(function (b) { return b.x === nx && b.y === ny; }) && !G.post.some(function (p) { return p.x === nx && p.y === ny; });
       });
-      if (opts.length) { dir = nextDir = opts[Math.floor(Math.random() * opts.length)]; }
+      if (opts.length) { dir = opts[Math.floor(Math.random() * opts.length)]; queue = []; }
       hud();
     }
     function onGate(x, y) { return G.gates.some(function (q) { return q.x === x && q.y === y; }); }
@@ -135,7 +150,7 @@
         function d2(d) { var v = dirs[d]; return Math.abs(h.x + v[0] - G.cols / 2) + Math.abs(h.y + v[1] - G.rows / 2); }
         return d2(a) - d2(b);
       });
-      dir = nextDir = opts[0];
+      dir = opts[0]; queue = [];
     }
     function hud() {
       stat.deliveries = deliveries;
@@ -145,7 +160,7 @@
     }
     function move() {
       prev = body.map(function (b) { return { x: b.x, y: b.y }; });   // 보간용: 걸음 전 자리
-      dir = nextDir;
+      if (queue.length) { var qd = queue.shift(); if (!back(qd, dir)) dir = qd; }
       var v = dirs[dir], h = body[0];
       var nx = h.x + v[0], ny = h.y + v[1];
       // 배달: 짐이 다 찼을 때 반짝이는 길 끝 칸에 닿으면
@@ -206,7 +221,7 @@
     function update(dt) {
       T += dt;
       if (safe > 0) safe -= dt;
-      acc += dt;
+      acc += dt * (queue.length ? HURRY : 1);   // 꺾기를 예약하면 지금 칸의 남은 길을 서둘러 마침
       var gap = stepGap(T);
       while (acc >= gap) { acc -= gap; move(); }
       items.forEach(function (i) { i.t += dt; });
@@ -311,6 +326,7 @@
     }
 
     reset();
+    if (window.Store && Store.testMode) stat.peek = function () { return { x: body[0].x, y: body[0].y, dir: dir, queue: queue.slice(), T: T }; };
     /* 빨리 감기 때만: 호두(가득 차면 목표 길)로 가는 단순 자동 조종 */
     function steer() {
       var h = body[0], goal = carry >= NEED ? G.gates[target] : items[0];
@@ -326,7 +342,7 @@
         var dd = Math.abs(nx - goal.x) + Math.abs(ny - goal.y);
         if (dd < bestD) { bestD = dd; best = d; }
       });
-      if (best) nextDir = best;
+      if (best) queue = best === dir ? [] : [best];
     }
     if (K.ff()) K.fastForward(function (dt) { steer(); update(dt); if (items.length < 1) spawnItem(); }, K.ff());
     hud();
