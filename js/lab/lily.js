@@ -82,6 +82,17 @@
       else { var m = id === "cr_water" ? 70 : 8, sw = im.width - m * 2, sh = im.height - m * 2; for (var a = 0; a < 4; a++) { x.setTransform(a & 1 ? -1 : 1, 0, 0, a & 2 ? -1 : 1, a & 1 ? 2 * n : 0, a & 2 ? 2 * n : 0); x.drawImage(im, m, m, sw, sh, 0, 0, n, n); } }
       return tiles[key] = c;
     }
+    /* 줄 하나(판 폭 + 무늬 한 번)를 기기 픽셀 크기로 미리 만들어 둠 → 매 프레임은 크기를 바꾸지 않고 1:1 로 깔기만(그래픽 카드가 없는 기기에서 2배 빠름) */
+    var rows6 = {}, rowKey = "";
+    function row(id, odd, u) {
+      var d = s.dpr, k = s.W + "x" + s.H + "x" + d; if (k !== rowKey) { rowKey = k; rows6 = {}; tiles = {}; }
+      if (rows6[id + odd]) return rows6[id + odd];
+      var t = tile(id, u * d); if (!t) return null;
+      var two = t.height > t.width / 2, sh = two ? t.height / 2 : t.height, sy0 = two && odd ? sh : 0, p = 2 * u * d, b = document.createElement("canvas"); b.width = Math.ceil(s.W * d + p) + 1; b.height = Math.ceil(u * d) + 1;
+      var x = b.getContext("2d", { alpha: false }); x.imageSmoothingQuality = "high";
+      for (var i = 0; i * p < b.width; i++) { var x0 = Math.round(i * p); x.drawImage(t, 0, sy0, t.width, sh, x0, 0, Math.round((i + 1) * p) - x0, b.height); }
+      return rows6[id + odd] = b;
+    }
     function update(dt) {
       T += dt; fx.update(dt); if (!over) { if (BOT && (bw -= dt) <= 0) { G.bot(); bw = 0.22; } G.step(dt); }
       var u = s.W / COLS, rows = s.H / u;
@@ -97,19 +108,20 @@
       s.hudSet("r", G.best + "칸"); s.hudSet("k", G.keys);
     }
     function draw() {
-      var c = s.ctx, u = s.W / COLS, rows = s.H / u, r; c.save(); fx.applyShake(c); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
+      var c = s.ctx, u = s.W / COLS, rows = s.H / u, r; c.save(); fx.applyShake(c); c.imageSmoothingEnabled = false;
       function Y(q) { return s.H - (q + 0.5 - cam) * u; }
       var r0 = Math.max(0, Math.floor(cam) - 1), r1 = Math.ceil(cam + rows) + 1;
       for (r = r0; r <= r1; r++) {
-        var o = G.lane(r), y = Y(r) - u / 2, t = tile(o.k === "grass" ? "cr_grass" : o.k === "road" ? "cr_path" : "cr_water", u); if (!t) continue;
-        var sh = t.height > t.width / 2 ? t.height / 2 : t.height, sy0 = t.height > t.width / 2 && r % 2 ? sh : 0, off = o.k === "water" ? ((G.T * o.v * 0.5 * u) % (2 * u)) : 0;
-        for (var x = off - 2 * u; x < s.W; x += 2 * u) c.drawImage(t, 0, sy0, t.width, sh, Math.round(x), Math.round(y), Math.ceil(2 * u) + 1, Math.ceil(u) + 1);
+        var o = G.lane(r), y = Y(r) - u / 2, d = s.dpr, t = row(o.k === "grass" ? "cr_grass" : o.k === "road" ? "cr_path" : "cr_water", r % 2, u); if (!t) continue;
+        var off = o.k === "water" ? ((G.T * o.v * 0.5 * u) % (2 * u) + 2 * u) % (2 * u) : 0;
+        c.drawImage(t, Math.round((off - 2 * u) * d) / d, Math.round(y * d) / d, t.width / d, t.height / d);
         if (o.k === "water") { c.fillStyle = "rgba(10,50,70,.28)"; if (G.lane(r + 1).k !== "water") c.fillRect(0, y, s.W, u * 0.09); }
       }
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
       for (r = r1; r >= r0; r--) {
         var q = G.lane(r), yy = Y(r);
         q.o.forEach(function (a) { var ax = q.k === "grass" ? a.x : G.at(q, a, G.T); if (ax < -2 || ax > COLS + 2) return;
-          if (q.k === "grass") L.put(c, I(a.id), ax * u, yy + u * 0.42, u * 0.86); else if (q.k === "water") L.put(c, I(a.id), ax * u, yy + u * 0.46 + Math.sin(T * 2 + a.x) * u * 0.02, a.w * u, u * 0.92); else L.put(c, I(a.id), ax * u, yy + u * 0.46, a.w * u, null, { flip: (a.id === "cr_oxcart") === (q.v > 0) }); });
+          if (q.k === "grass") L.put(c, I(a.id), ax * u, yy + u * 0.42, u * 0.86, null, { snap: 1 }); else if (q.k === "water") L.put(c, I(a.id), ax * u, yy + u * 0.46 + Math.sin(T * 2 + a.x) * u * 0.02, a.w * u, u * 0.92, { snap: 1 }); else L.put(c, I(a.id), ax * u, yy + u * 0.46, a.w * u, null, { snap: 1, flip: (a.id === "cr_oxcart") === (q.v > 0) }); });
         if (q.key !== null && q.key !== undefined) L.put(c, I("cr_key"), q.key * u, yy + u * 0.3 + Math.sin(T * 4) * u * 0.06, u * 0.7);
       }
       sp.forEach(function (q) { L.put(c, I("cr_splash"), L.clamp(q.x, 0.5, COLS - 0.5) * u, Y(q.r) + u * 0.5, u * (0.9 + q.t), null, { alpha: 1 - q.t / 0.6 }); });

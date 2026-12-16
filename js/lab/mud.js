@@ -108,14 +108,14 @@
       c.save(); fx.applyShake(c); c.imageSmoothingEnabled = false;
       if (im && im.ok) L.bg(c, im, 4, 4, im.width - 8, im.height - 8, (W - b.w) / 2, (H - b.h) / 2, b.w, b.h);
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
-      G.splats.forEach(function (p) { L.put(c, I(p.v ? "mud_splat" : "mud_splat_2"), px(p.x, p.d), gy(p.d) + 10 * sc(p.d), H * 0.16 * sc(p.d), null, { alpha: Math.min(1, (2.5 - p.t) * 2) }); });
+      G.splats.forEach(function (p) { L.put(c, I(p.v ? "mud_splat" : "mud_splat_2"), px(p.x, p.d), gy(p.d) + 10 * sc(p.d), H * 0.16 * sc(p.d), null, { snap: 1, alpha: Math.min(1, (2.5 - p.t) * 2) }); });
       var tags = [];
       G.tg.slice().sort(function (a, q) { return q.d - a.d; }).forEach(function (o) {
         var w = size(o.D, o.d), x = px(o.x, o.d), y = gy(o.d), up = (o.D.air || 0) * H * sc(o.d) + (o.D.air ? Math.sin(T * 2 + o.ph) * H * 0.012 : 0), a = Math.min(1, o.t * 4);
         if (o.D.air) { c.strokeStyle = "#5A3418"; c.lineWidth = Math.max(1.5, 3 * sc(o.d)); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 6 * Math.sin(T * 2), y - up * 0.5, x, y - up); c.stroke(); }
         c.fillStyle = "rgba(40,22,8,.3)"; c.beginPath(); c.ellipse(x, y, w * 0.4, w * 0.09, 0, 0, 7); c.fill();
         if (o.dead && o.D.balloon) { L.put(c, I("balloon_pop"), x, y - up, w * 1.2, null, { alpha: 1 - o.dead * 2 }); return; }
-        L.put(c, I(o.D.id), x, y - up + (o.dead ? o.dead * 30 : 0), w, null, { alpha: o.dead ? 1 - o.dead * 2 : a, rot: o.dead ? o.dead * 1.4 : (o.D.move && o.k === "duck" ? Math.sin(T * 5) * 0.05 : 0), flip: o.k === "duck" && o.vx < 0 });
+        L.put(c, I(o.D.id), x, y - up + (o.dead ? o.dead * 30 : 0), w, null, { snap: 1, alpha: o.dead ? 1 - o.dead * 2 : a, rot: o.dead ? o.dead * 1.4 : (o.D.move && o.k === "duck" ? Math.sin(T * 5) * 0.05 : 0), flip: o.k === "duck" && o.vx < 0 });
         if (!o.dead) tags.push([[3, 6, 9][o.row] + "m", x, y + H * 0.022 * sc(o.d) + 4, Math.max(13, H * 0.036 * sc(o.d)), ["#FFF4D6", "#FFE066", "#FFB98A"][o.row]]);
         if (o.dead) L.put(c, I("mud_splat"), x, y - up - w * 0.25, w * 0.9, null, { alpha: 1 - o.dead * 2 });
       });
@@ -131,7 +131,7 @@
       pops.forEach(function (p) { c.globalAlpha = 1 - p.t / 0.6; c.fillStyle = "#7A4A24"; c.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); c.globalAlpha = 1; });
       // 손
       var hand = G.hold ? "hand_wind" : thr < 0.14 ? "hand_throw" : thr < 0.5 ? "hand_release" : "hand_hold";
-      L.put(c, I(hand), hx + hw * 0.12, H + hw * 0.1 + (G.hold ? G.pow * hw * 0.12 : 0) + (thr < 0.14 ? -hw * 0.08 : 0), hw * 0.9, null, { rot: G.hold ? Math.sin(T * 30) * 0.02 * G.pow : 0 });
+      L.put(c, I(hand), hx + hw * 0.12, H + hw * 0.1 + (G.hold ? G.pow * hw * 0.12 : 0) + (thr < 0.14 ? -hw * 0.08 : 0), hw * 0.9, null, { snap: 1, rot: G.hold ? Math.sin(T * 30) * 0.02 * G.pow : 0 });
       // 힘 막대
       var gx = W * 0.05, gyy = H * 0.3, gh = H * 0.42, gw = Math.max(14, W * 0.018);
       c.fillStyle = "#3B2414"; c.fillRect(gx - 4, gyy - 4, gw + 8, gh + 8); c.fillStyle = "#E8C98C"; c.fillRect(gx, gyy, gw, gh);

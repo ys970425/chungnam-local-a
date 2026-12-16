@@ -60,16 +60,25 @@
       s.hudSet("a", Math.round(G.acc() * 100) + "%"); s.hudSet("c", "연속 " + G.combo);
       if (!over && clock > LEN) { over = true; var q = G.acc(); L.end(api, fx, s, G.score(), q >= 0.85 ? "고운 모시 저고리가 됐어요!" : q >= 0.6 ? "모시 한 필을 다 짰어요!" : "모시를 조금 짰어요. 한 번 더 해 볼까요?", q >= 0.6 ? "clear" : "good"); }
     }
-    function draw() {
-      var c = s.ctx, W = s.W, H = s.H, im = I("loom_bg"), lw = A.w / 4, l; layout(); c.save(); fx.applyShake(c); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
-      if (im && im.ok) { var k = Math.max(W / im.width, H / im.height), iw = im.width * k, ix = A.ph ? -iw * 0.28 : (W - iw) / 2; L.bg(c, im, 0, 0, im.width, im.height, L.clamp(ix, W - iw, 0), (H - im.height * k) / 2, iw, im.height * k); }
+    /* 안 바뀌는 것(배경·베틀 판·줄 사이 선)은 기기 픽셀 크기로 한 장에 한 번만 그려 두고 1:1 로 깔기 */
+    var base = null, baseKey = "";
+    function still(im) {
+      var W = s.W, H = s.H, lw = A.w / 4, key = [W, H, s.dpr, !!(im && im.ok)].join(); if (key === baseKey) return base;
+      baseKey = key; base = document.createElement("canvas"); base.width = s.canvas.width; base.height = s.canvas.height;
+      var c = base.getContext("2d", { alpha: false }); c.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); c.imageSmoothingQuality = "high";
+      if (im && im.ok) { var k = Math.max(W / im.width, H / im.height), iw = im.width * k, ih = im.height * k, ix = A.ph ? -iw * 0.28 : (W - iw) / 2; c.drawImage(im, L.clamp(ix, W - iw, 0), (H - ih) / 2, iw, ih); }
       c.fillStyle = "rgba(42,24,12,.8)"; c.fillRect(A.x - 6, A.y, A.w + 12, A.bot - A.y); c.strokeStyle = "#A8703A"; c.lineWidth = 6; c.strokeRect(A.x - 6, A.y, A.w + 12, A.bot - A.y);
-      for (l = 0; l < 4; l++) { if (on[l] || fl[l] > 0) { c.fillStyle = "rgba(255,224,102,.2)"; c.fillRect(A.x + l * lw, A.y + 3, lw, A.bot - A.y - 6); } if (l) { c.fillStyle = "rgba(232,201,140,.4)"; c.fillRect(A.x + l * lw - 1, A.y + 3, 2, A.bot - A.y - 6); } }
+      c.fillStyle = "rgba(232,201,140,.4)"; for (var l = 1; l < 4; l++) c.fillRect(A.x + l * lw - 1, A.y + 3, 2, A.bot - A.y - 6);
+      return base;
+    }
+    function draw() {
+      var c = s.ctx, W = s.W, H = s.H, im = I("loom_bg"), lw = A.w / 4, l; layout(); c.save(); fx.applyShake(c); c.imageSmoothingEnabled = false; c.drawImage(still(im), 0, 0, s.canvas.width / s.dpr, s.canvas.height / s.dpr); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
+      for (l = 0; l < 4; l++) { if (on[l] || fl[l] > 0) { c.fillStyle = "rgba(255,224,102,.2)"; c.fillRect(A.x + l * lw, A.y + 3, lw, A.bot - A.y - 6); } }
       c.save(); c.beginPath(); c.rect(A.x - 3, A.y + 3, A.w + 6, A.bot - A.y - 6); c.clip();
       var sp = (A.hit - A.y) / FALL[lv], rs = Math.min(lw * 0.86, H * 0.13), HX = { red: "#C43D2B", yellow: "#E2A52B", green: "#5E9A34", blue: "#2E6FC4" };
       for (var t = Math.ceil(clock / G.C.beat) * G.C.beat; t < clock + FALL[lv]; t += G.C.beat) { c.fillStyle = "rgba(232,201,140,.22)"; c.fillRect(A.x, A.hit - (t - clock) * sp, A.w, 2); }
-      for (l = 0; l < 4; l++) { var r = I("ring_" + COL[l]), z = rs * (fl[l] > 0 ? 1.14 : 1); L.put(c, r, A.x + (l + 0.5) * lw, A.hit + z * 0.55, z); }
-      G.C.notes.forEach(function (n) { if (n.st >= 2 && n.st !== 3) return; var y = A.hit - (n.t - clock) * sp, y1 = A.hit - (n.t + n.d - clock) * sp; if (y1 > A.bot + 40 || y < A.y - 60) return; var x = A.x + (n.l + 0.5) * lw, al = n.st === 3 ? 0.35 : 1; if (n.d) { var ya = n.st === 1 ? A.hit : y; c.globalAlpha = al * 0.9; c.fillStyle = "#3B2414"; c.fillRect(x - lw * 0.14 - 3, y1, lw * 0.28 + 6, ya - y1); c.fillStyle = HX[COL[n.l]]; c.fillRect(x - lw * 0.14, y1 + 3, lw * 0.28, ya - y1 - 3); c.globalAlpha = 1; if (n.st === 1) y = A.hit; } L.put(c, I("yarn_" + COL[n.l]), x, y + rs * 0.4, rs * 0.8, null, { alpha: al, rot: n.st === 1 ? clock * 8 : 0 }); });
+      for (l = 0; l < 4; l++) { var r = I("ring_" + COL[l]), z = rs * (fl[l] > 0 ? 1.14 : 1); L.put(c, r, A.x + (l + 0.5) * lw, A.hit + z * 0.55, z, null, { snap: 1 }); }
+      G.C.notes.forEach(function (n) { if (n.st >= 2 && n.st !== 3) return; var y = A.hit - (n.t - clock) * sp, y1 = A.hit - (n.t + n.d - clock) * sp; if (y1 > A.bot + 40 || y < A.y - 60) return; var x = A.x + (n.l + 0.5) * lw, al = n.st === 3 ? 0.35 : 1; if (n.d) { var ya = n.st === 1 ? A.hit : y; c.globalAlpha = al * 0.9; c.fillStyle = "#3B2414"; c.fillRect(x - lw * 0.14 - 3, y1, lw * 0.28 + 6, ya - y1); c.fillStyle = HX[COL[n.l]]; c.fillRect(x - lw * 0.14, y1 + 3, lw * 0.28, ya - y1 - 3); c.globalAlpha = 1; if (n.st === 1) y = A.hit; } L.put(c, I("yarn_" + COL[n.l]), x, y + rs * 0.4, rs * 0.8, null, { snap: 1, alpha: al, rot: n.st === 1 ? clock * 8 : 0 }); });
       c.restore(); for (l = 0; l < 4; l++) K.text(c, KEYS[l], A.x + (l + 0.5) * lw, A.bot - H * 0.035, Math.round(Math.max(15, H * 0.032)), { color: "#FFF4D6" });
       // 짜이는 모시: 시간과 정확도에 따라 자람
       var q = G.sum / G.max, id = over ? (G.acc() >= 0.85 ? "ramie_jeogori" : G.acc() >= 0.6 ? "ramie_roll" : "ramie_1") : q > 0.5 ? "ramie_3" : q > 0.22 ? "ramie_2" : "ramie_1", cw = A.ph ? H * 0.13 : H * 0.24, cx = A.ph ? W * 0.5 : W * 0.15, cy = A.ph ? H * 0.185 : H * 0.42;

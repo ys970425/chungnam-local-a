@@ -6,7 +6,7 @@
    - L.rng(seed)        : 같은 씨앗이면 같은 순서의 무작위
    - L.mips(im, bright) : 그림을 반씩 줄인 픽셀 묶음(땅·벽을 원근으로 깔 때)
    - L.low(s, h)        : 낮은 해상도 캔버스(확대해서 보여 줌)
-   - L.put(ctx, im, x, y, w, h, o) : 줄여 둔 그림 중 알맞은 크기를 골라 그림(x 가운데, y 바닥)
+   - L.put(ctx, im, x, y, w, h, o) : 줄여 둔 그림 중 알맞은 크기를 골라 그림(x 가운데, y 바닥). o.snap = 기기 픽셀에 맞춰 1:1(움직이는 물건이 많을 때)
    - L.end(api, fx, s, points, text) : CLEAR! 를 띄우고 판을 끝냄
    ========================================================= */
 (function () {
@@ -75,6 +75,12 @@
     if (!h) h = w * im.height / im.width;
     var pic = a[i];
     if (ctx.imageSmoothingEnabled) pic = L.fit(im, pic, w, h, ctx);   // 화면 해상도로 그릴 때: 그 크기로 한 번 줄여 둔 것을 1:1 로
+    if (o.snap && !o.rot && pic !== a[i]) {   // 기기 픽셀에 맞춰 크기를 바꾸지 않고 1:1 로(그래픽 카드가 없는 기기에서 빠름)
+      var d = L.dpr(ctx), pw = pic.width / d, ph = pic.height / d, lx = Math.round((x - w / 2) * d) / d, ty = Math.round((y - h / 2) * d - pic.height / 2) / d;
+      ctx.save(); ctx.imageSmoothingEnabled = false; if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+      if (o.flip) { ctx.translate(lx + pw, ty); ctx.scale(-1, 1); ctx.drawImage(pic, 0, 0, pw, ph); } else ctx.drawImage(pic, lx, ty, pw, ph);
+      ctx.restore(); return;
+    }
     ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
     ctx.translate(x, y - h / 2); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1);
     ctx.drawImage(pic, -w / 2, -h / 2, w, h); ctx.restore();
@@ -91,12 +97,15 @@
     if (F.n >= 40) { F.n = 0; F.m = {}; }
     F.n++; return F.m[k] = scaled(src, 0, 0, src.width, src.height, W, H);
   };
-  /* 배경: 그림의 한 부분을 판 크기로 한 번만 늘려 두고 그대로 깔기 */
+  /* 배경(맨 먼저 그림): 판에 보이는 만큼만 기기 픽셀 크기로 한 번 그려 두고 1:1 로 깔기. 판 밖으로 나간 부분·소수점 자리 때문에 매번 다시 섞이지 않음 */
   L.bg = function (ctx, im, sx, sy, sw, sh, dx, dy, dw, dh) {
     if (!im || !im.ok) return;
-    var d = L.dpr(ctx), W = Math.round(dw * d), H = Math.round(dh * d), k = [sx, sy, sw, sh, W, H].join(), B = im._bg;
-    if (!B || B.k !== k) B = im._bg = { k: k, c: scaled(im, sx, sy, sw, sh, W, H) };
-    ctx.drawImage(B.c, dx, dy, dw, dh);
+    var d = L.dpr(ctx), W = ctx.canvas.width, H = ctx.canvas.height, k = [sx, sy, sw, sh, dx, dy, dw, dh, W, H].join(), B = im._bg;
+    if (!B || B.k !== k) {
+      var c = document.createElement("canvas"), x = c.getContext("2d", { alpha: false }); c.width = W; c.height = H;
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(im, sx, sy, sw, sh, dx * d, dy * d, dw * d, dh * d); B = im._bg = { k: k, c: c };
+    }
+    var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(B.c, 0, 0, W / d, H / d); ctx.imageSmoothingEnabled = sm;
   };
   L.end = function (api, fx, s, points, text, kind) {
     if (L._over) return;
