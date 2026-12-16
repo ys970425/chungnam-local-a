@@ -15,9 +15,6 @@
     .lab-home { width: min(920px, 94vw); }
     .lab-grid { grid-template-columns: repeat(2, 1fr); }
     @media(max-width:650px){ .lab-grid { grid-template-columns: 1fr; } .lab-head { justify-content:center; text-align:center; } .lab-icon {height:12vh;} }
-    #stage :is(.howto9,.lab-done) .btn-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; width:100%; }
-    #stage :is(.howto9,.lab-done) .btn-row button.primary { grid-column:2; min-width:clamp(114px,18vw,260px); }
-    #stage :is(.howto9,.lab-done) .btn-row a.btn { grid-column:3; justify-self:start; min-width:0; min-height:36px; padding:6px; font-size:clamp(12px,1.45vw,18px); white-space:nowrap; }
     @media(max-width:650px){ .lab-menu .lab-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .lab-card span {font-size:12px} }
   </style>
   <script>
@@ -39,6 +36,7 @@
   <script src="js/mission/engine.js"></script>
   <script src="js/lab/labkit.js"></script>
   <script src="js/lab/mudthrow.js"></script>
+  <script src="js/lab/garlicfarm.js"></script>
   <script src="js/lab/birds.js"></script>
   <script src="js/lab/dig.js"></script>
   <script>
@@ -49,6 +47,12 @@
   function st(ctl, t) { return { ctl: [].concat(ctl), t: t }; }
   function it(img, t) { return { img: /^v\d+_/.test(img) ? img : "v10_" + img, t: t }; }
   var G = [
+    {id:"garlicfarm",title:"마늘밭 동물 잡기",icon:"v12_gar_garlic",region:"서산",soft:"yesan",
+      fact:"서산에서는 6쪽마늘 축제가 열려요.",
+      rule:"망을 놓고, 갇힌 동물에게 다가가요!",
+      steps:[st("tap","칸을 누르거나 방향키로 이동"),st("space","망을 놓고 한 칸 비켜요"),st("tap","파란 고리로 가서 데려가기")],
+      items:[it("ring_yellow","길이 +1"),it("v12_fort_boots","속도 증가"),it("ring_green","망 +1")],
+      how:"망이 잠시 뒤 십자로 펼쳐져요. 자기 망에 걸리면 잠깐 쉬어요. 동물이 숨기 전에 데려가 서산 6쪽마늘을 지켜요." },
     { id:"mudthrow", title:"진흙 던지기", region:"보령", soft:"asan", icon:"hand_wind",
       rule:"방향을 잡고, 거리가 맞을 때 손을 떼요!",
       steps:[st("lr","화살표로 방향 맞추기"),st("space","꾹 눌렀다가 놓기"),st("drag","화면에서 끌어도 돼요")],
@@ -70,12 +74,6 @@
   window.LAB_GAMES = G;
   var pick = (/[?&]g=(\w+)/.exec(Q) || [])[1], g = G.filter(function (x) { return x.id === pick; })[0];
   if (g) {
-    // 공용 엔진이 결과 창을 다시 만들 때에도 시험 화면에만 적용한다.
-    new MutationObserver(function () {
-      stage.querySelectorAll(".howto9 .btn-row a, .lab-done .btn-row a").forEach(function (a) {
-        if (a.textContent !== "게임 선택") a.textContent = "게임 선택";
-      });
-    }).observe(stage, { childList:true, subtree:true });
     MissionEngine.start({ id: "lab_" + g.id, name: g.title, color: "#B5652B" }, {
       lab: true, labText: g.fact, home: HOME, soft: g.soft, panoramaBg: "bg_" + g.soft, storyTitle: g.title, intro: g.rule,
       rounds: [{ template: "lab_" + g.id, title: g.title, howto: g.rule + " " + g.how, guide: { rule: g.rule, steps: g.steps, items: g.items }, config: {}, levels: { beginner: {}, normal: {}, hard: {} } }]

@@ -1,0 +1,183 @@
+/* 서산 6쪽마늘. 한 칸씩 움직이고, 망에 들어온 동물은 직접 데려간다. */
+(function(){
+  "use strict";
+  var K=MissionKit,L=LabKit,W=9,H=7,END=75;
+  var holes=[1,4,7,18,21,23,26,36,39,41,44,55,58,61];
+  var icons=["ring_yellow","v12_fort_boots","ring_green"];
+  var dirs={left:-1,right:1,up:-W,down:W};
+  function x(i){return i%W;}
+  function y(i){return Math.floor(i/W);}
+  function dist(a,b){return Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b));}
+  function toward(a,b){return x(a)!==x(b)?(x(a)<x(b)?"right":"left"):(a<b?"down":"up");}
+  function inNet(n,i){
+    return (x(n.p)===x(i)||y(n.p)===y(i)) && dist(n.p,i)<=n.range;
+  }
+  function sim(lv,seed){
+    var rng=L.rng(seed),spawn=1,drop=4,kind=0,interval=[2.55,2.05,1.6][lv],life=[5,3.9,3.15][lv];
+    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:1,pace:0.18,
+      cool:0,rest:0,saved:24,rescued:0,goal:[14,16,18][lv]};
+    g.place=function(){
+      if(g.rest>0 || g.nets.length>=g.max || g.nets.some(function(n){return n.p===g.p;})) return;
+      g.nets.push({p:g.p,range:g.range,open:g.t+0.72});
+    };
+    function free(list){
+      var options=list.filter(function(i){return i!==g.p && !g.animals.concat(g.items).some(function(a){return a.p===i;});});
+      return options[Math.floor(rng()*options.length)];
+    }
+    g.step=function(dt,dir){
+      g.t+=dt; g.cool-=dt; g.rest-=dt;
+      if(g.t>=spawn && g.t<END-life){
+        var h=free(holes);
+        if(h!==undefined) g.animals.push({p:h,kind:rng()<0.5?0:1,until:g.t+life});
+        spawn+=interval;
+      }
+      if(g.t>=drop){
+        var at=free([11,15,28,30,32,34,47,51]);
+        if(at!==undefined) g.items.push({p:at,kind:kind++%3});
+        drop+=9;
+      }
+      if(g.cool<=0 && g.rest<=0 && dirs[dir]){
+        var next=g.p+dirs[dir];
+        if(next>=0 && next<W*H && dist(g.p,next)===1){
+          g.p=next; g.face=dir; g.cool=g.pace;
+        }
+      }
+      g.items=g.items.filter(function(i){
+        if(i.p!==g.p) return true;
+        if(i.kind===0) g.range++;
+        if(i.kind===1) g.pace*=0.8;
+        if(i.kind===2) g.max++;
+        g.message=["망 길이 +1","이동 속도 증가","망 수 +1"][i.kind];
+        return false;
+      });
+      g.nets=g.nets.filter(function(n){
+        if(g.t<n.open) return true;
+        if(!n.fired){
+          n.fired=true;
+          if(inNet(n,g.p)) g.rest=0.42;
+          g.animals.forEach(function(a){
+            if(!a.caught && inNet(n,a.p)){a.caught=true; a.until=g.t+3.5;}
+          });
+        }
+        return g.t<n.open+0.34;
+      });
+      g.animals=g.animals.filter(function(a){
+        if(a.caught && a.p===g.p){
+          g.rescued++; g.leave={p:a.p,kind:a.kind,t:g.t}; g.message="밭 밖으로!";
+          return false;
+        }
+        if(g.t>=a.until){ g.saved=Math.max(0,g.saved-1); g.message="마늘 −1"; return false; }
+        return true;
+      });
+    };
+    var think=0;
+    g.bot=function(noise){
+      if(g.t<think) return;
+      var a=g.animals[0];
+      if(!a) {
+        if(g.items.length) return toward(g.p,g.items[0].p);
+        return;
+      }
+      if(noise && g.cool<=0 && g.rest<=0 && g.p!==a.p && rng()<0.20){think=g.t+0.39; return;}
+      if(!a.caught && inNet({p:g.p,range:g.range},a.p) && !g.nets.length) g.place();
+      if(g.p!==a.p) return toward(g.p,a.p);
+    };
+    return g;
+  }
+  L.checks.garlicfarm=function(noise,seed){
+    return [0,1,2].map(function(lv){
+      var g=sim(lv,seed||7);
+      while(g.t<END) g.step(1/60,g.bot(noise));
+      return {lv:lv,saved:g.saved,rescued:g.rescued,ok:g.saved>=g.goal};
+    });
+  };
+  function run(api,cfg){
+    L.begin();
+    var g=sim(L.lv(cfg),L.seed()),bot=L.bot(),s=K.stage6(api,{aspect:0.72,aspectPhone:1.23,flex:1,flexPhone:1.25});
+    var I=L.imgs("v12_cr_grass v12_cr_dirt v12_gar_plot v12_gar_plot_leaf v12_gar_plot_ripe cu_squirrel cu_raccoon mud_splat cr_rabbit_up cr_rabbit_down cr_rabbit_left cr_rabbit_right ring_blue "+icons.join(" "));
+    var fx=K.fx6(),lo=L.low(s,444),target=null,held="",queue="",over=false;
+    s.onResize=lo.fit;
+    s.hudDefs([{id:"n",icon:"v12_gar_garlic",text:"24"},{id:"time",icon:"v10_gi_hourglass",text:"75초"},{id:"gear",icon:"v10_ring_green",text:""}]);
+    function key(id,on){
+      if(id==="net"){if(on&&!K.paused)g.place();return;}
+      if(on){held=queue=id; target=null;}
+      else if(held===id)held="";
+    }
+    var keys={_hold:true," ":function(on,e){if(!e.repeat)key("net",on);}};
+    Object.keys(dirs).forEach(function(id){keys["Arrow"+id[0].toUpperCase()+id.slice(1)]=function(on){key(id,on);};});
+    api.cleanup(K.keys(keys));
+    K.holdButtons(s.controls,[{id:"net",label:"포획망 놓기",cls:"wide"}],key);
+    function unit(){return Math.min(lo.W/W,lo.H/(H+1));}
+    s.canvas.style.touchAction="none";
+    s.canvas.onpointerdown=function(e){
+      if(K.paused) return;
+      var p=s.toLocal(e),u=unit();
+      var i=Math.floor((p.x/s.W-0.5)*lo.W/u+W/2),j=Math.floor((p.y/s.H-0.5)*lo.H/u+H/2);
+      if(i>=0 && i<W && j>=0 && j<H){
+        target=j*W+i;
+        if(target===g.p)g.place();
+      }
+    };
+    function update(dt){
+      fx.update(dt);
+      if(over)return;
+      if(target===g.p)target=null;
+      var dir=target!==null?toward(g.p,target):queue||held;
+      g.step(dt,bot?g.bot(0):dir);
+      if(g.cool===g.pace)queue="";
+      if(g.message){
+        if(g.message==="밭 밖으로!")fx.judge(s.W/2,s.H*0.18,"great");
+        else fx.pop(s.W/2,s.H*0.28,g.message,"#FFEB75");
+        g.message="";
+      }
+      s.hudSet("n",g.saved+"개");
+      s.hudSet("time",Math.max(0,Math.ceil(END-g.t))+"초");
+      s.hudSet("gear",g.range+"칸 · "+g.max+"개");
+      if(g.t>=END){
+        over=true; L.end(api,fx,s,g.saved*1000/24,"마늘 "+g.saved+"개를 지켰어요!",g.saved>=g.goal?"clear":"good");
+      }
+    }
+    function draw(){
+      var u=unit(),w=lo.W,h=lo.H,c=lo.ctx;
+      function px(i){return w/2+(x(i)-4)*u;}
+      function py(i){return h/2+(y(i)-3)*u;}
+      function put(id,i,size,dy,alpha){
+        L.put(c,I(id),px(i),py(i)+(size/2+(dy||0))*u,size*u,size*u,{alpha:alpha});
+      }
+      for(var a=0;a<w+u;a+=u)for(var b=0;b<h;b+=u)L.put(c,I("v12_cr_grass"),a,b+u,u+1,u+1);
+      for(var i=0;i<W*H;i++){
+        put("v12_cr_dirt",i,1.02);
+        if(holes.indexOf(i)>=0)put("mud_splat",i,0.92);
+        else put(i%3?"v12_gar_plot_leaf":"v12_gar_plot_ripe",i,0.75,0.06,0.68);
+      }
+      g.items.forEach(function(o){put(icons[o.kind],o.p,0.78,Math.sin(g.t*5)*0.06);});
+      g.nets.forEach(function(n){
+        for(var j=0;j<W*H;j++)if(inNet(n,j)) put(n.fired?"ring_blue":"ring_yellow",j,n.fired?1:0.65,0,n.fired||j===n.p?1:0.44);
+      });
+      function animal(kind){return kind?"cu_raccoon":"cu_squirrel";}
+      g.animals.forEach(function(o){
+        put(animal(o.kind),o.p,0.87,-0.12+0.04*Math.sin(8*g.t));
+        if(o.caught)put("ring_blue",o.p,1.12,-0.1);
+      });
+      if(g.leave && g.t-g.leave.t<0.5){
+        var v=(g.t-g.leave.t)*2;
+        L.put(c,I(animal(g.leave.kind)),px(g.leave.p),py(g.leave.p)-h*v,u*0.78,null,{alpha:1-v});
+      }
+      put("cr_rabbit_"+g.face,g.p,1.07,-0.08,g.rest>0?0.55:1);
+      lo.show(s.ctx);
+      g.animals.forEach(function(o){
+        L.text(s.ctx,o.caught?"데려가기":Math.ceil(o.until-g.t)+"초",px(o.p)*s.W/w,(py(o.p)-0.48*u)*s.H/h,Math.max(12,u*s.W/w*0.2),o.caught?"#A4F6FF":"#FFF49D");
+      });
+      if(h>w) {
+        L.text(s.ctx,"동물에게 다가가서 망 놓기",s.W/2,s.H*0.16,s.W*0.046);
+        L.text(s.ctx,"파란 고리에 닿아 데려가기",s.W/2,s.H*0.84,s.W*0.046,"#ACF4FF");
+      }
+      fx.draw(s.ctx);
+    }
+    if(K.ff())K.fastForward(update,K.ff());
+    var loop=K.loop(function(dt){update(dt);draw();});
+    api.cleanup(function(){loop.stop();});
+    api.say("마늘 "+g.goal+"개를 지켜요! 망이 펼쳐지면 동물에게 가요.","point");
+  }
+  (window.MissionTemplates=window.MissionTemplates||{}).lab_garlicfarm=run;
+})();
