@@ -191,7 +191,7 @@
         guide("wave", mission.intro),
         el("div", { class: "btn-row center" }, [
           el("button", { class: "btn primary big", type: "button", text: "시작하기", onclick: function () { showRoundIntro(0); } }),
-          el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 고르기" : "지도로" }),
+          el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
           forceBtn("건너뛰기 ▶", function () { playRound(0); })
         ])
       ]));
@@ -244,6 +244,14 @@
         ])
       ]);
     }
+    /* 13차: 실험 게임 설명·결과 화면 — 한가운데는 언제나 큰 "시작"/"다시 하기", "게임 선택"은 왼쪽 옆 작은 단추 */
+    function goRow(label, fn) {
+      return el("div", { class: "go-row" }, [
+        el("div", { class: "go-side" }, [el("a", { class: "btn small", href: mission.home, text: "게임 선택" })]),
+        el("button", { class: "btn primary big go-main", type: "button", text: label, onclick: fn }),
+        el("div", { class: "go-side" })
+      ]);
+    }
     function showRoundIntro(i) {
       var round = mission.rounds[i];
       clear(); scr("howto");
@@ -251,9 +259,8 @@
       stage.appendChild(win("center howto9", round.title, [
         el("p", { class: "win-sub", text: mission.lab ? "실험 게임 · " + (window.Level ? Level.NAME[Level.get()] : "") : (i + 1) + " / " + mission.rounds.length + "판" }),
         howtoCard(round),
-        el("div", { class: "btn-row center" }, [
+        mission.lab ? goRow("시작", function () { playRound(i); }) : el("div", { class: "btn-row center" }, [
           el("button", { class: "btn primary big", type: "button", text: "시작", onclick: function () { playRound(i); } }),
-          mission.lab ? el("a", { class: "btn", href: mission.home, text: "게임 고르기" }) : null,
           forceBtn("건너뛰기 ▶", function () { playRound(i); })
         ])
       ]));
@@ -384,7 +391,7 @@
             el("div", { class: "pause-acts" }, [
               el("button", { class: "btn primary pause-go", type: "button", text: "계속하기 ▶", onclick: function () { resume(); } }),
               el("button", { class: "btn", type: "button", text: "처음부터", onclick: function () { closePause(true); finished = true; timers.forEach(function (f) { f(); }); state.scores = []; state.quizBonus = []; if (mission.lab) playRound(0); else showIntro(); } }),
-              el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 고르기" : "지도로" }),
+              el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
               el("button", { class: "btn force-btn pause-skip", type: "button", text: "이 판 넘기기 ▶", onclick: function () { state.forced = true; closePause(true); api.finish(0); } })
             ])
           ])
@@ -479,10 +486,7 @@
         row,
         guide(star > 1 ? "cheer" : "idle", mission.labText || (star === 3 ? "아주 잘했어요!" : star === 2 ? "잘했어요!" : "한 번 더 해 볼까요?")),
         el("p", { class: "big-score", text: points + "점" }),
-        el("div", { class: "btn-row center" }, [
-          el("button", { class: "btn primary big", type: "button", text: "다시 하기", onclick: function () { playRound(0); } }),
-          el("a", { class: "btn big", href: mission.home, text: "게임 고르기" })
-        ])
+        goRow("다시 하기", function () { playRound(0); })
       ]));
       seen("panorama1");
     }
@@ -684,7 +688,7 @@
             el("div", { class: "btn-row" }, [
               official ? el("a", { class: "btn", href: official.url, target: "_blank", rel: "noopener", text: "공식 누리집" }) : null,
               el("button", { class: "btn primary", type: "button", text: "다시 하기", onclick: showIntro }),
-              el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 고르기" : "지도로" })
+              el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" })
             ])
           ]),
           el("div", { class: "end-col end-tabs", "data-tab": "more" }, [
