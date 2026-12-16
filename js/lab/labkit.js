@@ -107,12 +107,19 @@
     }
     var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(B.c, 0, 0, W / d, H / d); ctx.imageSmoothingEnabled = sm;
   };
-  L.end = function (api, fx, s, points, text, kind) {
+  /* 밀기·누르기: 손가락을 뗄 때까지 기다리지 않고 22px 밀린 순간 fn("left"…), 안 밀고 떼면 fn("tap") */
+  L.swipe = function (cv, fn) {
+    var p = null; cv.style.touchAction = "none";
+    cv.addEventListener("pointerdown", function (e) { p = { id: e.pointerId, x: e.clientX, y: e.clientY, n: 0 }; });
+    cv.addEventListener("pointermove", function (e) { if (!p || p.id !== e.pointerId || p.n) return; var dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < 22) return; p.n = 1; fn(ax > ay ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); });
+    cv.addEventListener("pointerup", function () { if (p && !p.n) fn("tap"); p = null; }); cv.addEventListener("pointercancel", function () { p = null; });
+  };
+  L.end = function (api, fx, s, points, text, kind, ms) {   // ms = 끝 화면으로 넘어가기까지(기본 1500)
     if (L._over) return;
     L._over = true;
-    fx.judge(s.W / 2, s.H * 0.42, kind || "clear");
+    if (kind !== "none") fx.judge(s.W / 2, s.H * 0.42, kind || "clear");
     if (text) api.say(text, "cheer");
-    api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, 1500);
+    api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, ms || 1500);
   };
   L.begin = function () { L._over = false; };
   /* 확인 모드에서 저절로 놀기: #...&bot=1 */

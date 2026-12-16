@@ -23,10 +23,10 @@
       steps: [st("space", "뛰기(단추 하나)"), st("tap", "화면을 눌러도 뛰기"), st("space", "벽에 붙으면 반대쪽으로")],
       items: [it("wj_coin", "동전"), it("wj_gem", "보석"), it("wj_burr", "밤송이 조심"), it("wj_stone", "굴러오는 돌 조심")],
       how: "토끼는 저절로 걸어요. 벽에 붙으면 천천히 미끄러지고, 그때 누르면 반대쪽으로 뛰어요. 다치면 그 구간 처음 자리로 돌아가요." },
-    { id: "lily", title: "연잎 징검다리", icon: "cr_lily_flower", soft: "asan", rule: "연잎을 밟고 수레를 피해 멀리멀리 가요!",
+    { id: "lily", title: "연잎 징검다리", icon: "v12_cr_lily_big", soft: "asan", rule: "물 위는 타고 건너고, 땅에서는 피해서 멀리멀리 가요!",
       steps: [st("arrows", "한 칸씩 뛰기"), st("tap", "누르면 앞으로 뛰기"), st("drag", "밀면 그쪽으로 뛰기")],
-      items: [it("cr_lily_big", "떠다니는 연잎"), it("cr_oxcart", "소달구지 조심"), it("cr_key", "열쇠 = 보너스")],
-      how: "물에 빠지거나 수레에 부딪히면 하트가 하나 줄어요. 연잎은 물을 따라 움직이니 화면 밖으로 나가기 전에 뛰어요." },
+      items: [it("v12_cr_lily_big", "타고 가는 연잎"), it("v12_cr_log", "통나무·나룻배도 타요"), it("v12_cr_bike", "자전거·수레 조심"), it("cr_key", "열쇠 = 보너스")],
+      how: "앞·왼쪽·오른쪽으로 한 칸씩 뛰어요. 연잎·통나무·나룻배를 타면 같이 흘러가니, 화면 밖으로 나가기 전에 뛰어요. 잔디는 쉬는 곳이에요. 물에 빠지거나 수레·자전거에 부딪히면 하트가 하나 줄어요." },
     { id: "shop", title: "마늘 가게 장사", icon: "gi_basket_full", soft: "yesan", rule: "손님이 말한 대로 담고 싸서 건네줘요!",
       steps: [st("drag", "마늘을 바구니에 담기"), st("drag", "보자기로 싸기"), st("drag", "손님에게 건네기")],
       items: [it("gi_garlic", "통마늘"), it("gi_peeled", "깐 마늘"), it("gi_braid", "마늘 묶음"), it("gi_bojagi", "보자기")],
@@ -37,8 +37,8 @@
       how: "선을 그으면 물방울이 그 위를 굴러가요. 선은 정해진 길이만큼만 그릴 수 있어요. 중급·고급에서는 다 찬 논에 물이 더 들어가면 넘쳐서 점수가 줄어요. 물방울이 흘러가는 동안도 생각해서 논이 차기 조금 전에 수문을 닫아요." },
     { id: "loom", title: "베틀 리듬", icon: "ramie_roll", soft: "cheonan", rule: "실뭉치가 고리에 닿을 때 눌러 모시를 짜요!",
       steps: [st(["D", "F", "J", "K"], "그 줄 누르기"), st("tap", "줄을 직접 누르기"), st("hold", "긴 실은 끝까지 누르기")],
-      items: [it("yarn_red", "실뭉치"), it("ring_yellow", "맞추는 고리"), it("ramie_3", "짜이는 모시")],
-      how: "실뭉치가 아래 고리와 겹칠 때 눌러요. 긴 실은 꾹 누르고 있다가 끝에서 떼요. 잘 맞출수록 모시가 예쁘게 짜여요." }
+      items: [it("yarn_red", "실뭉치"), it("ring_yellow", "맞추는 고리"), it("ramie_roll", "게이지가 찰수록 화려한 베")],
+      how: "실뭉치가 아래 고리와 겹칠 때 눌러요. 긴 실은 꾹 누르고 있다가 끝에서 떼요. 잘 맞출수록 옆의 게이지가 차고, 끝에 더 화려한 베가 나와요. 10·30·50번 이어서 맞추면 반짝이가 터져요. 하나도 안 놓치면 FULL COMBO!" }
   ];
   window.LAB_GAMES = G;
   if (open) document.body.classList.add("force-on");   // 건너뛰기 단추 보이기(점수를 저장하지 않으므로 늘 켬)
