@@ -845,3 +845,5 @@ body.v10 .panel.play.top-stack .play-say.say-new { animation: sayAgain .3s; }
   .win10.howto9 .ctl-imgs.n4, .win10.howto9 .ctl-imgs.n3 { flex-wrap: wrap; justify-content: center; max-width: 100px; }
   .win10.howto9 .ctl-imgs.n4 .ctl-img, .win10.howto9 .ctl-imgs.n3 .ctl-img { height: 38px; }
 }
+/* 11차: 캔버스 판은 판 안 그림이 이미 흔들림(fx.shake) — 큰 나무 틀·그림자·단추까지 통째로 흔들면 부딪힐 때마다 0.5초씩 끊겨서 뺌 */
+body.v6-playing .panel.play.v6-play.shake { animation: none; }

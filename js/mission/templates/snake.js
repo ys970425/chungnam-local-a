@@ -283,13 +283,13 @@
       var im = SP.bg_cheonan_samgeori;
       if (!im || !im.ok) return null;
       var d = s.dpr, M = G.map, Wp = Math.round(s.W * d), Hp = Math.round(s.H * d);
-      function canvas() { var cv = document.createElement("canvas"); cv.width = Wp; cv.height = Hp; var x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); return { c: cv, x: x }; }
+      function canvas(solid) { var cv = document.createElement("canvas"); cv.width = Wp; cv.height = Hp; var x = cv.getContext("2d", { alpha: !solid }); x.setTransform(d, 0, 0, d, 0, 0); return { c: cv, x: x }; }
       function flipped(x, src) {   // 위아래 뒤집기(길이 북·남서·남동으로)
         x.save(); x.translate(0, s.H); x.scale(1, -1);
         x.drawImage(src, M.dx, s.H - M.dy - M.ih * M.sc, M.iw * M.sc, M.ih * M.sc);
         x.restore();
       }
-      var A = canvas();
+      var A = canvas(true);   // 불투명(매 프레임 옮겨 그리기가 빠름)
       flipped(A.x, K.soft(im, { bright: 0.74, blur: 4, sat: 0.75 }));
       // 길 모양 가림판(뒤집은 그림 기준 비율 좌표)
       var R = canvas();

@@ -102,8 +102,8 @@
     U.save("a_flag_last", list); K.lastFlags = list.slice();
     var idx = 0, left = SEC, look = LK, T = 0, score = 0, over = false, res = null, color = "r", wid = "l", strokes = [], cur = null, petals = [];
     var cells = null, mouse = null;
-    var paint = document.createElement("canvas"), pctx = paint.getContext("2d", { willReadFrequently: true });
-    var PW = 960;
+    var paint = document.createElement("canvas"), pctx = paint.getContext("2d");
+    var PW = 960, ver = 0;                              // PW = 화면에 보이는 깃면 폭(start 에서 맞춤: 매번 줄여 그리지 않게), ver = 그림이 바뀐 횟수
 
     /* ---------- 도구 단추 ---------- */
     var btn = {};
@@ -144,6 +144,7 @@
         o.sample = { w: sw, h: sw / f.asp, x: P.x + P.w * 0.185 - sw / 2, y: P.y + P.h * 0.5 - sw / f.asp / 2 };
         o.flag = { w: bw, h: bw / f.asp, x: P.x + P.w * 0.665 - bw / 2, y: P.y + P.h * 0.5 - bw / f.asp / 2 };
       }
+      ["x", "y", "w", "h"].forEach(function (k) { o.flag[k] = Math.round(o.flag[k] * s.dpr) / s.dpr; });   // 기기 픽셀에 딱 맞춤
       return o;
     }
 
@@ -151,6 +152,7 @@
     function rnd(seed) { var v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); }
     /* 한 토막: 바탕 색 선 + 붓털 결(조금 밝고 어두운 가는 선). 채점 색이 흐려지지 않게 결은 옅게 */
     function seg(c, st, a, b) {
+      ver++;
       var w = WID[st.w] * paint.height, dx = b[0] - a[0], dy = b[1] - a[1], L2 = Math.hypot(dx, dy) || 1;
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
       if (st.c === "e") c.globalCompositeOperation = "destination-out";
@@ -168,6 +170,7 @@
       c.restore();
     }
     function replay() {
+      ver++;
       pctx.clearRect(0, 0, paint.width, paint.height);
       strokes.forEach(function (st) {
         seg(pctx, st, st.p[0], st.p[0]);
@@ -223,7 +226,8 @@
     function startDraw() { api.say(OUT ? "흐린 선을 따라 천천히 그려요. 다 그리면 ‘다 그렸어요’!" : "이제 그려요! 다 그리면 ‘다 그렸어요’를 눌러요.", "point"); }
     function start() {
       var f = FLAGS[list[idx]];
-      paint.width = PW; paint.height = Math.round(PW / f.asp); strokes = []; cur = null; res = null; left = SEC; look = LK; petals = [];
+      var fl = L().flag; PW = Math.max(480, Math.min(1600, Math.round(fl.w * s.dpr)));
+      paint.width = PW; paint.height = Math.round(PW / f.asp); ver++; strokes = []; cur = null; res = null; left = SEC; look = LK; petals = [];
       cells = targetCells(list[idx]);
       s.hudSet("n", (idx + 1) + "장째 / " + list.length);
       api.say(f.tip, "point");
@@ -232,7 +236,7 @@
     }
     /* 확인용: 왼쪽부터 비율만큼 본보기 모양을 칠한 그림 */
     function autoPaint(p) {
-      look = 0;
+      look = 0; ver++;
       pctx.save(); pctx.beginPath(); pctx.rect(0, 0, paint.width * p / 100, paint.height); pctx.clip();
       var f = FLAGS[list[idx]];
       K.drawOldFlag(pctx, list[idx], 0, 0, paint.width, { cloth: false, letters: false, red: COL.r, eum: COL[f.eumOk[0]], gwae: COL[f.gwaeOk[0]] });
@@ -285,30 +289,42 @@
       if (mineOf !== res || mine.width !== iw || mine.height !== ih) {
         mineOf = res; mine.width = iw; mine.height = ih; mctx.fillStyle = "#FBF8EF"; mctx.fillRect(0, 0, iw, ih); mctx.imageSmoothingQuality = "high"; mctx.drawImage(paint, 0, 0, iw, ih);
       }
-      var on = Math.min(1, res.t * 1.5), n = Math.ceil(w / 3), amp = h * 0.035 * on;
-      ctx.save(); ctx.imageSmoothingEnabled = true;
-      for (var i = 0; i < n; i++) {
-        var k = i / n, a = k * 8 - T * 6, dy = Math.sin(a) * amp * (0.25 + 0.75 * k), sx = Math.floor(iw * k), dx = x + w * k, sh = Math.cos(a) * 0.13 * on;
-        ctx.drawImage(mine, sx, 0, Math.min(Math.ceil(iw / n) + 1, iw - sx), ih, dx, y + dy, w / n + 0.8, h);
-        ctx.fillStyle = sh > 0 ? "rgba(40,25,10," + sh + ")" : "rgba(255,255,255," + (-sh) + ")"; ctx.fillRect(dx, y + dy, w / n, h);
+      /* 6픽셀 띠를 기기 픽셀에 맞춰 1:1 로 옮김(늘이고 부드럽게 하는 계산이 없어 빠름) */
+      var on = Math.min(1, res.t * 1.5), d = s.dpr, st = Math.max(4, Math.round(6 * d)), amp = h * 0.035 * on * d, X = Math.round(x * d), Y = Math.round(y * d);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      for (var i = 0; i < iw; i += st) {
+        var k = i / iw, a = k * 8 - T * 6, dy = Math.round(Math.sin(a) * amp * (0.25 + 0.75 * k)), sh = Math.cos(a) * 0.13 * on, sw = Math.min(st, iw - i);
+        ctx.drawImage(mine, i, 0, sw, ih, X + i, Y + dy, sw, ih);
+        if (Math.abs(sh) > 0.02) ctx.fillStyle = sh > 0 ? "rgba(40,25,10," + sh + ")" : "rgba(255,255,255," + (-sh) + ")", ctx.fillRect(X + i, Y + dy, sw, ih);
       }
       ctx.restore();
     }
     var PT = [[222, 98, 66, 66], [62, 246, 76, 64], [156, 176, 138, 128]];
-    function draw() {
-      var f = FLAGS[list[idx]], o = L(), p = K.isPhone(), d = SP.v10_hanji_desk, u = p ? s.W / 390 : s.W / 1100;
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-      if (d && d.width && d.ok !== false) {
-        if (p) { var sh = 600, sw = Math.min(1040, sh * s.W / s.H); ctx.drawImage(d, 500, 200, sw, sh, 0, 0, s.W, s.H); }
-        else ctx.drawImage(d, 0, 0, s.W, s.H);
-      } else { ctx.fillStyle = "#EBD9BD"; ctx.fillRect(0, 0, s.W, s.H); }
+    /* 11차: 안 변하는 것(책상·본보기·글자)은 '바탕' 캔버스에 한 번만 그려 둠(무엇이 바뀌었는지는 key 글자로 앎).
+       매 프레임은 바탕을 옮기고 내 그림만 얹음. 그리는 중에는 바뀐 때(붓질·마우스)에 깃면 자리만 다시 그림 */
+    var base = document.createElement("canvas"), bctx = base.getContext("2d", { alpha: false }), desk = document.createElement("canvas"), baseKey = "", shown = "";
+    s.onResize = function () { baseKey = ""; };
+    function onto(c, fn) { var old = ctx; ctx = c; try { fn(); } finally { ctx = old; } }
+    function drawDesk(p) {   // 큰 책상 그림 줄이기는 화면 크기가 바뀔 때만
+      var d = SP.v10_hanji_desk, w = s.canvas.width, h = s.canvas.height, ok = d && d.width && d.ok !== false, k = w + "x" + h + p + !!ok;
+      if (desk._k !== k) {
+        desk._k = k; desk.width = w; desk.height = h;
+        var x = desk.getContext("2d", { alpha: false }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        if (!ok) { x.fillStyle = "#EBD9BD"; x.fillRect(0, 0, w, h); }
+        else if (p) { var sh = 600, sw = Math.min(1040, sh * s.W / s.H); x.drawImage(d, 500, 200, sw, sh, 0, 0, w, h); }
+        else x.drawImage(d, 0, 0, w, h);
+      }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(desk, 0, 0); ctx.restore();
+    }
+    function drawBase(f, o, p, u) {
+      drawDesk(p);
       ctx.imageSmoothingEnabled = false;
       var dk = DISH[color], k = s.W / SRC[0];
       if (!p && dk && !res) {   // 고른 물감에 고리
         ctx.save(); ctx.strokeStyle = "#FFE066"; ctx.lineWidth = Math.max(3, 5 * k); ctx.shadowColor = "#7A4A12"; ctx.shadowBlur = 4;
         ctx.beginPath(); ctx.arc(dk[0] * k, dk[1] * k, dk[2] * k * 1.02, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
-      if (res) { drawResult(f, o, p, u); return; }
+      if (res) { resultBase(f, o, p, u); return; }
       if (looking()) {   // 고급: 본보기를 크게 보여 줌
         var P = o.paper, w = Math.min(P.w * (p ? 0.92 : 0.66), P.h * 0.74 * f.asp), h = w / f.asp, x = P.x + (P.w - w) / 2, y = P.y + (P.h - h) / 2 + (p ? 0 : 8 * u);
         sample(x, y, w); txt("잘 봐 둬요! " + Math.ceil(look) + "초", P.x + P.w / 2, y - 18 * u, 20 * u);
@@ -325,22 +341,50 @@
       }
       cloth(b.x, b.y, b.w, b.h, "#FBF8EF");
       if (OUT) K.drawOldFlag(ctx, list[idx], b.x, b.y, b.w, { cloth: false, line: "rgba(90,60,30," + OUT + ")" });
-      ctx.imageSmoothingEnabled = true; ctx.drawImage(paint, b.x, b.y, b.w, b.h); ctx.imageSmoothingEnabled = false;
       txt("내 그림", b.x + b.w / 2, b.y - 14 * u, 16 * u);
       if (!p) txt(f.tip, o.paper.x + o.paper.w / 2, o.paper.y + o.paper.h * 0.945, 14 * u);
-      if (mouse && mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h) {   // 붓 크기 동그라미
-        ctx.save(); ctx.strokeStyle = color === "e" ? "#8A5A2C" : COL[color]; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(mouse.x, mouse.y, WID[wid] * b.h / 2 * (color === "e" ? 1.15 : 1), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      }
-      fx.draw(ctx);
     }
-    function drawResult(f, o, p, u) {
+    function draw() {
+      var f = FLAGS[list[idx]], o = L(), p = K.isPhone(), u = p ? s.W / 390 : s.W / 1100, lk = looking(), im = photos[list[idx]], d = SP.v10_hanji_desk;
+      var key = [s.canvas.width, s.canvas.height, s.dpr, p, idx, res ? "res" : color, lk ? Math.ceil(look) : "", !!(im && im.ready), !!(d && d.ok !== false && d.width), document.fonts ? document.fonts.status : ""].join("|");
+      if (key !== baseKey) {
+        baseKey = key; shown = "";
+        base.width = s.canvas.width; base.height = s.canvas.height; bctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+        onto(bctx, function () { drawBase(f, o, p, u); });
+      }
+      var b = o.flag, on = !res && !lk && mouse && mouse.x > b.x && mouse.x < b.x + b.w && mouse.y > b.y && mouse.y < b.y + b.h;
+      var now = res ? "" : [ver, on ? Math.round(mouse.x) + "," + Math.round(mouse.y) + color + wid : ""].join("|");
+      if (!res && now === shown) return;                    // 바뀐 것이 없으면 그대로 둠
+      var m = 4, D = s.dpr, x0 = 0, y0 = 0, w0 = base.width, h0 = base.height;
+      if (!res && shown) { x0 = Math.max(0, Math.floor((b.x - m) * D)); y0 = Math.max(0, Math.floor((b.y - m) * D)); w0 = Math.min(base.width - x0, Math.ceil((b.w + m * 2) * D)); h0 = Math.min(base.height - y0, Math.ceil((b.h + m * 2) * D)); }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(base, x0, y0, w0, h0, x0, y0, w0, h0);
+      ctx.beginPath(); ctx.rect(x0, y0, w0, h0); ctx.clip(); ctx.setTransform(D, 0, 0, D, 0, 0);
+      shown = now;
+      if (!res && !lk) {
+        ctx.imageSmoothingEnabled = Math.abs(paint.width - b.w * D) > 1; ctx.drawImage(paint, b.x, b.y, b.w, b.h);
+        if (on) {   // 붓 크기 동그라미
+          ctx.strokeStyle = color === "e" ? "#8A5A2C" : COL[color]; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(mouse.x, mouse.y, WID[wid] * b.h / 2 * (color === "e" ? 1.15 : 1), 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      ctx.restore();
+      if (res) drawResult(f, o, p, u);
+    }
+    function resAt(f, o, p) {
       var P = o.paper, w, h, x1, y1, x2, y2;
       if (p) { w = Math.min(P.w * 0.74, P.h * 0.29 * f.asp); h = w / f.asp; x1 = x2 = (P.w - w) / 2; y1 = P.h * 0.1; y2 = y1 + h + P.h * 0.09; }
       else { w = Math.min(P.w * 0.43, P.h * 0.56 * f.asp); h = w / f.asp; x1 = P.x + P.w * 0.26 - w / 2; x2 = P.x + P.w * 0.74 - w / 2; y1 = y2 = P.y + P.h * 0.17; }
-      sample(x1, y1, w); txt("본보기", x1 + w / 2, y1 - 14 * u, 16 * u);
+      return { P: P, w: w, h: h, x1: x1, y1: y1, x2: x2, y2: y2 };
+    }
+    function resultBase(f, o, p, u) {
+      var q = resAt(f, o, p), w = q.w, h = q.h, x2 = q.x2, y2 = q.y2;
+      sample(q.x1, q.y1, w); txt("본보기", q.x1 + w / 2, q.y1 - 14 * u, 16 * u);
       ctx.fillStyle = "rgba(70,42,20,.25)"; ctx.fillRect(x2 + 5, y2 + 7, w, h);
       ctx.fillStyle = "#7A4A22"; ctx.fillRect(x2 - 6 * u, y2 - 8 * u, 6 * u, h + 22 * u);   // 깃대
+    }
+    function drawResult(f, o, p, u) {
+      var q = resAt(f, o, p), P = q.P, w = q.w, h = q.h, x2 = q.x2, y2 = q.y2;
       wave(x2, y2, w, h); txt("내가 그린 태극기", x2 + w / 2, y2 - 16 * u, 16 * u);
       var im = SP.v10_fx_petals;
       if (im && im.width) petals.forEach(function (q) {

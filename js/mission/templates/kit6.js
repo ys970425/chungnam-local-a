@@ -51,7 +51,7 @@
     K.D = 0;
     document.body.classList.add("v6-playing");
     if (api.cleanup) api.cleanup(function () { document.body.classList.remove("v6-playing"); });
-    var ctx = canvas.getContext("2d");
+    var ctx = canvas.getContext("2d", { alpha: false });   // 11차: 판은 늘 꽉 차게 그리므로 불투명 — 브라우저가 뒤의 흐린 배경·노을빛을 매 프레임 다시 합치지 않음(약한 기기에서 큰 차이)
     var s = { wrap: wrap, frame: frame, hud: hud, canvas: canvas, ctx: ctx, controls: controls, W: 360, H: 480, dpr: 1, chips: {} };
     function usedAbove() {   // 판 위에 놓인 것(판 이름 줄 등)의 높이
       var top = panel ? panel.querySelector(".play-top") : null;
@@ -139,7 +139,8 @@
       text = K.sub(String(text));
       if (c.text.textContent !== text) {
         c.text.textContent = text;
-        c.chip.classList.remove("pop"); void c.chip.offsetWidth; c.chip.classList.add("pop");
+        var nw = Date.now(), fast = nw - (c.at || 0) < 350; c.at = nw;   // 거리처럼 쉴 새 없이 바뀌는 숫자는 톡 튀는 움직임을 매번 다시 시작하지 않음(끊김 막기)
+        if (!fast) { c.chip.classList.remove("pop"); void c.chip.offsetWidth; c.chip.classList.add("pop"); }
       }
       if (cls !== undefined) c.chip.className = "hud-chip " + cls;
     };
@@ -348,7 +349,7 @@
     var z = im[key + "_z"];
     if (!z || z.width !== tw || z.height !== hh) {
       z = im[key + "_z"] = document.createElement("canvas"); z.width = tw; z.height = hh;
-      var zx = z.getContext("2d"); zx.imageSmoothingEnabled = true; zx.imageSmoothingQuality = "high";
+      var zx = z.getContext("2d", { alpha: !!fade }); zx.imageSmoothingEnabled = true; zx.imageSmoothingQuality = "high";
       zx.drawImage(m, 0, 0, tw, hh);
     }
     for (var px = -Math.round(((off % tw) + tw) % tw); px < W; px += tw) ctx.drawImage(z, px, Math.round(y0));
