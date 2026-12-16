@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>충남 실험 게임</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/games.css">
+  <link rel="stylesheet" href="css/mission.css">
+  <link rel="stylesheet" href="css/lab.css">
+  <style>
+    .lab-home { width: min(920px, 94vw); }
+    .lab-grid { grid-template-columns: repeat(2, 1fr); }
+    @media(max-width:650px){ .lab-grid { grid-template-columns: 1fr; } .lab-head { justify-content:center; text-align:center; } .lab-icon {height:12vh;} }
+  </style>
+  <script>
+    var url = new URL(location.href);
+    if (url.searchParams.get("test") !== "1") { url.searchParams.set("test","1"); location.replace(url.href); }
+  </script>
+</head>
+<body class="lab">
+  <main class="game-page" id="stage">
+    <section class="panel"><p>불러오는 중…</p></section>
+  </main>
+  <footer class="site-footer"><span class="maker">myoLab(산쌤)</span></footer>
+
+  <script src="assets/img/manifest.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/mission/templates/kit.js"></script>
+  <script src="js/mission/templates/kit6.js"></script>
+  <script src="js/mission/engine.js"></script>
+  <script src="js/lab/labkit.js"></script>
+  <script src="js/lab/birds.js"></script>
+  <script src="js/lab/dig.js"></script>
+  <script>
+(function () {
+  "use strict";
+  var el = U.el, stage = document.getElementById("stage"), Q = location.search;
+  var HOME = "lab-codex.html?test=1";
+  function st(ctl, t) { return { ctl: [].concat(ctl), t: t }; }
+  function it(img, t) { return { img: /^v\d+_/.test(img) ? img : "v10_" + img, t: t }; }
+  var G = [
+    { id: "birds", title: "천수만 철새 무리 날기", icon: "bird_magpie_1", soft: "asan", region: "서산 3판",
+      fact: "겨울이 되면 서산 천수만에 철새가 많이 찾아와요.",
+      rule: "날갯짓으로 높이를 맞춰 친구를 모아요!",
+      steps: [st("tap", "화면을 톡 누르면 위로"), st("space", "스페이스도 날갯짓"), st("tap", "쉬면 아래로 · 장애물 피하기")],
+      items: [it("sea_gull_2", "함께 날 친구"), it("px_cloud_2", "바람 구름"), it("v12_gar_weed", "높은 갈대")],
+      how: "화면이나 스페이스를 눌러요. 구름과 갈대에 닿으면 맨 뒤 친구가 떠나요." },
+    { id: "dig", title: "인삼 조심조심 캐기", icon: "item_ginseng", soft: "yesan", region: "금산 2판",
+      fact: "금산 인삼 농업은 세계농업유산이에요. 금산에는 인삼 시장이 있어요.",
+      rule: "인삼을 골라 한 번씩 천천히 흙을 걷어요!",
+      steps: [st("tap", "밭에서 인삼 고르기"), st("space", "‘캐기’가 뜰 때마다 한 번"), st("tap", "너무 빠르면 잔뿌리가 끊어져요")],
+      items: [it("road_ginseng_bed", "인삼밭"), it("item_ginseng", "인삼"), it("gi_basket", "다 캐면 바구니로")],
+      how: "밭을 고른 뒤 흙이나 스페이스를 한 번씩 눌러요. 서두르면 점수가 깎여요." }
+  ];
+  window.LAB_GAMES = G;
+  var pick = (/[?&]g=(\w+)/.exec(Q) || [])[1], g = G.filter(function (x) { return x.id === pick; })[0];
+  if (g) {
+    MissionEngine.start({ id: "lab_" + g.id, name: g.title, color: "#B5652B" }, {
+      lab: true, labText: g.fact, home: HOME, soft: g.soft, panoramaBg: "bg_" + g.soft, storyTitle: g.title, intro: g.rule,
+      rounds: [{ template: "lab_" + g.id, title: g.title, howto: g.rule + " " + g.how, guide: { rule: g.rule, steps: g.steps, items: g.items }, config: {}, levels: { beginner: {}, normal: {}, hard: {} } }]
+    });
+    return;
+  }
+  /* 고르기 화면 */
+  document.body.classList.add("v9", "v10", "lab-menu");
+  document.documentElement.classList.add("v9-root");
+  document.body.setAttribute("data-scr", "play");
+  function abs(p) { return "url('" + new URL(p, location.href).href + "')"; }
+  document.body.style.setProperty("--gate", abs(U.assetPath("bg_yesan")));
+  document.body.style.setProperty("--gate-soft", abs("assets/img/v10/gate_soft_yesan.jpg"));
+  stage.innerHTML = "";
+  var lv = el("div", { class: "lab-levels", role: "group", "aria-label": "난이도" });
+  function drawLv() {
+    lv.innerHTML = "";
+    Level.LIST.forEach(function (v) {
+      lv.appendChild(el("button", { class: "btn" + (Level.get() === v ? " primary" : ""), type: "button", "aria-pressed": String(Level.get() === v), text: Level.NAME[v], onclick: function () { Level.set(v); drawLv(); } }));
+    });
+  }
+  drawLv();
+  stage.appendChild(el("section", { class: "lab-home" }, [
+    el("div", { class: "lab-head" }, [el("h1", { text: "충남 실험 게임" }), lv]),
+    el("div", { class: "lab-grid" }, G.map(function (x) {
+      return el("a", { class: "lab-card", href: HOME + "&g=" + x.id }, [U.img(/^v\d+_/.test(x.icon) ? x.icon : "v10_" + x.icon, "", "lab-icon"), el("strong", { text: x.region + " · " + x.title }), el("span", { text: x.rule })]);
+    }))
+  ]));
+})();
+  </script>
+</body>
+</html>
