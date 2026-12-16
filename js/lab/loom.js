@@ -45,14 +45,14 @@
   function run(api, cfg) {
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), fx = K.fx6(), G = Sim(lv, L.seed()), clock = 0, over = false, BOT = L.bot(), fl = [0, 0, 0, 0], on = [0, 0, 0, 0], ptr = {}, lastBeat = -1, au = null, shuttle = 0, A = {}, gauge = 0, pop = 0, party = 0, endT = 0, res = null;
-    var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle ramie_1 ramie_2 ramie_3 " + CLOTH.join(" "));
+    var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle v12_rt_combo v12_rt_full v12_rt_gauge v12_rt_bar v12_rt_star 0 1 2 3 4 5 6 7 8 9 ".replace(/ (\d)/g, " v12_rt_$1") + CLOTH.join(" "));
     if (SONG.on) { au = new Audio(SONG.src); au.play().catch(function () { au = null; }); api.cleanup(function () { if (au) au.pause(); }); }
-    s.hudDefs([{ id: "a", icon: "v10_ramie_2", text: "100%" }, { id: "c", icon: "v10_ramie_roll", text: "0점" }]);
+    s.hudDefs([{ id: "a", icon: "v12_cloth_3", text: "100%" }, { id: "c", icon: "v12_rt_star", text: "0점" }]);
     function dn(l) { if (over) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }
     var km = { _hold: true }; [["d", "D", "ㅇ"], ["f", "F", "ㄹ"], ["j", "J", "ㅓ"], ["k", "K", "ㅏ"]].forEach(function (a, l) { a.forEach(function (k) { km[k] = function (d) { if (d) dn(l); else up(l); }; }); }); api.cleanup(K.keys(km));
     if (Store.testMode) L.G = G; s.canvas.style.touchAction = "none"; function lane(e) { var p = s.toLocal(e); return p.x < A.x || p.x > A.x + A.w ? -1 : Math.min(3, Math.floor((p.x - A.x) / A.w * 4)); }
     s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); var l = lane(e); if (l >= 0) { ptr[e.pointerId] = l; dn(l); } }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId] !== undefined) { up(ptr[e.pointerId]); delete ptr[e.pointerId]; } }); });
-    function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.565, w: s.W * 0.4 }; A.y = s.H * (ph ? 0.2 : 0.05); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
+    function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.565, w: s.W * 0.4 }; A.y = s.H * (ph ? 0.245 : 0.19); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
     function update(dt) {
       fx.update(dt); layout(); clock += dt; if (au && !au.paused) { var at = au.currentTime; if (Math.abs(at - clock) > 0.03) clock = at; }   // 음악이 있으면 음악 시계를 따름
       if (au) { if (K.paused) au.pause(); }
@@ -77,22 +77,24 @@
       c.fillStyle = "rgba(232,201,140,.4)"; for (var l = 1; l < 4; l++) c.fillRect(A.x + l * lw - 1, A.y + 3, 2, A.bot - A.y - 6);
       return base;
     }
-    /* 점수 게이지: PC 는 줄 왼쪽에 세로로, 폰은 줄 위에 가로로. 칸(베 단계)마다 금을 긋고, 넘으면 색이 바뀜 */
+    /* 점수 게이지(줄 바로 위, 가로). 틀은 왼쪽 꽃·오른쪽 등불은 그대로 두고 가운데만 늘림. 속 자리(틀 그림 픽셀): x 37~267, y 78~146 */
+    var mf = null, mk = "";
     function meter(c) {
-      var ph = A.ph, w = ph ? A.w : Math.max(18, s.W * 0.022), h = ph ? Math.max(13, s.H * 0.02) : A.bot - A.y, x = ph ? A.x : A.x - w - 22, y = ph ? A.y - h - 9 : A.y, k = tier(gauge * 1000), C = ["#8FC3EA", "#5FC7C0", "#7CCB5A", "#F2B632", "#FF7A4D"][k], g = Math.max(0, Math.min(1, gauge));
-      c.fillStyle = "#3B2414"; c.fillRect(x - 4, y - 4, w + 8, h + 8); c.fillStyle = "#6B4526"; c.fillRect(x, y, w, h); c.fillStyle = C; if (ph) c.fillRect(x, y, w * g, h); else c.fillRect(x, y + h * (1 - g), w, h * g);
-      c.fillStyle = "rgba(255,255,255,.35)"; if (ph) c.fillRect(x, y, w * g, h * 0.35); else c.fillRect(x, y + h * (1 - g), w * 0.35, h * g);
-      c.fillStyle = "#FFF4D6"; if (g > 0.01) { if (ph) c.fillRect(x + w * g - 3, y - 2, 4, h + 4); else c.fillRect(x - 2, y + h * (1 - g) - 2, w + 4, 4); }
-      TIER.forEach(function (t, i) { if (!i) return; var v = t / 1000; c.fillStyle = g >= v ? "#FFE066" : "#3B2414"; if (ph) c.fillRect(x + w * v - 1, y - 3, 3, h + 6); else c.fillRect(x - 3, y + h * (1 - v) - 1, w + 6, 3); });
+      var f = I("v12_rt_gauge"), b = I("v12_rt_bar"), w = A.w + 16, z = Math.min(s.H * (A.ph ? 0.085 : 0.15) / 184, w / 420), h = 184 * z, x = A.x - 8, y = A.y - 8 - 160 * z, ix = x + 37 * z, iy = y + 78 * z, iw = w - (37 + 30) * z, ih = 68 * z, g = Math.max(0, Math.min(1, gauge)); if (!f || !f.ok || !b || !b.ok) return;
+      var k = [w, h, s.dpr].join(); if (mk !== k) { mk = k; mf = document.createElement("canvas"); mf.width = Math.round(w * s.dpr); mf.height = Math.round(h * s.dpr); var q = mf.getContext("2d"); q.imageSmoothingQuality = "high"; q.scale(mf.width / w, mf.height / h); q.drawImage(f, 0, 0, 126, 184, 0, 0, 126 * z, h); q.drawImage(f, 126, 0, 70, 184, 126 * z - 0.5, 0, w - (126 + 101) * z + 1, h); q.drawImage(f, 196, 0, 101, 184, w - 101 * z, 0, 101 * z, h); }
+      c.fillStyle = "#4A2A14"; c.fillRect(ix - 2 * z, iy - 2 * z, iw + 4 * z, ih + 4 * z); if (g > 0.005) c.drawImage(b, 22, 12, 212 * g, 78, ix, iy, iw * g, ih); if (g > 0.01) { c.fillStyle = "#FFF4D6"; c.fillRect(ix + iw * g - 3, iy, 3, ih); }
+      TIER.forEach(function (t, i) { if (i) { c.fillStyle = g * 1000 >= t ? "#FFF4D6" : "#8A5A2C"; c.fillRect(ix + iw * t / 1000 - 1, iy, 3, ih); } }); c.drawImage(mf, x, y, w, h);
     }
+    /* 콤보 숫자 그림: 자리마다 같은 크기라 나란히 놓음(꽃 장식이 조금 겹치게) */
+    function number(c, n, x, y, h) { var t = String(n), st = h * 0.7, i; for (i = 0; i < t.length; i++) L.put(c, I("v12_rt_" + t[i]), x + (i - (t.length - 1) / 2) * st, y, h); }
     /* 끝: 짠 베를 크게 보여 줌. 하나도 안 놓쳤으면 FULL COMBO! */
     function result(c) {
-      var W = s.W, H = s.H, a = Math.min(1, endT / 0.4), b = Math.min(1, Math.max(0, (endT - 0.3) / 0.35)), im = I(CLOTH[res.k]), h = H * (A.ph ? 0.34 : 0.5), w = im && im.ok ? h * im.width / im.height : h; if (w > W * 0.8) { h *= W * 0.8 / w; w = W * 0.8; }
+      var W = s.W, H = s.H, a = Math.min(1, endT / 0.4), b = Math.min(1, Math.max(0, (endT - 0.3) / 0.35)), im = I(CLOTH[res.k]), h = H * (A.ph ? 0.34 : res.full ? 0.44 : 0.56), w = im && im.ok ? h * im.width / im.height : h; if (w > W * 0.8) { h *= W * 0.8 / w; w = W * 0.8; }
       c.fillStyle = "rgba(40,22,10," + 0.72 * a + ")"; c.fillRect(0, 0, W, H); if (!b) return;
-      var z = b < 1 ? 0.6 + b * 0.5 : 1.1 - Math.min(0.1, (endT - 0.65) * 0.5); L.put(c, im, W / 2, H * 0.53 + h * z / 2, w * z, h * z);
-      if (res.full) K.text(c, "FULL COMBO!", W / 2, H * 0.14, Math.round(Math.min(W * 0.11, H * 0.12) * (1 + 0.05 * Math.sin(endT * 7))), { color: "#FFE066", weight: "800", stroke: "#8A2E10" });
+      var z = b < 1 ? 0.6 + b * 0.5 : 1.1 - Math.min(0.1, (endT - 0.65) * 0.5); L.put(c, im, W / 2, H * (res.full ? 0.57 : 0.45) + h * z / 2, w * z, h * z);
+      if (res.full) { var fw = Math.min(W * (A.ph ? 0.72 : 0.34), H * 0.36) * b * (1 + 0.03 * Math.sin(endT * 7)); L.put(c, I("v12_rt_full"), W / 2, H * (A.ph ? 0.3 : 0.33), fw); }
       K.text(c, res.full ? "화려하고 아름다운 베가 완성되었어요!" : WORD[res.k], W / 2, H * 0.87, Math.round(Math.min(W / (res.full ? 21 : 18), H * 0.055)), { color: "#FFF4D6", weight: "800", stroke: "#4A2410" });
-      for (var i = 0; i < 5; i++) { c.fillStyle = "#3B2414"; c.fillRect(W / 2 + (i - 2) * 34 - 13, H * 0.93 - 7, 26, 14); c.fillStyle = i <= res.k ? "#FFC14D" : "#6B4526"; c.fillRect(W / 2 + (i - 2) * 34 - 10, H * 0.93 - 4, 20, 8); }
+      for (var i = 0; i < 5; i++) L.put(c, I("v12_rt_star"), W / 2 + (i - 2) * H * 0.065, H * 0.965, H * 0.055, null, { alpha: i <= res.k ? 1 : 0.22 });
       if (res.k >= 3 && Math.floor(endT * 6) !== Math.floor((endT - 1 / 60) * 6)) fx.burst(W * (0.25 + Math.random() * 0.5), H * (0.3 + Math.random() * 0.4), 4, "gold");
     }
     function draw() {
@@ -105,11 +107,11 @@
       G.C.notes.forEach(function (n) { if (n.st >= 2 && n.st !== 3) return; var y = A.hit - (n.t - clock) * sp, y1 = A.hit - (n.t + n.d - clock) * sp; if (y1 > A.bot + 40 || y < A.y - 60) return; var x = A.x + (n.l + 0.5) * lw, al = n.st === 3 ? 0.35 : 1; if (n.d) { var ya = n.st === 1 ? A.hit : y; c.globalAlpha = al * 0.9; c.fillStyle = "#3B2414"; c.fillRect(x - lw * 0.14 - 3, y1, lw * 0.28 + 6, ya - y1); c.fillStyle = HX[COL[n.l]]; c.fillRect(x - lw * 0.14, y1 + 3, lw * 0.28, ya - y1 - 3); c.globalAlpha = 1; if (n.st === 1) y = A.hit; } L.put(c, I("yarn_" + COL[n.l]), x, y + rs * 0.4, rs * 0.8, null, { snap: 1, alpha: al, rot: n.st === 1 ? clock * 8 : 0 }); });
       c.restore(); for (l = 0; l < 4; l++) K.text(c, KEYS[l], A.x + (l + 0.5) * lw, A.bot - H * 0.035, Math.round(Math.max(15, H * 0.032)), { color: "#FFF4D6" });
       // 짜이는 모시: 시간과 정확도에 따라 자람
-      var q = G.sum / G.max, id = q > 0.5 ? "ramie_3" : q > 0.22 ? "ramie_2" : "ramie_1", cw = A.ph ? H * 0.13 : H * 0.24, cx = A.ph ? W * 0.16 : W * 0.15, cy = A.ph ? H * 0.165 : H * 0.42;
+      var id = CLOTH[tier(gauge * 1000)], cw = A.ph ? H * 0.13 : H * 0.24, cx = A.ph ? W * 0.16 : W * 0.15, cy = A.ph ? H * 0.14 : H * 0.42;
       var beat = 1 - (clock / G.C.beat) % 1; L.put(c, I(id), cx, cy, cw); if (shuttle > 0 && !over) L.put(c, I("loom_shuttle"), cx + (shuttle / 0.25 - 0.5) * cw * 1.1 * (G.combo % 2 ? 1 : -1), cy - cw * 0.35, cw * 0.5);
       meter(c);
-      L.put(c, I("janggu"), A.ph ? W * 0.85 : W * 0.15, A.ph ? H * 0.152 : H * 0.66, (A.ph ? W * 0.14 : H * 0.17) * (1 + 0.12 * beat * beat));
-      if (G.combo > 1 && !over) { var cs = Math.round(Math.min(W, H) * (A.ph ? 0.13 : 0.15) * (1 + pop * 0.22)), hot = G.combo >= 50 ? "#FF9C5C" : G.combo >= 30 ? "#FFC14D" : G.combo >= 10 ? "#FFE066" : "#FFF4D6", ccy = A.ph ? H * 0.085 : H * 0.17; K.text(c, String(G.combo), W / 2, ccy, cs, { color: hot, weight: "800", stroke: "#4A2410" }); K.text(c, "COMBO", W / 2, ccy + Math.min(W, H) * (A.ph ? 0.085 : 0.1), Math.round(Math.min(W, H) * 0.04), { color: "#FFF4D6", weight: "800", stroke: "#4A2410" }); }
+      L.put(c, I("janggu"), A.ph ? W * 0.85 : W * 0.15, A.ph ? H * 0.13 : H * 0.66, (A.ph ? W * 0.14 : H * 0.17) * (1 + 0.12 * beat * beat));
+      if (G.combo > 1 && !over) { var ch = (A.ph ? H * 0.092 : H * 0.16) * (1 + pop * 0.2), cb = A.ph ? H * 0.12 : H * 0.215; number(c, G.combo, W / 2 - (A.ph ? 0 : W * 0.03), cb + (ch - ch / (1 + pop * 0.2)) / 2, ch); L.put(c, I("v12_rt_combo"), W / 2 - (A.ph ? 0 : W * 0.03), cb + (A.ph ? H * 0.065 : H * 0.14), A.ph ? W * 0.2 : H * 0.17); if (party > 0) L.put(c, I("v12_rt_star"), W / 2 - W * 0.03 + Math.sin(clock * 9) * H * 0.12, cb - ch * 0.5, H * 0.09 * party); }
       if (res) result(c);
       fx.draw(c); if (clock < 2.2) L.text(c, "고리에 닿을 때 눌러요!", A.x + A.w / 2, H * 0.42, Math.max(15, A.w / 14)); c.restore();
     }

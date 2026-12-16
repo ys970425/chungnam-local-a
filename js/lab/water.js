@@ -57,14 +57,14 @@
   function run(api, cfg) {
     L.begin();
     var lv = L.lv(cfg), DUR = DURS[lv], s = K.stage6(api, { aspect: 1, aspectPhone: 1.3, flex: 1.0, flexPhone: 1.1 }), fx = K.fx6(), no = 0, G = Sim(lv, 0), T = 0, acc = 0, over = false, last = null, wait = 0, pts = 0, left = DUR, BOT = L.bot(), tex = null, warn = 0, spl = [], gateT = 0, spillAll = 0;
-    var I = L.imgs("irr_bg irr_drop v12_irr_field_dry v12_irr_field_wet v12_irr_field_full v12_irr_field_over v12_irr_gate v12_irr_gate_open v12_irr_channel irr_rock irr_splash irr_sprout v12_cr_dirt");
-    s.hudDefs([{ id: "q", icon: "v10_irr_sprout", text: "" }, { id: "i", icon: "v10_irr_drop", text: "" }].concat(lv ? [{ id: "o", icon: "v10_irr_splash", text: "넘침 0" }] : []));
+    var I = L.imgs("irr_bg v12_irr_drop v12_irr_field_dry v12_irr_field_wet v12_irr_field_over v12_irr_gate v12_irr_channel v12_irr_frog irr_rock irr_splash v12_cr_dirt");
+    s.hudDefs([{ id: "q", icon: "v12_irr_field_wet", text: "" }, { id: "i", icon: "v12_irr_drop", text: "" }].concat(lv ? [{ id: "o", icon: "v10_irr_splash", text: "넘침 0" }] : []));
     function gate() { if (over || G.done) return; G.open = !G.open; gateT = 0.3; K.sfx("coin"); }
     K.holdButtons(s.controls, [{ id: "g", label: "수문" }, { id: "x", label: "모두 지우기" }], function (id, on) { if (!on || over) return; if (id === "g") gate(); else G.clear(); }); api.cleanup(K.keys({ " ": gate, Backspace: function () { G.clear(); }, c: function () { G.clear(); } }));
     s.canvas.style.touchAction = "none"; function W2(e) { var p = s.toLocal(e); return [p.x / s.W * 100, p.y / s.H * 100]; }
     s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if (over || G.done) return; last = W2(e); if (last[1] < GATE.y + 3 && Math.abs(last[0] - GATE.x) < 12) { last = null; gate(); return; } try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
     s.canvas.addEventListener("pointermove", function (e) { if (!last || over || G.done) return; var p = W2(e), d = Math.hypot(p[0] - last[0], p[1] - last[1]); if (d < 1.2) return; if (G.line(last, p) || d > 2) last = p; });
-    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { last = null; }); }); s.onResize = function () { tex = null; };
+    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { last = null; }); }); s.onResize = function () { tex = null; FC = {}; chKey = ""; };
     function ground() {   // 흙바닥 + 위쪽 연못(아래로 서서히 이어지게) 을 한 번만 그려 둠
       var f = I("v12_cr_dirt"), b = I("irr_bg"); if (!f || !f.ok || !b || !b.ok) return null; var c = document.createElement("canvas"), n = Math.round(s.W / 3.4), q; c.width = Math.round(s.W); c.height = Math.round(s.H); var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
       for (var i = 0; i * n < c.width; i++) for (var j = 0; j * n < c.height; j++) x.drawImage(f, i * n, j * n, n + 1, n + 1);
@@ -83,20 +83,42 @@
       if (wait > 0 && (wait -= dt) <= 0) { if (++no >= COUNT[lv]) { over = true; L.end(api, fx, s, pts + Math.min(120, left * 3), "모든 논에 물을 채웠어요!", "clear"); } else { G = Sim(lv, no); last = null; } }
       s.hudSet("q", Math.min(no + 1, COUNT[lv]) + " / " + COUNT[lv] + "번"); s.hudSet("i", "남은 길이 " + Math.max(0, Math.round((1 - G.used / G.ink) * 100)) + "%"); s.hudSet("o", "넘침 " + spillAll, spillAll ? "warn" : "");
     }
-    /* 수로 안쪽 물: 물 무늬 그림을 물길 폭에 맞게 줄여 이어 붙임 */
-    var pat = null; function flow(c) { var w = I("v12_irr_channel"), n = Math.round(s.W * 0.09); if (!w || !w.ok) return "#4FA3D8"; if (!pat || pat.n !== n) { var q = document.createElement("canvas"); q.width = q.height = n; q.getContext("2d").drawImage(w, 0, 0, w.width, w.height, 0, 0, n, n); pat = c.createPattern(q, "repeat"); pat.n = n; } return pat; }
+    /* 논 그림은 거의 정사각이라, 넓적한 논은 가운데 모 줄을 덜어 내서 맞춤(돌 둑·모가 찌그러지지 않게). 크기마다 한 번만 만들어 둠.
+       그림 속 자리: 돌 둑 안쪽 위 = 0.14, 모 첫 줄 끝 = 0.42, 셋째 줄 시작 = 0.61 / 끝 = 0.80 */
+    var FC = {}; function field(name, w, h) {
+      var im = I(name); if (!im || !im.ok) return null; var over = name === "v12_irr_field_over", k = [name, Math.round(w), Math.round(h), s.dpr].join(); if (FC[k]) return FC[k];
+      var W = Math.round(w * s.dpr), H = Math.round(h * s.dpr), q = document.createElement("canvas"), x = q.getContext("2d"), z = W / im.width, full = im.height * z; q.width = W; q.height = H; x.imageSmoothingQuality = "high";
+      var need = full - H, A0 = over ? 0.4 : 0.43, B0 = [A0, over ? 0.58 : 0.62, over ? 0.76 : 0.8], b = B0.map(function (v) { return [Math.abs((v - A0) * full - need), v]; }).sort(function (m, n) { return m[0] - n[0]; })[0][1], rest = A0 + 1 - b, top = Math.round(H * A0 / rest);
+      x.drawImage(im, 0, 0, im.width, im.height * A0, 0, 0, W, top); x.drawImage(im, 0, im.height * b, im.width, im.height * (1 - b), 0, top, W, H - top); q.ok = true; return FC[k] = q;
+    }
+    /* 수로: 곧은 수로 그림을 물길을 따라 조각조각 이어 붙임(그은 선이 바뀔 때만 다시 그림) */
+    var ch = null, chKey = ""; function channel() {
+      var w = I("v12_irr_channel"), k = [G.segs.length, G.used.toFixed(2), no, s.canvas.width, s.canvas.height].join(); if (!w || !w.ok) return null; if (ch && chKey === k) return ch; chKey = k;
+      if (!ch) ch = document.createElement("canvas"); ch.width = s.canvas.width; ch.height = s.canvas.height; var x = ch.getContext("2d"), u = s.W / 100, v = s.H / 100, cw = 5.2 * u; x.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); x.imageSmoothingQuality = "high"; x.lineCap = x.lineJoin = "round";
+      [["#3B2414", cw + 4], ["#C9A27C", cw], ["#4A7CB0", cw * 0.5]].forEach(function (q) { x.strokeStyle = q[0]; x.lineWidth = q[1]; x.beginPath(); G.segs.forEach(function (g) { x.moveTo(g[0] * u, (g[1] + 1.2) * v); x.lineTo(g[2] * u, (g[3] + 1.2) * v); }); x.stroke(); });
+      var sx = w.width * 0.165, sw = w.width * 0.645, z = cw / sw, per = w.height * 0.94, at = 0; G.segs.forEach(function (g) {
+        var x0 = g[0] * u, y0 = (g[1] + 1.2) * v, dx = (g[2] - g[0]) * u, dy = (g[3] - g[1]) * v, len = Math.hypot(dx, dy), done = 0; x.save(); x.translate(x0, y0); x.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+        while (done < len - 0.01) { var sy = at % per, part = Math.min(len - done, (per - sy) * z); if (part < 0.3) { at = 0; part = Math.min(len - done, per * z); sy = 0; } x.drawImage(w, sx, w.height * 0.03 + sy, sw, part / z, -cw / 2, done - 0.4, cw, part + 0.8); done += part; at += part / z; } x.restore();
+      });
+      return ch;
+    }
     function draw() {
       var c = s.ctx, u = s.W / 100, v = s.H / 100; c.save(); fx.applyShake(c); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low"; if (!tex) tex = ground(); if (tex) c.drawImage(tex, 0, 0, s.W, s.H);
-      G.f.forEach(function (f) { var k = f.n / G.need, d = I("v12_irr_field_dry"), w = I(k >= 1 ? "v12_irr_field_full" : "v12_irr_field_wet"), x = f.x * u, y = f.y * v, fw = f.w * u, fh = f.h * v, e = 1.1 * u, wet = lv && f.over > SPARE, now = wet && G.T - f.wet < 0.7;
-        c.fillStyle = "#4A2A14"; c.fillRect(x - e - 3, y - 3, fw + e * 2 + 6, fh + e + 6); c.fillStyle = k >= 1 ? "#D9A441" : "#A8703A"; c.fillRect(x - e, y, fw + e * 2, fh + e); c.fillStyle = "rgba(255,240,200,.35)"; c.fillRect(x - e, y, e * 0.4, fh + e);   // 논둑
-        if (d && d.ok) c.drawImage(d, x, y, fw, fh); if (w && w.ok && k > 0) c.drawImage(w, 0, w.height * (1 - k), w.width, w.height * k, x, y + fh * (1 - k), fw, fh * k); if (wet) { var o = I("v12_irr_field_over"); if (K.has("v12_irr_field_over")) c.drawImage(o, x - e, y - e * 0.5, fw + e * 2, fh + e * 1.5); else if (o && o.ok) { c.save(); c.globalAlpha = now ? 0.85 : 0.5; c.drawImage(o, 0, 0, o.width, o.height * 0.5, x - e * 1.6, y + fh * 0.35, fw + e * 3.2, fh * 0.65 + e * 1.7); c.restore(); } if (now) L.put(c, I("irr_splash"), x + fw * (0.5 + 0.4 * Math.sin(T * 9)), y + 6, fw * 0.4); }   // 넘침
-        K.text(c, wet ? "넘쳤어요" : k >= 1 ? "가득!" : f.n + "/" + G.need, x + fw / 2, y + fh / 2, Math.max(14, Math.round(s.W / 38)), { color: wet ? "#BFE9FF" : k >= 1 ? "#FFE066" : "#FFF4D6" }); });
+      G.f.forEach(function (f) {
+        var k = f.n / G.need, fw = (f.w + 5) * u, fh = (f.h + 5) * v, x = (f.x - 2.5) * u, y = (f.y - 3) * v, wet = lv && f.over > SPARE, now = wet && G.T - f.wet < 0.7, d = field("v12_irr_field_dry", fw, fh), w = field("v12_irr_field_wet", fw, fh), tx = x + fw / 2, ty = y + fh * 0.5;
+        if (wet) { var o = field("v12_irr_field_over", fw * 1.13, fh * 1.11); if (o) c.drawImage(o, x - fw * 0.06, y, fw * 1.13, fh * 1.11); if (now) L.put(c, I("irr_splash"), x + fw * (0.5 + 0.3 * Math.sin(T * 9)), y + fh * 0.2, fw * 0.35); }
+        else if (d && w) { c.drawImage(d, x, y, fw, fh); if (k > 0) { var q = 0.14 + 0.68 * (1 - k); if (k >= 1) q = 0; c.drawImage(w, 0, w.height * q, w.width, w.height * (1 - q), x, y + fh * q, fw, fh * (1 - q)); } }
+        K.text(c, wet ? "넘쳤어요" : k >= 1 ? "가득!" : f.n + "/" + G.need, tx, ty, Math.max(14, Math.round(s.W / 36)), { color: wet ? "#BFE9FF" : k >= 1 ? "#FFE066" : "#FFF4D6" });
+        if (k >= 1 && !wet) L.put(c, I("v12_irr_frog"), x + fw * 0.86, y + fh * 0.22 - Math.abs(Math.sin(T * 4 + f.x)) * 4, 6 * u);   // 가득 차면 개구리가 놀러 옴
+      });
       G.r.forEach(function (r) { L.put(c, I("irr_rock"), r[0] * u, (r[1] + r[2] * 1.05) * v, r[2] * 2.35 * u, r[2] * 2.2 * v); });
-      c.lineCap = "round"; c.lineJoin = "round"; [["#4A2A14", TH * 2 + 1.3], ["#B98046", TH * 2 + 0.5], [flow(c), TH * 1.35]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1] * u; c.beginPath(); G.segs.forEach(function (g) { c.moveTo(g[0] * u, g[1] * v); c.lineTo(g[2] * u, g[3] * v); }); c.stroke(); });
-      G.drops.forEach(function (d) { L.put(c, I("irr_drop"), d.x * u, (d.y + R * 1.25) * v, R * 2.2 * u); });
+      var C = G.segs.length ? channel() : null; if (C) { c.imageSmoothingEnabled = false; c.drawImage(C, 0, 0, C.width / s.dpr, C.height / s.dpr); c.imageSmoothingEnabled = true; }
+      G.drops.forEach(function (d) { L.put(c, I("v12_irr_drop"), d.x * u, (d.y + R * 1.6) * v, R * 1.9 * u); });
       spl.forEach(function (q) { L.put(c, I("irr_splash"), q.x * u, q.y * v + 8, (q.big ? 10 : 6) * u, null, { alpha: 1 - q.t / 0.35 }); });
-      var gz = 15 * (gateT > 0 ? 1 + gateT * 0.4 : !G.open && !G.done && G.segs.length ? 1 + Math.sin(T * 6) * 0.03 : 1); L.put(c, I(G.open ? "v12_irr_gate_open" : "v12_irr_gate"), GATE.x * u, (GATE.y + 1.5) * v, gz * u, gz * v);
-      if (lv && !G.done) L.text(c, G.open ? "누르면 닫혀요" : "누르면 열려요", GATE.x * u, (GATE.y - 14) * v, Math.max(13, s.W / 48), G.open ? "#BFE9FF" : "#FFE066");
+      /* 수문: 열림 = 그림 그대로, 닫힘 = 그림 속 나무 문 조각을 물 위로 내림(0.3초 동안 미끄러짐) */
+      var gim = I("v12_irr_gate"), gz = 17 * u, down = G.open ? Math.max(0, gateT / 0.3) : 1 - Math.max(0, gateT / 0.3), gy = (GATE.y + 2.5) * v;
+      if (gim && gim.ok) { var gh = gz * gim.height / gim.width, gx = GATE.x * u - gz / 2, gt = gy - gh; L.put(c, gim, GATE.x * u, gy, gz); if (down > 0) { var dh = 0.27 * down; c.drawImage(gim, gim.width * 0.29, gim.height * (0.46 + 0.27 * (1 - down)), gim.width * 0.415, gim.height * dh, gx + gz * 0.29, gt + gh * 0.72, gz * 0.415, gh * dh); } }
+      if (lv && !G.done) L.text(c, G.open ? "누르면 닫혀요" : "누르면 열려요", GATE.x * u, gy - gz * 1.12, Math.max(13, s.W / 48), G.open ? "#BFE9FF" : "#FFE066");
       if (T < 5 && no === 0 && !G.segs.length) { c.setLineDash([10, 10]); c.strokeStyle = "rgba(255,244,214,.9)"; c.lineWidth = 5; c.beginPath(); c.moveTo(57 * u, 45 * v); c.lineTo((57 - 23 * Math.min(1, T % 2.2)) * u, (45 + 21 * Math.min(1, T % 2.2)) * v); c.stroke(); c.setLineDash([]); }
       fx.draw(c); if (T < 5 && no === 0) L.text(c, lv ? "물길을 긋고, 수문을 열어 딱 필요한 만큼만!" : "선을 그어 물을 논으로 보내요!", s.W / 2, s.H * 0.12, Math.max(15, s.W / 28)); c.restore();
     }
