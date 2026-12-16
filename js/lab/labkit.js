@@ -90,6 +90,11 @@
     var c = document.createElement("canvas"); c.width = w; c.height = h;
     var x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); return c;
   }
+  /* 이미 화면 해상도로 만들어 둔 캔버스를 기기 픽셀에 맞춰 1:1 로 깔기. from(0~1) = 위쪽을 그만큼 빼고 */
+  L.flat = function (ctx, cv, x, y, from) {
+    var d = L.dpr(ctx), sy = Math.round(cv.height * (from || 0)), h = cv.height - sy, m = ctx.imageSmoothingEnabled; if (h < 1) return;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, sy, cv.width, h, Math.round(x * d) / d, (Math.round(y * d) + sy) / d, cv.width / d, h / d); ctx.imageSmoothingEnabled = m;
+  };
   L.dpr = function (ctx) { return ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1; };
   L.fit = function (im, src, w, h, ctx) {
     var d = L.dpr(ctx), q = function (v) { v *= d; return Math.max(1, v < 40 ? Math.round(v) : Math.round(v / 3) * 3); }, W = q(w), H = q(h), k = W + "x" + H, F = im._fit || (im._fit = { n: 0, m: {} });
