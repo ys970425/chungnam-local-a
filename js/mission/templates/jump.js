@@ -43,6 +43,7 @@
 
   function run(api, cfg) {
     var DUR = cfg.durationSec || 60;
+    var RIM = cfg.rim ? { steam_big: cfg.rim, steam_small: cfg.rim } : run.RIM;   // 13차: 다른 그림(구름)을 발판으로 쓸 때 밟는 높이
     var s = K.stage6(api, { aspect: 1.25, aspectPhone: 1.5, vh: 0.76 });
     var ctx = s.ctx;
     s.hudDefs([
@@ -162,7 +163,7 @@
       K.tileY(ctx, SP.bg_asan_steam, W, H, camY * H * 0.4);
       // 1) 김 기둥(발판 뒤, 작고 흐리게)
       plats.forEach(function (p) {
-        if (p.ground) return;
+        if (p.ground || cfg.rim) return;
         var y = sy(p.y), im = p.big ? SP.steam_big : SP.steam_small;
         if (y < -80 || y > H + 80 || !im || !im.ok) return;
         var r = RIM[p.big ? "steam_big" : "steam_small"], w = p.w * W * 0.6, h = w * im.height / im.width;

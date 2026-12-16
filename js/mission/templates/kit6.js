@@ -199,7 +199,7 @@
   K.sprites = function (ids) {
     var out = {};
     ids.forEach(function (id) {
-      var ask = id; if (!K.has(id) && K.ALT[id]) id = K.ALT[id];
+      var ask = id; id = (window.U && U.SKIN && U.SKIN[id]) || id; if (!K.has(id) && K.ALT[id]) id = K.ALT[id];
       var path = (window.ASSET_MANIFEST || {})[id];
       // 회색 상자 시제품(초안 지역): 토끼(hero_*)·UI(ui_*) 말고는 그림을 쓰지 않음
       if (K.GRAY && !/^(hero_|ui_|sparkle|star_burst|beat_ring)/.test(id)) { out[ask] = null; return; }
@@ -364,7 +364,7 @@
   /* 회색 상자 시제품(초안 지역): 틀에 박힌 다른 지역 낱말(사과·호두과자·토굴…)을 그 지역 낱말로 바꿔 보여 줌.
      K.GRAYW = { "바꿀 낱말": "새 낱말" } (engine.js 가 판마다 넣음). 초안이 아니면 그대로 */
   K.sub = function (s) {
-    if (!K.GRAY || !K.GRAYW || typeof s !== "string") return s;
+    if (!K.GRAYW || typeof s !== "string") return s;
     Object.keys(K.GRAYW).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) {
       s = s.split(k).join("\u0000" + Object.keys(K.GRAYW).indexOf(k) + "\u0001");
     });

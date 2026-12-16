@@ -26,6 +26,7 @@
 
 <script src="data/regions.js"></script>
 <script src="data/missions.js"></script>
+<script src="data/missions_v13.js"></script>
 <script src="data/regions_draft.js"></script>
 <script src="assets/map/chungnam_map.js"></script>
 <script src="assets/img/manifest.js"></script>
@@ -53,6 +54,14 @@
 <script src="js/mission/templates/archery.js"></script>
 <script src="js/mission/templates/stack.js"></script>
 <script src="js/mission/templates/runner.js"></script>
+<script src="js/lab/labkit.js"></script>
+<script src="js/lab/kart.js"></script>
+<script src="js/lab/mud.js"></script>
+<script src="js/lab/fort.js"></script>
+<script src="js/lab/walljump.js"></script>
+<script src="js/lab/lily.js"></script>
+<script src="js/lab/shop.js"></script>
+<script src="js/lab/loom.js"></script>
 <script src="js/mission/engine.js"></script>
 <script>
 (function () {
@@ -159,6 +168,11 @@
     (ms.rounds || []).forEach(function (rd, ri) {
       var tpl = (window.MissionTemplates || {})[rd.template];
       var name = rid + " " + (ri + 1) + "판(" + rd.template + ")";
+      if (/^lab_/.test(rd.template)) {   // 13차: 실험실에서 온 게임은 난이도가 labkit.js 의 표(L.D)·자동 완주 검사(L.checks)로 관리됨
+        var gid = rd.template.slice(4), tab = LabKit.D[gid];
+        add("난이도", name + ": 세 난이도 자동 완주 검사가 있음" + (tab ? ", 난이도 표 값 3개씩" : ""), typeof LabKit.checks[gid] === "function" && (!tab || Object.keys(tab).every(function (k) { return Array.isArray(tab[k]) && tab[k].length === 3; })), tab ? Object.keys(tab).join(",") : "값은 게임 파일");
+        return;
+      }
       if (!tpl || !tpl.diffAt) { add("난이도", name + ": 난이도 값(diffAt) 있음", false, "없음"); return; }
       var dur = (rd.config && rd.config.durationSec) || 40;
       var k0 = kAt(tpl, rd, "normal", 0), k6 = kAt(tpl, rd, "normal", 6), k8 = kAt(tpl, rd, "normal", 8), kEnd = kAt(tpl, rd, "normal", dur);
@@ -378,7 +392,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 4곳 = 천안·아산·예산·홍성", act === "asan,cheonan,hongseong,yesan", act);
+  add("regions.js", "활성 12곳(청양·논산계룡만 준비 중)", act === "asan,boryeong,buyeo,cheonan,dangjin,geumsan,gongju,hongseong,seocheon,seosan,taean,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");
@@ -569,6 +583,8 @@
       if (m.ending) { corpus.push(m.ending.story); (m.ending.more || []).forEach(function (x) { corpus.push(x.title, x.text); }); }
     });
     (window.REGIONS || []).forEach(function (r) { corpus.push(r.name); });
+    // 13차: 실제로 있는 이름(충남 밖의 것 포함) — 지어낸 이름이 아님을 사람이 확인한 것만 적음
+    corpus.push("삼길포항", "세계지질공원", "촛대바위와 거북바위", "코끼리바위와 사자바위", "선녀바위와 장군바위");
     var all = nz(corpus.join("|"));
     var PLACE = /(행궁|읍성|산성|항|마을|고택|기념관|해수욕장|사|바위|다리|공원|장터|온천|사구|갈대밭|토굴|광장|인삼관|삼거리|숲|궁|지)$/;
     var odd = [], seen = 0;

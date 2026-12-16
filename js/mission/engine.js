@@ -42,7 +42,7 @@
     // CSS 변수 속 url() 은 css 폴더 기준으로 풀리므로 절대 주소로
     // 10차 [6]: 판 화면 배경은 미리 흐리게 해 둔 그림(매 프레임 blur 필터를 다시 계산하지 않게)
     var softId = mission.lab ? mission.soft : regionId;
-    if (/^(cheonan|asan|yesan|hongseong)$/.test(softId)) document.body.style.setProperty("--gate-soft", "url('" + new URL("assets/img/v10/gate_soft_" + softId + ".jpg", location.href).href + "')");
+    if (/^(cheonan|asan|yesan|hongseong|seosan|geumsan|boryeong|dangjin|taean|buyeo|gongju|seocheon)$/.test(softId)) document.body.style.setProperty("--gate-soft", "url('" + new URL("assets/img/v10/gate_soft_" + softId + ".jpg", location.href).href + "')");
     if (gatePath) document.body.style.setProperty("--gate", "url('" + new URL(gatePath, location.href).href + "')");
     // 9차 [0]: v9 게임 테두리·설명 판넬(있을 때만) — css 의 .v9-frame · .howto9.v9-panel 이 씀
     [["--v9-frame", "v9_frame_game"], ["--v9-howto", "v9_howto_panel"]].forEach(function (v) {
@@ -288,6 +288,8 @@
       clear(); scr("play");
       var timers = [], finished = false, paused = false, frozen = false, curTimer = null;
       if (window.MissionKit) MissionKit.paused = false;
+      U.SKIN = round.skin || null;   // 13차: 이 판에서만 그림·낱말을 지역 것으로
+      if (window.MissionKit) MissionKit.GRAYW = round.words || null;
       if (mission.draft && window.MissionKit) {
         MissionKit.GRAY = Object.assign({}, mission.grayNames || {}, round.grayNames || {});
         MissionKit.GRAYW = Object.assign({}, round.grayWords || {});
@@ -371,6 +373,7 @@
           finished = true;
           closePause(true);
           timers.forEach(function (f) { f(); });
+          U.SKIN = null; if (window.MissionKit) MissionKit.GRAYW = null;
           points = Math.round(U.clamp(Number(points) || 0, 0, 1000));
           state.scores[i] = points;
           showPanorama(i, points);

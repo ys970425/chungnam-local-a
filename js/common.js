@@ -38,6 +38,7 @@
   /* 에셋 ID → 파일 경로. 없으면 null */
   U.assetPath = function (id) {
     var m = window.ASSET_MANIFEST || {};
+    id = (U.SKIN && U.SKIN[id]) || id;   // 13차: 판마다 다른 지역 그림으로 바꿔 끼움(round.skin, engine.js)
     return m[id] || null;
   };
 

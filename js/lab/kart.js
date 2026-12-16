@@ -174,7 +174,7 @@
       skyX += seg.curve * G.v * dt * 0.28;
       G.ev.forEach(function (e) {
         if (e === "boost") { got = 0.9; K.sfx("item"); }
-        if (e === "hit" || e === "bump") { fx.shake(0.7); if (e === "hit") fx.pop(cx, cy, "쿵!", "#FFB4A8"); }
+        if (e === "hit" || e === "bump") { fx.shake(0.7); if (e === "hit") fx.judge(cx, cy, "miss"); }
         if (e === "gate") { fx.judge(cx, cy, "perfect", "시간 +" + G.limit[G.gate] + "초"); api.say(G.gate + "번째 문을 지났어요!", "cheer"); }
         if (e === "pass") fx.pop(cx, cy, G.rank() + "위로 올라갔어요!", "#FFE066");
         if (e === "finish") L.end(api, fx, s, G.score(), G.rank() + "위로 들어왔어요! 남은 시간 " + Math.floor(G.left) + "초", "clear");
@@ -311,6 +311,7 @@
     if (K.ff()) K.fastForward(function (dt) { G.step(dt, G.bot()); }, K.ff());
     var loop = K.loop(function (dt) { update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
+    s.controls.style.justifyContent = "space-between"; if (!K.isPhone()) s.controls.style.minWidth = "74%";   // 단추는 양옆으로(카트와 불꽃을 가리지 않게)
     api.say("← → 로 몰아요. 황금 인삼은 " + INV + "초 무적!", "run");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_kart = run;

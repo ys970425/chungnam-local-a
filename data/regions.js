@@ -6,7 +6,7 @@
    2) 사실 문장은 조사·확인한 자료에 있는 문장만 쓰세요. 새로 지어내지 마세요.
    3) 고친 뒤 index.html 을 더블클릭해서 지도가 그대로 나오는지 보세요.
       지도가 통째로 안 나오면 쉼표나 따옴표가 빠진 것입니다.
-   4) tests.html 을 열면 14칸·활성 4칸이 맞는지 자동으로 검사합니다.
+   4) tests.html 을 열면 14칸·활성 12칸이 맞는지 자동으로 검사합니다.
 
    ※ 각 칸의 항목 설명
    id        : 영어 이름표(주소창 game.html?region=이것). 바꾸지 마세요.
@@ -195,19 +195,179 @@ window.REGIONS = [
     caution: "대하와 새우젓용 작은 새우는 다른 것. 독립운동가는 뜻과 기념으로만 소개."
   },
 
-  /* ───────── 준비 중 10곳 (active: false) ─────────
+  /* ───────── 13차에 연 8곳과 준비 중 2곳(청양·논산계룡, active: false) ─────────
      나중에 열 때: active 를 true 로 바꾸고, color·gameName·intro·topics·oh·more·links 를
      위 4곳처럼 채우세요. 자료가 없으면 빈칸("")으로 두세요. */
 
-  { id: "gongju",          name: "공주",     active: false },
-  { id: "boryeong",        name: "보령",     active: false },
-  { id: "seosan",          name: "서산",     active: false },
-  { id: "dangjin",         name: "당진",     active: false },
-  { id: "geumsan",         name: "금산",     active: false },
-  { id: "buyeo",           name: "부여",     active: false },
-  { id: "seocheon",        name: "서천",     active: false },
+  {
+    id: "gongju",
+    name: "공주",
+    active: true,
+    color: "#B5793A",
+    gameName: "공주 고마나루 알밤 이야기",
+    intro: "공주는 백제의 왕성 공산성이 있고, 알밤이 이름난 고장이에요. 고마나루에는 곰 이야기가 전해져요!",
+    topics: [
+      { title: "공산성", icon: "v10_wj_rabbit_cling", inGame: "1판: 성벽 오르기", fact: "공주 공산성은 백제의 임금이 살던 왕성이고, 유네스코 세계유산이에요." },
+      { title: "공주 알밤", icon: "v10_wj_burr", inGame: "2판: 알밤 줍기", fact: "공주에서는 저절로 떨어진 알밤만 거두어요." },
+      { title: "고마나루", icon: "books", inGame: "3판: 글자 모으기", fact: "'고마'는 곰의 옛말이고, 고마나루에는 곰 이야기가 전해져요." }
+    ],
+    oh: "공주 공산성은 백제의 임금이 살던 왕성이고, 유네스코 세계유산이에요.",
+    more: [
+      { title: "공주한옥마을", text: "한옥에서 자고 전통문화를 체험하는 곳" },
+      { title: "제민천", text: "공주 시내를 흐르는 하천" },
+      { title: "금강", text: "공주를 지나 흐르는 강" }
+    ],
+    links: [{ label: "공주 문화관광", url: "https://www.gongju.go.kr/tour/sub01_01_02.do" }],
+    caution: "무령왕릉(무덤)·절·성당은 다루지 않음."
+  },
+  {
+    id: "boryeong",
+    name: "보령",
+    active: true,
+    color: "#4C9BD4",
+    gameName: "보령 여름 바다 축제",
+    intro: "보령은 여름이면 머드축제가 열리고, 오천항의 키조개와 대천김이 이름난 바닷가 고장이에요!",
+    topics: [
+      { title: "머드축제", icon: "v10_mud_ball", inGame: "1판: 진흙 던지기", fact: "보령 대천해수욕장에서는 여름에 머드축제가 열려요." },
+      { title: "오천항 키조개", icon: "v12_mud_kijogae", inGame: "2판: 바다 지키기", fact: "보령 오천항은 키조개로 이름난 항구예요." },
+      { title: "대천김", icon: "v12_mud_gim_bundle", inGame: "3판: 해변 달리기", fact: "대천김은 서해의 맑은 바다에서 난 좋은 김을 골라 만들어요." }
+    ],
+    oh: "보령 대천해수욕장에서는 여름에 머드축제가 열려요.",
+    more: [
+      { title: "천북굴", text: "보령을 대표하는 맛 가운데 하나" },
+      { title: "주꾸미", text: "보령을 대표하는 맛 가운데 하나" },
+      { title: "꽃게", text: "크기와 맛으로 이름난 보령 해산물" }
+    ],
+    links: [{ label: "보령시청 관광명소", url: "https://www.brcn.go.kr/prog/attraction/tour/sub01_07/view.do?attractionCode=6" }],
+    caution: "진흙은 사람이 아니라 물건 과녁에만 던짐."
+  },
+  {
+    id: "seosan",
+    name: "서산",
+    active: true,
+    color: "#6FA85B",
+    gameName: "서산 읍성 마을 나들이",
+    intro: "서산은 돌로 쌓은 해미읍성이 있고, 6쪽마늘이 자라고, 겨울이면 천수만에 철새가 찾아오는 고장이에요!",
+    topics: [
+      { title: "해미읍성", icon: "v10_fp_flag_red", inGame: "1판: 읍성 탐험", fact: "해미읍성은 돌로 쌓은 성이에요. 조선 성종 22년(1491)에 완성했어요." },
+      { title: "6쪽마늘", icon: "v12_gar_garlic", inGame: "2판: 마늘 키우기", fact: "6쪽마늘은 10월쯤 심어서 이듬해 6월에 거두어요." },
+      { title: "천수만 철새", icon: "mini_seosan", inGame: "3판: 구름 밟고 하늘 오르기", fact: "겨울이 되면 서산 천수만에 철새가 많이 찾아와요." }
+    ],
+    oh: "해미읍성은 돌로 쌓은 성이에요. 조선 성종 22년(1491)에 완성했어요.",
+    more: [
+      { title: "서산 생강", text: "전국 생산량의 33%를 차지하는 특산물" },
+      { title: "감태", text: "추운 겨울 바다에서 뜯는 해조류" },
+      { title: "서산 뜸부기쌀", text: "천수만 물로 기른 쌀" }
+    ],
+    links: [{ label: "서산시 문화관광", url: "https://www.seosan.go.kr/tour/index.do" }],
+    caution: "해미읍성의 박해(종교) 이야기는 다루지 않음."
+  },
+  {
+    id: "dangjin",
+    name: "당진",
+    active: true,
+    color: "#E8894A",
+    gameName: "당진 해맞이 마을 잔치",
+    intro: "당진은 왜목마을에서 해넘이와 해맞이를 즐기고, 면천읍성과 삽교호가 있는 바닷가 고장이에요!",
+    topics: [
+      { title: "삽교호", icon: "v10_kart_rabbit", inGame: "1판: 바닷길 레이싱", fact: "당진 삽교호 관광지는 호수와 바다를 한 번에 즐길 수 있는 곳이에요." },
+      { title: "면천읍성", icon: "v10_fp_flag_red", inGame: "2판: 읍성 탐험", fact: "면천읍성 안에는 천 년 넘는 세월을 견뎌 온 은행나무가 있어요." },
+      { title: "왜목마을", icon: "mini_dangjin", inGame: "3판: 해맞이 구름 오르기", fact: "당진 왜목마을에서는 해넘이·해맞이 축제가 열려요." }
+    ],
+    oh: "당진 삽교호 관광지는 호수와 바다를 한 번에 즐길 수 있는 곳이에요.",
+    more: [
+      { title: "기지시줄다리기", text: "유네스코 인류무형유산이 된 큰 줄다리기" },
+      { title: "서해대교", text: "서해 바다 위를 지나는 큰 다리" },
+      { title: "난지도 해수욕장", text: "당진의 섬에 있는 바닷가" }
+    ],
+    links: [{ label: "당진시 문화관광", url: "https://www.dangjin.go.kr/tour/sub03_01_06.do" }],
+    caution: "심훈·필경사는 다루지 않음(사용자 지시)."
+  },
+  {
+    id: "geumsan",
+    name: "금산",
+    active: true,
+    color: "#8BB04A",
+    gameName: "금산 인삼 장날",
+    intro: "금산은 1,500년 동안 인삼을 길러 왔고, 우리나라 인삼의 70%가 모이는 시장이 있는 고장이에요!",
+    topics: [
+      { title: "인삼밭", icon: "v10_road_ginseng_bed", inGame: "1판: 카트 레이싱", fact: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요." },
+      { title: "인삼", icon: "v12_rg_ginseng", inGame: "2판: 인삼 캐기", fact: "금산은 1,500년 동안 인삼을 길러 온 고장이에요." },
+      { title: "인삼·약령시장", icon: "v10_road_crate", inGame: "3판: 인삼 상자 쌓기", fact: "금산 시장에는 우리나라 인삼의 70%가 모여 거래돼요." }
+    ],
+    oh: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요.",
+    more: [
+      { title: "금산세계인삼축제", text: "인삼 캐기를 해 볼 수 있는 축제" },
+      { title: "금산인삼관", text: "인삼을 배우고 알아보는 곳" },
+      { title: "금산수삼센터", text: "수삼이 모이는 큰 시장" }
+    ],
+    links: [{ label: "금산군 문화관광", url: "https://www.geumsan.go.kr/tour/html/sub02/020607.html" }],
+    caution: "인삼의 치료 효과를 장담하지 말 것."
+  },
+  {
+    id: "buyeo",
+    name: "부여",
+    active: true,
+    color: "#C77FA8",
+    gameName: "부여 궁남지 노래 이야기",
+    intro: "부여는 백제의 마지막 도읍이에요. 궁궐 연못 궁남지와 부소산성이 남아 있어요!",
+    topics: [
+      { title: "궁남지", icon: "v12_cr_lily_big", inGame: "1판: 연못 건너기", fact: "부여 궁남지는 백제 무왕 때 만든, 우리나라에서 가장 오래된 궁궐 연못이에요." },
+      { title: "부소산성", icon: "v10_wj_goal", inGame: "2판: 성벽 오르기", fact: "부소산성은 백제의 마지막 도읍을 지키던 산성이에요." },
+      { title: "서동 이야기", icon: "books", inGame: "3판: 글자 모으기", fact: "부여 궁남지에는 서동과 선화공주의 사랑 이야기가 전해져요." }
+    ],
+    oh: "부여 궁남지는 백제 무왕 때 만든, 우리나라에서 가장 오래된 궁궐 연못이에요.",
+    more: [
+      { title: "백제문화단지", text: "백제 왕궁을 다시 지어 놓은 곳" },
+      { title: "부여서동연꽃축제", text: "여름에 궁남지에서 열리는 축제" },
+      { title: "궁남지 버드나무", text: "연못 둘레에 심은 나무" }
+    ],
+    links: [{ label: "부여문화관광", url: "https://www.buyeo.go.kr/html/tour/info/info_010103.html" }],
+    caution: "낙화암·왕릉·절터는 다루지 않음."
+  },
+  {
+    id: "seocheon",
+    name: "서천",
+    active: true,
+    color: "#C9545E",
+    gameName: "서천 모시 마을 이야기",
+    intro: "서천은 고운 한산모시를 짜 온 고장이에요. 신성리 갈대밭과 마량리 동백나무 숲도 있어요!",
+    topics: [
+      { title: "한산모시", icon: "v12_cloth_5", inGame: "1판: 베틀 리듬", fact: "서천 한산모시짜기는 2011년 유네스코 인류무형유산이 되었어요." },
+      { title: "신성리 갈대밭", icon: "mini_seocheon", inGame: "2판: 갈대밭 달리기", fact: "서천 신성리에는 넓은 갈대밭이 있어요." },
+      { title: "마량리 동백나무 숲", icon: "books", inGame: "3판: 글자 모으기", fact: "서천 마량리의 동백나무 숲은 천연기념물이에요." }
+    ],
+    oh: "서천 한산모시짜기는 2011년 유네스코 인류무형유산이 되었어요.",
+    more: [
+      { title: "한산모시관", text: "모시를 짜는 과정을 살펴보는 곳" },
+      { title: "세모시", text: "아주 가늘고 고운 모시" },
+      { title: "모시옷", text: "땀을 잘 흡수하고 시원한 옷감으로 지은 옷" }
+    ],
+    links: [{ label: "서천군 문화관광", url: "https://www.seocheon.go.kr/tour/sub01_04_01_03.do" }],
+    caution: "동백꽃은 꺾지 않는 모습으로."
+  },
   { id: "cheongyang",      name: "청양",     active: false },
-  { id: "taean",           name: "태안",     active: false },
+  {
+    id: "taean",
+    name: "태안",
+    active: true,
+    color: "#D9B36A",
+    gameName: "태안 바닷가 탐험",
+    intro: "태안은 꽃지 바다에 할미·할아비 바위가 서 있고, 신두리에 큰 모래 언덕이 있는 고장이에요!",
+    topics: [
+      { title: "꽃지해수욕장", icon: "v12_mud_shells", inGame: "1판: 조개 줍기", fact: "태안 꽃지해수욕장에는 길이가 3km나 되는 넓은 모래밭이 있어요." },
+      { title: "할미·할아비 바위", icon: "boat", inGame: "2판: 바다 지키기", fact: "꽃지 앞바다에는 할미바위와 할아비바위가 나란히 서 있어요." },
+      { title: "신두리 해안사구", icon: "mini_taean", inGame: "3판: 모래 언덕 옆길 달리기", fact: "태안 신두리 해안사구는 바닷가에 생긴 큰 모래 언덕이고, 천연기념물이에요." }
+    ],
+    oh: "태안 꽃지해수욕장에는 길이가 3km나 되는 넓은 모래밭이 있어요.",
+    more: [
+      { title: "천리포수목원", text: "1만 6천여 종의 식물을 기르는 수목원" },
+      { title: "태안해안국립공원", text: "우리나라에 하나뿐인 해안형 국립공원" },
+      { title: "안면도 자연휴양림", text: "소나무 숲에서 산책할 수 있는 곳" }
+    ],
+    links: [{ label: "태안군청 오감관광", url: "https://taean.go.kr/prog/tursmCn/tour/sub02_03/view.do?cntno=33&contentTypeCode=TC002" }],
+    caution: "모래 언덕(천연기념물) 위를 밟고 달리는 모습으로 만들지 말 것."
+  },
   { id: "nonsan_gyeryong", name: "논산계룡", active: false }  // 논산시 + 계룡시를 한 칸으로
 
 ];

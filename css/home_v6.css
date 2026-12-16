@@ -478,3 +478,13 @@ body.v10home img, body.v10home canvas { image-rendering: pixelated; }
 /* 11차: 4:3 태블릿 — 좁은 옆 줄에서 제목이 틀을 넘지 않게, 세로로 든 태블릿(721~899)은 고장 단추 2줄(네 번째 단추가 화면 밖으로 밀리던 것) */
 @media (min-width: 900px) and (max-width: 1279px) { .v10home .title-ribbon h1 { font-size: clamp(17px, 1.8vw, 23px); } }
 @media (min-width: 721px) and (max-width: 899px) { .v10home .open-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* 13차: 열린 고장이 12곳 → 넓은 화면에서는 단추를 두 줄로 작게(지도와 한 화면에 들어오게). 이야기 제목은 지도·단추를 누르면 나옴 */
+@media (min-width: 900px) {
+  .v10home .open-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4px, .9vh, 14px) clamp(4px, .5vw, 12px); }
+  .v10home .open-btn { min-height: clamp(58px, 10.5vh, 124px); padding: 0; justify-content: center; }
+  .v10home .open-btn .ob-mini { width: clamp(62px, 5.6vw, 108px) !important; height: auto !important; margin: -12px 0 -14px calc(var(--plq-s, 26px) * -.6); }
+  .v10home .open-btn .ob-text span { display: none; }
+  .v10home .open-btn strong { font-size: clamp(17px, 1.5vw, 34px); white-space: nowrap; }
+  .v10home .open-btn .ob-text { margin-right: calc(var(--plq-s, 26px) * -.4); }
+}

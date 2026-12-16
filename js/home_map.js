@@ -63,7 +63,7 @@
   var preview = /[?&#]preview=1(?:[&#]|$)/.test(location.search + location.hash) || U.adminOn();
 
   /* 미니어처 자리 미세 조정(지도 좌표, 가로 1000 기준) — 이웃 미니어처와 덜 겹치게 */
-  var NUDGE = { hongseong: [-16, 10], yesan: [6, -4], asan: [-6, -6], cheonan: [10, -4] };
+  var NUDGE = { hongseong: [-16, 10], yesan: [6, -4], asan: [-6, -6], cheonan: [10, -4], taean: [-22, 14], seosan: [16, 6], dangjin: [10, -8], gongju: [8, 0], boryeong: [-6, 4], buyeo: [6, 2], seocheon: [-4, 6], geumsan: [4, 0] };
 
   /* ---------- SVG: 바다·땅·안개·경계선 ---------- */
   var svg = svgEl("svg", { viewBox: MAP.viewBox, class: "map-svg", "aria-hidden": "true", focusable: "false" });
