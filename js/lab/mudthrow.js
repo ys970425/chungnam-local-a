@@ -18,14 +18,16 @@
     var p = ground(a,d);
     return { x:0.5+(p.x-0.5)*t, y:0.89+(p.y-0.89)*t-0.72*t*(1-t) };
   }
+  var D={charge:[1.32,1.07,0.88], speed:[0.95,1.55,2.1], need:[600,800,1000],
+    drift:[0.045,0.096,0.135], angle:[0.19,0.145,0.112], distance:[0.125,0.096,0.073]};
   function sim(lv,seed) {
-    var rnd=L.rng(seed), charge=[1.32,1.07,0.88][lv], speed=[0.95,1.55,2.1][lv];
-    var g={ t:0,a:0,d:0,held:false,points:0,bag:{},hits:0,targets:[],need:[600,800,1000][lv] };
+    var rnd=L.rng(seed), charge=D.charge[lv], speed=D.speed[lv];
+    var g={ t:0,a:0,d:0,held:false,points:0,bag:{},chain:0,hits:0,targets:[],need:D.need[lv] };
     [-0.83,-0.43,0,0.43,0.83,0].forEach(function (a,i) {
       g.targets.push({ base:a, d:[0.7,0.3,0.6,0.3,0.7,1][i], phase:rnd()*6.28, id:i, until:0 });
     });
     function angle(o,t) {
-      return o.base + Math.sin(t*speed+o.phase)*(o.id===5 ? 0.52 : [0.045,0.096,0.135][lv]);
+      return o.base + Math.sin(t*speed+o.phase)*(o.id===5 ? 0.52 : D.drift[lv]);
     }
     g.start=function () {
       if (!g.ball && !g.held && g.t<end) { g.held=true; g.d=0; }
@@ -53,19 +55,31 @@
       g.targets.forEach(function(o){ o.a=angle(o,g.t); });
       var b=g.ball;
       if (!b || (b.t+=dt)<b.life) return;
-      var best=1;
+      var best=1, nearest=Infinity;
       g.targets.forEach(function(o){
         if (o.until>g.t) return;
-        var dist=Math.pow((b.a-o.a)/[0.19,0.145,0.112][lv],2)+Math.pow((b.d-o.d)/[0.125,0.096,0.073][lv],2);
+        var dist=Math.pow((b.a-o.a)/D.angle[lv],2)+Math.pow((b.d-o.d)/D.distance[lv],2);
+        if(dist<nearest){
+          nearest=dist;
+          b.hint=Math.abs(b.d-o.d)>Math.abs(b.a-o.a)*0.65 ?
+            (b.d<o.d?"조금 더 길게!":"조금 더 짧게!") : (b.a<o.a?"오른쪽으로!":"왼쪽으로!");
+        }
         if (dist<best) { best=dist; b.hit=o; }
       });
       g.ball=null; g.splash=b; b.when=g.t;
       if (b.hit) {
         b.hit.until=g.t+1.25;
-        if (b.hit.id<5) g.bag[b.hit.id]=true;
+        g.chain++;
+        b.perfect=best<0.18;
+        if (b.hit.id<5 && !g.bag[b.hit.id]){
+          g.bag[b.hit.id]=true;
+          b.complete=Object.keys(g.bag).length===5;
+        }
         b.pt=b.hit.id===5 ? 90 : 40;
+        if(b.complete)b.pt+=50;
+        if(g.chain%3===0)b.pt+=10;
         g.points+=b.pt; g.hits++;
-      }
+      } else g.chain=0;
       return b;
     };
     g.done=function(){ return g.t>=end && !g.ball; };
@@ -113,8 +127,8 @@
       var b=g.step(dt);
       if(b){
         var p=ground(b.a,b.d);
-        fx.judge(s.W/2,s.H*0.13,b.hit ? "great":"miss");
-        if(b.hit) fx.pop(p.x*s.W,p.y*s.H,"+"+b.pt,"#FFF296");
+        fx.judge(s.W/2,s.H*0.13,b.hit ? b.perfect?"perfect":"great":"miss",b.hit?(b.complete?"다섯 가지 완성!":g.chain>=2?g.chain+"연속!":""):b.hint);
+        if(b.hit) fx.pop(L.clamp(p.x,0.13,0.87)*s.W,p.y*s.H,"+"+b.pt,"#FFF296");
       }
       s.hudSet("pts",g.points+"/"+g.need);
       s.hudSet("clock",Math.max(0,Math.ceil(end-g.t))+"초");
