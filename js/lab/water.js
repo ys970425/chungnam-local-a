@@ -1,9 +1,10 @@
 /* 실험 7. 논에 물길 내기 — 그은 선이 물길 둑이 되어 물방울이 굴러감. 물방울은 작은 공 물리(중력·선·바위·서로 부딪힘). 세계 100×100
+   12차: 중급·고급은 수문을 여닫아 딱 필요한 만큼만 보냄. 다 찬 논에 물이 SPARE 방울 넘게 더 들어가면 넘침(점수 깎임)
    문제마다 sol = 푸는 방법 하나(차례로 긋고, 다 차면 지우고 다음) → 자동 검사가 실제 규칙으로 돌려 봄 */
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 90, R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, GATE = { x: 50, y: 33 };
+  var DUR = 90, R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, SPARE = 2, GATE = { x: 50, y: 33 };
   var P = [
     { ink: 46, f: [[16, 82, 22]], r: [], sol: [[[57, 45], [34, 66]]] },
     { ink: 50, f: [[6, 80, 20], [74, 80, 20]], r: [], sol: [[[58, 45], [26, 68]], [[42, 45], [74, 68]]] },
@@ -13,7 +14,7 @@
     { ink: 64, f: [[4, 84, 18], [78, 50, 18]], r: [[40, 62, 8], [64, 70, 8]], sol: [[[58, 42], [26, 56], [13, 78]], [[42, 40], [79, 48]]] }
   ];
   function Sim(lv, pi) {
-    var p = P[pi], G = { p: p, pi: pi, T: 0, drops: [], segs: [], strokes: [], used: 0, ink: p.ink * [1.5, 1.2, 1][lv], need: [12, 15, 18][lv], emit: 0, f: p.f.map(function (q) { return { x: q[0], y: q[1], w: q[2], h: 14, n: 0 }; }), r: p.r, done: false, ev: [], c: 0 };
+    var p = P[pi], G = { p: p, pi: pi, T: 0, drops: [], segs: [], strokes: [], used: 0, ink: p.ink * [1.5, 1.2, 1][lv], need: [12, 15, 18][lv], emit: 0, f: p.f.map(function (q) { return { x: q[0], y: q[1], w: q[2], h: 14, n: 0, over: 0 }; }), open: lv === 0, lv: lv, spill: 0, r: p.r, done: false, ev: [], c: 0 };
     G.blocked = function (x, y) { return y < GATE.y + 2 || y > 99 || x < 0 || x > 100 || G.r.some(function (q) { return Math.hypot(x - q[0], y - q[1]) < q[2] + 0.4; }) || G.f.some(function (q) { return x > q.x - 0.5 && x < q.x + q.w + 0.5 && y > q.y - 0.5; }); };
     G.line = function (a, b) {   // 한 토막 긋기. 바위·논·남은 길이에 막히면 false
       var d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 0.01) return true; var n = Math.ceil(d); for (var i = 0; i <= n; i++) if (G.blocked(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false;
@@ -22,7 +23,7 @@
     G.clear = function () { G.segs = []; G.used = 0; };
     G.step = function () {
       var i, j, D = G.drops, d; G.T += STEP; G.emit -= STEP;
-      if (!G.done && G.emit <= 0 && D.length < 80) { G.emit = 0.1; G.c++; D.push({ x: GATE.x + Math.sin(G.c * 2.4) * 2.2, y: GATE.y + 1, vx: 0, vy: 14 }); }
+      if (G.open && !G.done && G.emit <= 0 && D.length < 80) { G.emit = 0.1; G.c++; D.push({ x: GATE.x + Math.sin(G.c * 2.4) * 2.2, y: GATE.y + 1, vx: 0, vy: 14 }); }
       for (i = 0; i < D.length; i++) {
         d = D[i]; d.vy += GY * STEP; if (d.vy > 70) d.vy = 70; d.x += d.vx * STEP; d.y += d.vy * STEP;
         for (j = 0; j < G.segs.length; j++) { var s = G.segs[j], ex = s[2] - s[0], ey = s[3] - s[1], t = ((d.x - s[0]) * ex + (d.y - s[1]) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t; push(d, s[0] + ex * t, s[1] + ey * t, R + TH); }
@@ -30,19 +31,27 @@
         if (d.x < R) { d.x = R; d.vx = Math.abs(d.vx) * 0.3; } if (d.x > 100 - R) { d.x = 100 - R; d.vx = -Math.abs(d.vx) * 0.3; }
       }
       for (i = 0; i < D.length; i++) for (j = i + 1; j < D.length; j++) { var a = D[i], b = D[j], dx = b.x - a.x, dy = b.y - a.y, q = dx * dx + dy * dy, m = R * 1.7; if (q < m * m && q > 1e-6) { q = Math.sqrt(q); var o = (m - q) / 2 * 0.6; dx /= q; dy /= q; a.x -= dx * o; a.y -= dy * o; b.x += dx * o; b.y += dy * o; var rv = (b.vx - a.vx) * dx + (b.vy - a.vy) * dy; if (rv < 0) { a.vx += dx * rv * 0.5; a.vy += dy * rv * 0.5; b.vx -= dx * rv * 0.5; b.vy -= dy * rv * 0.5; } } }
-      for (i = D.length - 1; i >= 0; i--) { d = D[i]; var gone = d.y > 103; G.f.forEach(function (f) { if (!gone && d.y > f.y + 1 && d.x > f.x && d.x < f.x + f.w) { gone = true; if (f.n < G.need) { f.n++; if (f.n === G.need) G.ev.push({ k: "full", f: f }); else G.ev.push({ k: "in", f: f, x: d.x }); } } }); if (gone) D.splice(i, 1); }
-      if (!G.done && G.f.every(function (f) { return f.n >= G.need; })) { G.done = true; G.ev.push({ k: "done" }); }
+      for (i = D.length - 1; i >= 0; i--) { d = D[i]; d.w = (d.w || 0) + STEP; if (d.w >= 1.2) { d.still = Math.hypot(d.x - (d.px || 0), d.y - (d.py || 0)) < 2; d.px = d.x; d.py = d.y; d.w = 0; } var gone = d.y > 103 || d.still;   // 구석에 걸려 제자리인 물방울은 땅에 스며듦
+        G.f.forEach(function (f) { if (!gone && d.y > f.y + 1 && d.x > f.x && d.x < f.x + f.w) { gone = true; if (f.n < G.need) { f.n++; if (f.n === G.need) G.ev.push({ k: "full", f: f }); else G.ev.push({ k: "in", f: f, x: d.x }); } else if (!G.done) { f.over++; if (lv && f.over > SPARE) { G.spill++; G.ev.push({ k: "over", f: f, x: d.x }); } } } }); if (gone) D.splice(i, 1); }
+      if (!G.done && G.f.every(function (f) { return f.n >= G.need; }) && (!lv || !D.length)) { G.done = true; G.ev.push({ k: "done" }); }
     };
     function push(d, x, y, r) { var dx = d.x - x, dy = d.y - y, q = dx * dx + dy * dy; if (q >= r * r || q < 1e-9) return; q = Math.sqrt(q); dx /= q; dy /= q; d.x = x + dx * r; d.y = y + dy * r; var v = d.vx * dx + d.vy * dy; if (v < 0) { d.vx -= dx * v * 1.1; d.vy -= dy * v * 1.1; } }
     G.draw1 = function (k) { G.clear(); var q = p.sol[k], ok = true; for (var i = 1; i < q.length; i++) if (q[i] && q[i - 1]) ok = G.line(q[i - 1], q[i]) && ok; return ok; };
     /* 답대로: 차례로 긋고, 그 논이 차면 다음 것 */
-    G.auto = function () { var k = G.ak || 0; if (G.ak === undefined) { G.ak = 0; G.okLine = G.draw1(0); } else if (G.f[order(k)].n >= G.need && k < p.sol.length - 1) { G.ak = k + 1; G.okLine = G.draw1(k + 1) && G.okLine; } };
+    G.auto = function () {
+      if (lv) {   // 딱 맞게: 흘러가는 물방울까지 세어 수문을 닫고, 다 들어간 뒤 다음 물길을 그음
+        if (G.ak === undefined) { G.ak = 0; G.okLine = G.draw1(0); G.open = true; return; }
+        var q = G.f[order(G.ak)], D = G.drops.length; if (q.n < G.need) { if (!D && !G.open) { G.goal = G.c + Math.max(G.need - q.n, 3); G.open = true; } if (G.open && G.c >= (G.goal || G.need)) G.open = false; return; } G.open = false;
+        if (!D && G.ak < p.sol.length - 1) { G.ak++; G.okLine = G.draw1(G.ak) && G.okLine; G.goal = G.c + G.need; G.open = true; } return;
+      }
+      var k = G.ak || 0; if (G.ak === undefined) { G.ak = 0; G.okLine = G.draw1(0); } else if (G.f[order(k)].n >= G.need && k < p.sol.length - 1) { G.ak = k + 1; G.okLine = G.draw1(k + 1) && G.okLine; } };
     function order(k) { return pi === 4 ? [0, 2, 1][k] : k; }
     return G;
   }
   var COUNT = [4, 5, 6];
+  L.simWater = Sim;
   L.checks.water = function () {
-    var out = []; [0, 1, 2].forEach(function (lv) { var t = 0, ok = 0, det = []; for (var i = 0; i < COUNT[lv]; i++) { var G = Sim(lv, i); while (!G.done && G.T < 60) { G.auto(); G.step(); G.ev.length = 0; } if (G.done && G.okLine) ok++; t += G.T; det.push((G.done ? "" : "못품 ") + G.T.toFixed(1) + "초 " + G.f.map(function (f) { return f.n; }).join("/") + (G.okLine ? "" : " 선막힘")); } out.push({ lv: lv, n: COUNT[lv], ok: ok, sec: +t.toFixed(1), det: det }); }); return out;
+    var out = []; [0, 1, 2].forEach(function (lv) { var t = 0, ok = 0, t2 = 0, det = []; for (var i = 0; i < COUNT[lv]; i++) { var G = Sim(lv, i); while (!G.done && G.T < 60) { G.auto(); G.step(); G.ev.length = 0; } if (G.done && G.okLine) ok++; t += G.T; t2 += G.spill; det.push((G.done ? "" : "못품 ") + G.T.toFixed(1) + "초 " + G.f.map(function (f) { return f.n; }).join("/") + (G.okLine ? "" : " 선막힘")); } out.push({ lv: lv, n: COUNT[lv], ok: ok, spill: t2, sec: +t.toFixed(1), det: det }); }); return out;
   };
   function run(api, cfg) {
     L.begin();

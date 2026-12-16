@@ -5,7 +5,7 @@
   var open = /[?&]lab=1(?:&|$)/.test(Q) || U.adminOn();
   var HOME = "lab.html?lab=1" + (/[?&]test=1/.test(Q) ? "&test=1" : "");
   function st(ctl, t) { return { ctl: [].concat(ctl), t: t }; }
-  function it(img, t) { return { img: "v10_" + img, t: t }; }
+  function it(img, t) { return { img: /^v\d+_/.test(img) ? img : "v10_" + img, t: t }; }
   var G = [
     { id: "kart", title: "인삼밭 카트 레이싱", icon: "kart_rabbit", soft: "yesan", rule: "길을 따라 달려 시간 안에 결승선까지 가요!",
       steps: [st("lr", "왼쪽·오른쪽으로 몰기"), st("tap", "화면 왼쪽·오른쪽 누르기"), st("lr", "앞 카트를 비켜서 앞지르기")],
@@ -73,7 +73,7 @@
   stage.appendChild(el("section", { class: "lab-home" }, [
     el("div", { class: "lab-head" }, [el("h1", { text: "충남 실험 게임" }), lv, el("a", { class: "btn", href: "index.html", text: "지도로" })]),
     el("div", { class: "lab-grid" }, G.map(function (x) {
-      return el("a", { class: "lab-card", href: HOME + "&g=" + x.id }, [U.img("v10_" + x.icon, "", "lab-icon"), el("strong", { text: x.title }), el("span", { text: x.rule })]);
+      return el("a", { class: "lab-card", href: HOME + "&g=" + x.id }, [U.img(/^v\d+_/.test(x.icon) ? x.icon : "v10_" + x.icon, "", "lab-icon"), el("strong", { text: x.title }), el("span", { text: x.rule })]);
     }))
   ]));
 })();

@@ -119,8 +119,9 @@
   L.bot = function () { return !!(window.Store && Store.testMode && /bot=1/.test(location.hash)); };
   L.seed = function () { return window.Store && Store.testMode ? 7 : Math.floor(Math.random() * 1e6); };
   L.imgs = function (names) {
-    var SP = K.sprites(names.split(" ").map(function (i) { return "v10_" + i; }));
-    return function (n) { return SP["v10_" + n]; };
+    function id(n) { return /^v\d+_/.test(n) ? n : "v10_" + n; }   // 12차: "v12_이름" 처럼 적으면 그 묶음에서, 그냥 이름이면 v10
+    var SP = K.sprites(names.split(" ").map(id));
+    return function (n) { return SP[id(n)]; };
   };
   L.text = function (ctx, t, x, y, size, color) { K.text(ctx, t, x, y, Math.round(size), { color: color || "#FFF4D6", weight: "800" }); };
   window.LabKit = L;
