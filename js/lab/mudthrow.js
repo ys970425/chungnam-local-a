@@ -82,7 +82,7 @@
     L.begin();
     var g=sim(L.lv(cfg),L.seed()),bot=L.bot(),fx=K.fx6(),over=false;
     var s=K.stage6(api,{aspect:0.62,aspectPhone:1.35,flex:1,flexPhone:1.3});
-    var I=L.imgs("mud_festival_bg mud_ball gi_star ring_yellow mud_splat hand_hold hand_wind hand_throw hand_release v12_mud_splash gi_basket "+goods.map(function(q){return q[2];}).join(" "));
+    var I=L.imgs("mud_festival_bg v12_mt_mud_1 v12_mt_mud_2 v12_mt_mud_3 v12_mt_arrow_s v12_mt_arrow_l v12_mt_splat_1 v12_mt_splat_2 v12_mt_splat_3 v12_mt_splat_4 v12_mt_drops gi_star ring_yellow hand_hold hand_wind hand_throw hand_release "+goods.map(function(q){return q[2];}).join(" "));
     s.hudDefs([{id:"pts",icon:"v10_gi_star",text:"0"},{id:"clock",icon:"v10_gi_hourglass",text:"70초"},{id:"bag",icon:"v10_gi_basket",text:"0/5"}]);
     var turn=0,drag=null;
     function input(id,on) {
@@ -153,17 +153,21 @@
           var a=arc(g.a,d,i/15);
           L.put(c,I("gi_star"),a.x*w,a.y*h,Math.max(7,u*0.02));
         }
-        var land=ground(g.a,d);
+        var land=ground(g.a,d),tip=arc(g.a,Math.max(0.32,d),0.29);
+        var arrow=Math.atan2((tip.y-0.89)*h,(tip.x-0.5)*w)+Math.PI;
+        L.put(c,I(g.held?"v12_mt_arrow_l":"v12_mt_arrow_s"),tip.x*w,tip.y*h+u*0.018,u*0.076,null,{rot:arrow});
         L.put(c,I("ring_yellow"),land.x*w,land.y*h+u*0.025,u*0.078,u*0.05);
         if(g.held) L.text(c,(10*d).toFixed(1)+"m",w*0.68,h*0.82,u*0.044,"#FFEF68");
       }
       if(b){
         var t=Math.max(0,(b.t-0.055)/(b.life-0.055)),pt=arc(b.a,b.d,t);
-        L.put(c,I("mud_ball"),pt.x*w,pt.y*h+u*0.04,u*(0.14-0.09*t),null,{rot:t*7});
+        var heading=Math.atan2((ground(b.a,b.d).y-0.89-0.72*(1-2*t))*h,(pt.x-0.5)*w/Math.max(t,0.001));
+        L.put(c,I("v12_mt_mud_"+(1+Math.min(2,Math.floor(t*3)))),pt.x*w,pt.y*h+u*0.04,u*(0.19-0.09*t),null,{rot:heading});
       }
       if(g.splash){
         var f=g.splash,age=(g.t-f.when)/0.53,loc=ground(f.a,f.d);
-        if(age<1) L.put(c,I("v12_mud_splash"),loc.x*w,loc.y*h+u*0.08,u*0.31*(1-Math.pow(1-age,5)),null,{alpha:1-age});
+        if(age<0.45) L.put(c,I("v12_mt_drops"),loc.x*w,loc.y*h,u*age*0.7,null,{alpha:1-age});
+        if(age<1) L.put(c,I("v12_mt_splat_"+(1+Math.floor(age*4))),loc.x*w,loc.y*h+u*0.08,u*0.31*(1-Math.pow(1-age,5)),null,{alpha:1-age});
       }
       var hand=g.held?"hand_wind":kick?"hand_throw":b?"hand_release":"hand_hold";
       L.put(c,I(hand),w*0.5+u*0.05,h+u*(0.06*pull-0.055*kick),u*0.23,null,{rot:g.a*0.24+pull*0.18});

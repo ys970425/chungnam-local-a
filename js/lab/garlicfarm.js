@@ -3,7 +3,7 @@
   "use strict";
   var K=MissionKit,L=LabKit,W=9,H=7,END=75;
   var holes=[1,4,7,18,21,23,26,36,39,41,44,55,58,61];
-  var icons=["ring_yellow","v12_fort_boots","ring_green"];
+  var icons=["v12_gf_item_roll","v12_gf_item_boots","v12_gf_item_nets"];
   var dirs={left:-1,right:1,up:-W,down:W};
   function x(i){return i%W;}
   function y(i){return Math.floor(i/W);}
@@ -14,7 +14,7 @@
   }
   function sim(lv,seed){
     var rng=L.rng(seed),spawn=1,drop=4,kind=0,interval=[2.55,2.05,1.6][lv],life=[5,3.9,3.15][lv];
-    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:1,pace:0.18,
+    var g={ruined:[],t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:1,pace:0.18,
       cool:0,rest:0,saved:24,rescued:0,goal:[14,16,18][lv]};
     g.place=function(){
       if(g.rest>0 || g.nets.length>=g.max || g.nets.some(function(n){return n.p===g.p;})) return;
@@ -28,7 +28,7 @@
       g.t+=dt; g.cool-=dt; g.rest-=dt;
       if(g.t>=spawn && g.t<END-life){
         var h=free(holes);
-        if(h!==undefined) g.animals.push({p:h,kind:rng()<0.5?0:1,until:g.t+life});
+        if(h!==undefined) g.animals.push({born:g.t,p:h,kind:rng()<0.5?0:1,until:g.t+life});
         spawn+=interval;
       }
       if(g.t>=drop){
@@ -66,7 +66,7 @@
           g.rescued++; g.leave={p:a.p,kind:a.kind,t:g.t}; g.message="밭 밖으로!";
           return false;
         }
-        if(g.t>=a.until){ g.saved=Math.max(0,g.saved-1); g.message="마늘 −1"; return false; }
+        if(g.t>=a.until){ g.saved=Math.max(0,g.saved-1); g.ruined.push(a.p); g.message="마늘 −1"; return false; }
         return true;
       });
     };
@@ -94,10 +94,11 @@
   function run(api,cfg){
     L.begin();
     var g=sim(L.lv(cfg),L.seed()),bot=L.bot(),s=K.stage6(api,{aspect:0.72,aspectPhone:1.23,flex:1,flexPhone:1.25});
-    var I=L.imgs("v12_cr_grass v12_cr_dirt v12_gar_plot v12_gar_plot_leaf v12_gar_plot_ripe cu_squirrel cu_raccoon mud_splat cr_rabbit_up cr_rabbit_down cr_rabbit_left cr_rabbit_right ring_blue "+icons.join(" "));
+    var I=L.imgs("v12_cr_grass "+icons.join(" ")+" "+
+      "tile_soil tile_garlic tile_ruined tile_hole net net_cross net_h net_v mole_peek mole_out mole_caught mole_hide boar_peek boar_out boar_caught boar_hide rabbit_up rabbit_down rabbit_right rabbit_left".split(" ").map(function(id){return "v12_gf_"+id;}).join(" "));
     var fx=K.fx6(),lo=L.low(s,444),target=null,held="",queue="",over=false;
     s.onResize=lo.fit;
-    s.hudDefs([{id:"n",icon:"v12_gar_garlic",text:"24"},{id:"time",icon:"v10_gi_hourglass",text:"75초"},{id:"gear",icon:"v10_ring_green",text:""}]);
+    s.hudDefs([{id:"n",icon:"v12_gar_garlic",text:"24"},{id:"time",icon:"v10_gi_hourglass",text:"75초"},{id:"gear",icon:"v12_gf_item_nets",text:""}]);
     function key(id,on){
       if(id==="net"){if(on&&!K.paused)g.place();return;}
       if(on){held=queue=id; target=null;}
@@ -146,31 +147,35 @@
       }
       for(var a=0;a<w+u;a+=u)for(var b=0;b<h;b+=u)L.put(c,I("v12_cr_grass"),a,b+u,u+1,u+1);
       for(var i=0;i<W*H;i++){
-        put("v12_cr_dirt",i,1.02);
-        if(holes.indexOf(i)>=0)put("mud_splat",i,0.92);
-        else put(i%3?"v12_gar_plot_leaf":"v12_gar_plot_ripe",i,0.75,0.06,0.68);
+        var hole=holes.indexOf(i)>=0;
+        var tile=hole?"hole":i%2?"garlic":"soil";
+        if(!hole && g.ruined.some(function(j){return i===(j%W===W-1?j-1:j+1);})) tile="ruined";
+        put("v12_gf_tile_"+tile,i,1.02);
       }
       g.items.forEach(function(o){put(icons[o.kind],o.p,0.78,Math.sin(g.t*5)*0.06);});
       g.nets.forEach(function(n){
-        for(var j=0;j<W*H;j++)if(inNet(n,j)) put(n.fired?"ring_blue":"ring_yellow",j,n.fired?1:0.65,0,n.fired||j===n.p?1:0.44);
+        for(var j=0;j<W*H;j++) if(inNet(n,j)){
+          var part=j===n.p?(n.fired?"net_cross":"net"):(y(j)===y(n.p)?"net_h":"net_v");
+          put("v12_gf_"+part,j,n.fired?1:0.82,0,n.fired||j===n.p?1:0.38);
+        }
       });
-      function animal(kind){return kind?"cu_raccoon":"cu_squirrel";}
+      function animal(kind){return kind?"v12_gf_boar_":"v12_gf_mole_";}
       g.animals.forEach(function(o){
-        put(animal(o.kind),o.p,0.87,-0.12+0.04*Math.sin(8*g.t));
-        if(o.caught)put("ring_blue",o.p,1.12,-0.1);
+        var state=o.caught?"caught":g.t-o.born<0.32?"peek":o.until-g.t<0.25?"hide":"out";
+        put(animal(o.kind)+state,o.p,0.9,-0.1+0.03*Math.sin(8*g.t));
       });
       if(g.leave && g.t-g.leave.t<0.5){
         var v=(g.t-g.leave.t)*2;
-        L.put(c,I(animal(g.leave.kind)),px(g.leave.p),py(g.leave.p)-h*v,u*0.78,null,{alpha:1-v});
+        L.put(c,I(animal(g.leave.kind)+"out"),px(g.leave.p),py(g.leave.p)-h*v,u*0.78,null,{alpha:1-v});
       }
-      put("cr_rabbit_"+g.face,g.p,1.07,-0.08,g.rest>0?0.55:1);
+      put("v12_gf_rabbit_"+g.face,g.p,1.07,-0.08,g.rest>0?0.55:1);
       lo.show(s.ctx);
       g.animals.forEach(function(o){
         L.text(s.ctx,o.caught?"데려가기":Math.ceil(o.until-g.t)+"초",px(o.p)*s.W/w,(py(o.p)-0.48*u)*s.H/h,Math.max(12,u*s.W/w*0.2),o.caught?"#A4F6FF":"#FFF49D");
       });
       if(h>w) {
         L.text(s.ctx,"동물에게 다가가서 망 놓기",s.W/2,s.H*0.16,s.W*0.046);
-        L.text(s.ctx,"파란 고리에 닿아 데려가기",s.W/2,s.H*0.84,s.W*0.046,"#ACF4FF");
+        L.text(s.ctx,"포획망에 닿아 데려가기",s.W/2,s.H*0.84,s.W*0.046,"#ACF4FF");
       }
       fx.draw(s.ctx);
     }
