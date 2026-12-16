@@ -7,7 +7,7 @@
   var SONG = { on: false, src: "assets/audio/lab_loom.mp3", bpm: 100, offset: 0 }, METRO = "";
   var LEN = 62, BPM = [84, 100, 112], FALL = [2.1, 1.65, 1.3], WIN = [[0.085, 0.14, 0.2], [0.06, 0.11, 0.16], [0.048, 0.09, 0.135]], COL = ["red", "yellow", "green", "blue"], KEYS = ["D", "F", "J", "K"];
   /* 12차: 점수 게이지(0~1000)의 다섯 칸 = 끝에 보여 줄 베 다섯 단계 */
-  var TIER = [0, 350, 550, 750, 900], CLOTH = ["ramie_1", "ramie_2", "ramie_3", "ramie_roll", "ramie_jeogori"], WORD = ["성긴 베를 짰어요. 한 번 더 해 볼까요?", "베 모양이 나왔어요!", "고른 베를 짰어요!", "곱고 예쁜 베를 짰어요!", "화려한 베를 짰어요!"], STAR = [10, 30, 50];
+  var TIER = [0, 350, 550, 750, 900], CLOTH = ["v12_cloth_1", "v12_cloth_2", "v12_cloth_3", "v12_cloth_4", "v12_cloth_5"], WORD = ["성긴 베를 짰어요. 한 번 더 해 볼까요?", "베 모양이 나왔어요!", "고른 베를 짰어요!", "곱고 예쁜 베를 짰어요!", "화려한 베를 짰어요!"], STAR = [10, 30, 50];
   function tier(p) { var k = 0; TIER.forEach(function (t, i) { if (p >= t) k = i; }); return k; }
   /* 마디 무늬(8분음표 8칸). 숫자 = 줄, - = 쉼, [줄들] = 같이, {l,n} = 긴 실(n칸) */
   var BAR = [
@@ -45,7 +45,7 @@
   function run(api, cfg) {
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), fx = K.fx6(), G = Sim(lv, L.seed()), clock = 0, over = false, BOT = L.bot(), fl = [0, 0, 0, 0], on = [0, 0, 0, 0], ptr = {}, lastBeat = -1, au = null, shuttle = 0, A = {}, gauge = 0, pop = 0, party = 0, endT = 0, res = null;
-    var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle ramie_1 ramie_2 ramie_3 ramie_roll ramie_jeogori");
+    var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle ramie_1 ramie_2 ramie_3 " + CLOTH.join(" "));
     if (SONG.on) { au = new Audio(SONG.src); au.play().catch(function () { au = null; }); api.cleanup(function () { if (au) au.pause(); }); }
     s.hudDefs([{ id: "a", icon: "v10_ramie_2", text: "100%" }, { id: "c", icon: "v10_ramie_roll", text: "0점" }]);
     function dn(l) { if (over) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }

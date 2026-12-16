@@ -192,16 +192,26 @@
   };
 
   /* ---------- 그림 ---------- */
+  /* 12차: 아직 안 온 그림(요청 D)의 자리. 왼쪽 이름으로 부르고, 목록에 없으면 오른쪽 그림을 대신 씀.
+     그림이 오면 assets/img/v12/<이름>.png 로 넣고 python tools/build_manifest_v6.py 만 돌리면 저절로 바뀜(코드는 안 고침) */
+  K.ALT = {
+    v12_gar_soil: "v10_irr_field_dry", v12_gar_sprout: "v12_alt_sprout", v12_gar_leaf: "v12_alt_sprout", v12_gar_ripe: "v10_gi_garlic", v12_gar_weed: "v12_alt_weed", v12_gar_bug: "v12_alt_bug", v12_gar_basket: "v10_gi_basket_full", v12_gar_braid: "v10_gi_braid",
+    v12_irr_gate: "v10_irr_gate", v12_irr_gate_open: "v10_irr_gate_open", v12_irr_channel: "v12_cr_water", v12_irr_field_dry: "v10_irr_field_dry", v12_irr_field_wet: "v10_irr_field_wet", v12_irr_field_full: "v10_irr_field_wet", v12_irr_field_over: "v12_cr_water",
+    v12_cloth_1: "v10_ramie_1", v12_cloth_2: "v10_ramie_2", v12_cloth_3: "v10_ramie_3", v12_cloth_4: "v10_ramie_roll", v12_cloth_5: "v10_ramie_jeogori",
+    v12_sam_seoul: "v9_oeam_tile_house", v12_sam_jeolla: "v9_oeam_thatch_s", v12_sam_gyeongsang: "v9_oeam_thatch_l"
+  };
+  K.has = function (id) { return !!(window.ASSET_MANIFEST || {})[id]; };
   K.sprites = function (ids) {
     var out = {};
     ids.forEach(function (id) {
+      var ask = id; if (!K.has(id) && K.ALT[id]) id = K.ALT[id];
       var path = (window.ASSET_MANIFEST || {})[id];
       // 회색 상자 시제품(초안 지역): 토끼(hero_*)·UI(ui_*) 말고는 그림을 쓰지 않음
-      if (K.GRAY && !/^(hero_|ui_|sparkle|star_burst|beat_ring)/.test(id)) { out[id] = null; return; }
-      if (!path) { out[id] = null; return; }
+      if (K.GRAY && !/^(hero_|ui_|sparkle|star_burst|beat_ring)/.test(id)) { out[ask] = null; return; }
+      if (!path) { out[ask] = null; return; }
       var im = K.image(id);
       im.id6 = id;
-      out[id] = im;
+      out[ask] = im;
     });
     return out;
   };

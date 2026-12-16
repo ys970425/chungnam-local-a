@@ -480,6 +480,9 @@ window.ASSET_MANIFEST = {
   "v10_yarn_red": "assets/img/v10/yarn_red.png",
   "v10_yarn_yellow": "assets/img/v10/yarn_yellow.png",
   /* ---------- v12 (tools/v12_cut.py) ---------- */
+  "v12_alt_bug": "assets/img/v12/alt_bug.png",
+  "v12_alt_sprout": "assets/img/v12/alt_sprout.png",
+  "v12_alt_weed": "assets/img/v12/alt_weed.png",
   "v12_cr_bike": "assets/img/v12/cr_bike.png",
   "v12_cr_boat": "assets/img/v12/cr_boat.png",
   "v12_cr_dirt": "assets/img/v12/cr_dirt.png",
