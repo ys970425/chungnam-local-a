@@ -2,9 +2,9 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var SEG = 200, MAX = 56, PZ = 4.2, CAMH = 900, DEPTH = 0.84, ROAD = 1150, VIEW = 130, BEND = 1.35;   // BEND = 굽이를 눈에 더 크게 보이게(모는 힘은 그대로)
-    // MAX = 1초에 지나는 조각 수
-  var LIMIT = [[32, 28, 28], [28, 25.5, 25.5], [27, 25, 25]];   // 난이도별 구간 시간(초) — 자동 검사로 확인
+  var SEG = 200, PACE = [52, 59, 66], PZ = 4.2, CAMH = 900, DEPTH = 0.84, ROAD = 1150, VIEW = 130, BEND = 1.35;   // BEND = 굽이를 눈에 더 크게 보이게(모는 힘은 그대로)
+  // 난이도는 내 카트의 최고 속도(초당 조각 수)만 바꾼다.
+  var LIMIT = [35, 32, 32];
   /* 길: [조각 수, 굽이, 언덕 높이] */
   var PARTS = [   // 처음 10초(약 560조각)는 곧고 완만 → 셋째 구간으로 갈수록 굽이·언덕이 심해짐
     [100, 0, 0], [110, 1.4, 0], [80, 0, 22], [110, -1.6, 0], [90, 0, -24], [80, 0, 0],
@@ -14,13 +14,13 @@
   var SIDE = ["road_ginseng_bed", "road_pine", "road_ginseng_bed", "road_hay", "road_stones", "road_ginseng_bed", "road_rock", "road_pine", "road_pond"];
   var WD = { road_ginseng_bed: 0.95, road_pine: 1.0, road_hay: 0.6, road_stones: 0.5, road_rock: 0.55, road_pond: 0.7 };
   function ease(a, b, p) { return a + (b - a) * (-Math.cos(p * Math.PI) / 2 + 0.5); }
-  function track(lv, seed) {
+  function track(seed) {
     var rnd = L.rng(seed), S = [], y = 0, n, i, last = -1;
     PARTS.forEach(function (p) {
       var y0 = y, y1 = y + p[2] * 100;
       for (var i = 0; i < p[0]; i++) {
         var k = i / p[0], c = p[1] * (k < 0.25 ? ease(0, 1, k / 0.25) : k > 0.75 ? ease(1, 0, (k - 0.75) / 0.25) : 1);
-        S.push({ curve: c * [0.85, 1, 1.12][lv], y: ease(y0, y1, k), sp: [] });
+        S.push({ curve: c * 0.82, y: ease(y0, y1, k), sp: [] });
       }
       y = y1;
     });
@@ -35,60 +35,71 @@
     for (i = 30; i < n - 40; i += 5) if (Math.abs(S[i].curve) > 1.2) S[i].sp.push({ id: "road_flags", x: -Math.sign(S[i].curve) * 1.16, w: 0.24 });   // 굽이 바깥쪽에 깃발을 촘촘히 — 어느 쪽으로 굽는지 멀리서 보임
     var gates = [Math.round(n / 3), Math.round(n * 2 / 3), n - 30];
     function nearGate(i) { return gates.some(function (g) { return Math.abs(g - i) < 12; }); }
-    for (i = 420; i < n - 80; i += Math.round([62, 46, 36][lv] * (0.8 + rnd() * 0.5))) {   // 길 위 상자·건초
+    for (i = 560; i < n - 80; i += 88 + Math.floor(rnd() * 35)) {
       var lane;
       do { lane = [-0.62, 0, 0.62][Math.floor(rnd() * 3)]; } while (lane === last);
       last = lane;
-      if (!nearGate(i)) S[i].sp.push({ id: rnd() < 0.5 ? "road_crate" : "road_hay", x: lane, w: 0.32, solid: true, road: true });
+      if (!nearGate(i)) S[i].sp.push({ id: "v12_kart_" + ["barrier", "cone", "broken_cart"][Math.floor(rnd() * 3)], x: lane, w: 0.55, solid: true, road: true });
     }
-    for (i = 120; i < n - 100; i += 170) S[i + Math.floor(rnd() * 40)].sp.push({ id: "item_ginseng", x: [-0.5, 0.1, 0.5][Math.floor(rnd() * 3)], w: 0.3, item: true });
+    for (i = 85; i < n - 100; i += 285) {
+      var j = i;
+      while (nearGate(j) || S.slice(j - 23, j + 24).some(function (seg) { return seg.sp.some(function (o) { return o.road; }); })) j++;
+      S[j].sp.push({ id: "v12_kart_ginseng_gold", x: i === 85 ? 0 : [-0.5, 0, 0.5][Math.floor(rnd() * 3)], w: 0.48, item: true });
+    }
     gates.forEach(function (g, k) { S[g].sp.push({ id: k === 2 ? "road_finish" : "road_arch", x: 0, w: 2.75, gate: k + 1 }); });
     for (i = 4; i < 20; i += 5) S[i].sp.push({ id: "road_flags", x: -1.5, w: 0.6 }, { id: "road_flags", x: 1.5, w: 0.6 });
     S.gates = gates;
     return S;
   }
   function Sim(lv, seed) {
-    var S = track(lv, seed), rnd = L.rng(seed + 9);
-    var G = { S: S, lv: lv, z: 0, x: 0, v: 0, t: 0, left: LIMIT[lv][0], gate: 0, boost: 0, gins: 0, hits: 0, spin: 0, over: null, ev: [],
+    var MAX = PACE[lv], S = track(seed), rnd = L.rng(seed + 9);
+    var G = { S: S, lv: lv, z: 0, x: 0, v: 0, t: 0, left: LIMIT[0], gate: 0, boost: 0, gins: 0, hits: 0, flung: [], spin: 0, over: null, ev: [],
       rivals: [0.1, 0.28, 0.48, 0.7, 0.9].map(function (q, i) { var x = [-0.62, 0.62, 0, -0.62, 0.62][i]; return { k: i % 2 ? "squirrel" : "raccoon", q: q, z: 14 + i * 11, x: x, tx: x, v: 0 }; }) };   // q = 길의 어디쯤에서 따라잡게 되는지
     G.rank = function () { return 1 + G.rivals.filter(function (r) { return r.z > G.z; }).length; };
     G.step = function (dt, steer) {
       G.ev.length = 0;
       if (G.over) return;
       G.t += dt; G.left -= dt;
-      var top = MAX * (G.boost > 0 ? 1.32 : 1), seg = S[Math.min(S.length - 1, Math.floor(G.z + PZ))], sp = G.v / MAX, rank0 = G.rank();
-      if (G.boost > 0) G.boost -= dt;
+      var top = MAX * (G.boost > 0 ? 1.12 : 1), seg = S[Math.min(S.length - 1, Math.floor(G.z + PZ))], sp = G.v / MAX, rank0 = G.rank();
+      G.boost = Math.max(0, G.boost - dt);
+      G.flung = G.flung.filter(function (o) { o.age += dt; return o.age < 0.55; });
       if (G.spin > 0) G.spin -= dt;
       var off = Math.abs(G.x) > 1.02;
-      if (off) top = MAX * 0.42;
+      if (off && !G.boost) top = MAX * 0.72;
       G.v += G.v < top ? Math.min(top - G.v, (G.boost > 0 ? 60 : 24) * dt) : Math.max(top - G.v, (off ? -70 : -30) * dt);
-      G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.2 * dt;
+      G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.105 * dt;
       G.x = L.clamp(G.x, -2.2, 2.2);
       var z0 = G.z; G.z += G.v * dt; G.off = off;
       var prog = G.z / S.gates[2];
       G.rivals.forEach(function (r, i) {
         /* 앞에 자주 보이게: 따라잡을 곳(q)까지는 내 앞 9~55조각 사이를 지키고, 그 뒤로는 제 빠르기로 달림. 지나친 카트는 조금 느리게 뒤따라와 부딪히면 다시 앞지름 */
         var gap = r.z - G.z, want = 9 + i * 2 + Math.min(44, Math.max(0, r.q - prog) * 150), tv;
-        if (gap < 0 && prog >= r.q) tv = MAX * [0.84, 0.89, 0.93][lv];
-        else if (prog < r.q) tv = L.clamp(G.v + (want - gap) * 0.9, MAX * 0.5, Math.max(MAX * 1.08, G.v + 12));
-        else tv = MAX * [0.76, 0.8, 0.84][lv];
+        if (gap < 0 && prog >= r.q) tv = 44;
+        else if (prog < r.q) tv = L.clamp(G.v + (want - gap) * 0.9, 26, Math.max(60, G.v + 12));
+        else tv = 40;
         r.v += L.clamp(tv - r.v, -60 * dt, 60 * dt); r.z += r.v * dt;
         if (rnd() < dt * 0.5) r.tx = [-0.62, 0, 0.62][Math.floor(rnd() * 3)];
         r.x += L.clamp(r.tx - r.x, -0.5 * dt, 0.5 * dt);
-        if (r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > r.v) { G.v = r.v * 0.8; G.z = r.z - 1.6; G.ev.push("bump"); }
+        if (!G.boost && r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > r.v) { G.v = r.v * 0.97; G.z = r.z - 1.6; G.ev.push("bump"); }
       });
       for (var i = Math.floor(z0 + PZ); i <= Math.floor(G.z + PZ); i++) (S[i] ? S[i].sp : []).forEach(function (o) {
         if (o.done) return;
         if (o.gate) {
           o.done = true; G.gate = o.gate;
-          if (o.gate === 3) { G.over = "finish"; G.ev.push("finish"); } else { G.left += LIMIT[lv][o.gate]; G.ev.push("gate"); }
+          if (o.gate === 3) { G.over = "finish"; G.ev.push("finish"); } else { G.left += LIMIT[o.gate]; G.ev.push("gate"); }
           return;
         }
-        var near = Math.abs(o.x - G.x) < o.w / 2 + 0.13;
-        if (o.item && near) { o.done = true; G.boost = 2; G.gins++; G.ev.push("boost"); }
+        var near = Math.abs(o.x - G.x) < (o.item ? 0.48 : o.road ? 0.31 : o.w / 2 + 0.13);
+        if (o.item && near) { o.done = true; G.boost = 5; G.spin = 0; G.gins++; G.ev.push("boost"); }
         else if (o.solid && near && !o.hit) {
-          o.hit = true; G.hits++; G.spin = 0.5; if (o.road) o.fly = 0.01;
-          G.v *= G.boost > 0 ? 0.7 : 0.3; if (!o.road) G.x -= Math.sign(o.x) * 0.25;
+          o.hit = true;
+          if (G.boost > 0) {
+            o.done = true;
+            G.flung.push({ id: o.id, age: 0, dir: o.x >= G.x ? 1 : -1 });
+            return;
+          }
+          G.hits++; G.spin = 0.28; if (o.road) o.fly = 0.01;
+          G.v *= 0.74; if (!o.road) G.x -= Math.sign(o.x) * 0.25;
           G.ev.push("hit");
         }
       });
@@ -131,8 +142,8 @@
 
   function run(api, cfg) {
     L.begin();
-    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), lo = L.low(s, 300), fx = K.fx6();
-    var I = L.imgs("kart_rabbit kart_rabbit_a kart_rabbit_b kart_rabbit_boost kart_raccoon_1 kart_raccoon_2 kart_squirrel_1 kart_squirrel_2 road_arch road_crate road_finish road_flags road_ginseng_bed road_hay road_pine road_pond road_rock road_stones race_sky item_ginseng tex_floor tex_cobble cr_grass fx_dust");
+    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), lo = L.low(s, 272), fx = K.fx6();
+    var I = L.imgs("kart_rabbit kart_rabbit_a kart_rabbit_b kart_raccoon_1 kart_raccoon_2 kart_squirrel_1 kart_squirrel_2 road_arch road_finish road_flags road_ginseng_bed road_hay road_pine road_pond road_rock road_stones race_sky v12_kart_ginseng_gold v12_kart_cone v12_kart_broken_cart v12_kart_barrier v12_kart_sparkle v12_kart_shield tex_floor tex_cobble cr_grass fx_dust");
     var G = Sim(lv, L.seed()), steer = 0, keyL = 0, keyR = 0, touch = 0, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], hy = 0, gc = document.createElement("canvas");
     s.hudDefs([{ id: "rank", icon: "v10_road_flags", text: "6위" }, { id: "time", icon: "v10_gi_hourglass", text: "" }, { id: "gate", icon: "v10_road_arch", text: "0/3" }, { id: "spd", icon: "v10_kart_rabbit", text: "0" }]);
     function left(d) { keyL = d; } function right(d) { keyR = d; }
@@ -143,7 +154,17 @@
     s.canvas.addEventListener("pointermove", function (e) { if (touch) at(e); });
     ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { touch = 0; }); });
     K.holdButtons(s.controls, [{ id: "l", label: "◀ 왼쪽" }, { id: "r", label: "오른쪽 ▶" }], function (id, on) { if (id === "l") keyL = on; else keyR = on; });
-    s.onResize = function () { lo.fit(); };
+    // 저해상도 도로를 한 번 더 큰 캔버스에 복사하는 비용을 제한한다.
+    s.onResize = function () {
+      lo.fit();
+      if (s.canvas.width <= 1200) return;
+      s.dpr = 1200 / s.W;
+      s.canvas.width = 1200;
+      s.canvas.height = Math.round(s.H * s.dpr);
+      s.ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+      s.ctx.imageSmoothingEnabled = false;
+    };
+    s.onResize();
 
     function update(dt) {
       T += dt; fx.update(dt);
@@ -152,9 +173,9 @@
       var seg = G.S[Math.min(G.S.length - 1, Math.floor(G.z + PZ))], cx = s.W / 2, cy = s.H * 0.5;
       skyX += seg.curve * G.v * dt * 0.28;
       G.ev.forEach(function (e) {
-        if (e === "boost") { fx.judge(cx, cy, "great", "인삼 부스터!"); K.sfx("item"); }
+        if (e === "boost") { fx.judge(cx, cy, "great", "5초 무적!"); K.sfx("item"); }
         if (e === "hit" || e === "bump") { fx.shake(0.7); if (e === "hit") fx.pop(cx, cy, "쿵!", "#FFB4A8"); }
-        if (e === "gate") { fx.judge(cx, cy, "perfect", "시간 +" + LIMIT[lv][G.gate] + "초"); api.say(G.gate + "번째 문을 지났어요!", "cheer"); }
+        if (e === "gate") { fx.judge(cx, cy, "perfect", "시간 +" + LIMIT[G.gate] + "초"); api.say(G.gate + "번째 문을 지났어요!", "cheer"); }
         if (e === "pass") fx.pop(cx, cy, G.rank() + "위로 올라갔어요!", "#FFE066");
         if (e === "finish") L.end(api, fx, s, G.score(), G.rank() + "위로 들어왔어요! 남은 시간 " + Math.floor(G.left) + "초", "clear");
         if (e === "time") L.end(api, fx, s, G.score(), "시간이 다 됐어요! " + Math.round(G.z / G.S.gates[2] * 100) + "% 달렸어요.", "good");
@@ -232,20 +253,28 @@
       for (var i = pts.length - 1; i >= 0; i--) {
         var P = pts[i];
         P.s.sp.forEach(function (o) {
-          if (o.done && o.item) return;
+          if (o.done && !o.gate) return;
           var w = o.w * P.w, sx = P.x + o.x * P.w, sy = P.y;
           if (w < 3 || sx + w < 0 || sx - w > W) return;
           if (o.fly) { if (o.fly > 0.7) return; sy -= Math.sin(Math.min(1, o.fly * 1.6) * Math.PI) * w * 1.6; sx += o.fly * w * 3 * (o.x >= G.x ? 1 : -1); }
-          if (o.item) sy -= w * (0.35 + 0.12 * Math.sin(T * 5));
+          if (o.item) {
+            sy -= w * (0.42 + 0.19 * Math.sin(T * 5));
+            spr(I("v12_kart_sparkle"), sx, sy + w * 0.24, w * (1.55 + 0.18 * Math.sin(T * 9)), P.clip, 0);
+          }
           if (o.gate) { var ga = (4 * R - w) / R; if (ga <= 0) return; x.globalAlpha = Math.min(1, ga); }   // 문: 화면보다 커지면(지나가는 순간) 흐려짐 — 큰 도트로 화면을 덮지 않게
           spr(I(o.id), sx, sy, w, P.clip, o.fly ? o.fly * 8 : 0); x.globalAlpha = 1;
         });
         G.rivals.forEach(function (r) { if (Math.floor(r.z + PZ) === P.i) spr(I("kart_" + r.k + "_" + (1 + Math.floor(T * 6) % 2)), P.x + r.x * P.w, P.y, 0.42 * P.w, P.clip, 0); });
       }
-      var kw = R * 2 * (W < H ? 0.27 : 0.2), ky = H * 0.965 + Math.sin(T * 30) * Math.min(1, G.v / MAX) * (G.off ? 2 : 0.6);
-      var pose = G.boost > 0 ? "kart_rabbit_boost" : steer < 0 ? "kart_rabbit_b" : steer > 0 ? "kart_rabbit_a" : "kart_rabbit";
+      var kw = R * 2 * (W < H ? 0.27 : 0.2), ky = H * 0.965 + Math.sin(T * 30) * Math.min(1, G.v / PACE[lv]) * (G.off ? 2 : 0.6);
+      var pose = steer < 0 ? "kart_rabbit_b" : steer > 0 ? "kart_rabbit_a" : "kart_rabbit";
       x.fillStyle = "rgba(30,18,6,.35)"; x.beginPath(); x.ellipse(W / 2, H * 0.955, kw * 0.46, H * 0.018, 0, 0, 7); x.fill();
-      L.put(x, I(pose), W / 2, ky, kw, null, { rot: G.spin > 0 ? Math.sin(G.spin * 25) * 0.15 : 0 });
+      if (!G.boost) L.put(x, I(pose), W / 2, ky, kw, null, { rot: G.spin > 0 ? Math.sin(G.spin * 25) * 0.15 : 0 });
+      if (G.boost > 0) L.put(x, I("v12_kart_shield"), W / 2, ky, kw * 1.55);
+      G.flung.forEach(function (o) {
+        var t = o.age / 0.55;
+        L.put(x, I(o.id), W / 2 + o.dir * W * (0.09 + t * 0.52), H * (0.85 - Math.sin(t * Math.PI) * 0.46), kw * (1 - t * 0.6), null, { rot: t * o.dir * 5, alpha: 1 - t * t });
+      });
       puffs.forEach(function (p) { L.put(x, I("fx_dust"), W / 2 + p.x * W, H * 0.97, kw * (0.5 + p.t), null, { alpha: 1 - p.t / 0.45 }); });
       var c = s.ctx, bx = s.W * 0.965, by = s.H * 0.16, bh = s.H * 0.5, bw = Math.max(6, s.W * 0.008), fin = G.S.gates[2];
       c.save(); fx.applyShake(c); lo.show(c);
@@ -255,14 +284,29 @@
       G.rivals.forEach(function (r) { L.put(c, I("kart_" + r.k + "_1"), bx, by + bh * (1 - Math.min(1, r.z / fin)) + 12, s.H * 0.035); });
       L.put(c, I("kart_rabbit"), bx, by + bh * (1 - Math.min(1, G.z / fin)) + 14, s.H * 0.045);
       fx.draw(c);
-      if (T < 3) L.text(c, "← → 로 몰아요! 저절로 달려요", s.W / 2, s.H * 0.16, Math.max(15, s.W / 42));
+      if (G.boost > 0) L.text(c, "무적 " + G.boost.toFixed(1) + "초", s.W / 2, s.H * 0.17, Math.max(20, s.H * 0.058), "#FFE066");
+      else if (T < 3) L.text(c, "황금 인삼을 먹고 장애물을 피해요!", s.W / 2, s.H * 0.16, Math.max(14, s.W / 42));
       if (G.off && !G.over) L.text(c, "길로 돌아와요!", s.W / 2, s.H * 0.27, Math.max(16, s.W / 38), "#FFB4A8");
       c.restore();
     }
     if (K.ff()) K.fastForward(function (dt) { G.step(dt, G.bot()); }, K.ff());
     var loop = K.loop(function (dt) { update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
-    api.say("← → 로 몰고, 인삼을 먹으면 2초 동안 빨라져요!", "run");
+    api.say("← → 로 몰아요. 황금 인삼은 5초 무적!", "run");
+  }
+  // 이 게임을 선택한 경우에만 설명 카드의 규칙과 그림을 맞춘다.
+  if (new URLSearchParams(location.search).get("g") === "kart") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var board = document.querySelector(".howto-board");
+      if (!board) return;
+      board.querySelector(".howto-rule").textContent = "황금 인삼을 먹고 장애물을 피해 결승선까지 가요!";
+      board.querySelector(".howto-more p").textContent = "황금 인삼을 먹으면 5초 동안 빨라지고 부딪혀도 괜찮아요. 문을 지날 때마다 시간이 늘어요.";
+      var list = board.querySelector(".howto-items");
+      list.replaceChildren();
+      [["v12_kart_ginseng_gold","5초 무적"],["v12_kart_barrier","피해요"],["v10_road_arch","시간 추가"]].forEach(function (pair) {
+        list.appendChild(U.el("li", {}, [U.img(pair[0], pair[1], "howto-item"), U.el("span", { text: pair[1] })]));
+      });
+    }, { once: true });
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_kart = run;
 })();
