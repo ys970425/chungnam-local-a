@@ -473,10 +473,10 @@
   }
 
   /* ---------- 소리(배경 음악 파일이 있을 때만) ---------- */
-  var BGM_FILES = ["assets/bgm/home.mp3", "assets/bgm/bgm.mp3", "assets/bgm/main.mp3"];
+  var BGM_FILES = [];   // 12차: 음악을 넣으면 길을 적음(assets/bgm/home.mp3 처럼). 비어 있으면 파일을 찾지 않음
   var soundBtn = document.getElementById("sound-btn");
   var soundOn = U.load("a_sound", true) !== false;
-  var audio = null, bgmIdx = 0, bgmDead = false, started = false;
+  var audio = null, bgmIdx = 0, bgmDead = !BGM_FILES.length, started = false;
   function soundIcon() {
     soundBtn.innerHTML = "";
     var sn = soundOn ? "ui_sound_on" : "ui_sound_off";

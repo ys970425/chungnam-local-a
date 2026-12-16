@@ -29,7 +29,9 @@ for p in sorted(names):
             print("  %s: %s:%d %s" % (n, p, t[:m.start()].count("\n") + 1, v))
 
 print("\n[2] 화면 파일이 부르는 경로")
-WEB = [p for p in names if p.endswith((".html", ".js", ".css")) and not p.startswith(("tools/", "docs/"))]
+OPT = {"assets/audio/lab_loom.mp3": "베틀 음악 자리(SONG.on = false 라 안 부름)"}   # 일부러 비워 둔 자리
+WEB = [p for p in names if p.endswith((".html", ".js", ".css")) and not p.startswith(("tools/", "docs/", "vendor/"))]   # vendor = 참고용 원본(어느 화면도 부르지 않음)
+print("  vendor 를 부르는 화면:", [p for p in WEB if re.search(r"[\"'(]vendor/", read(p))] or "없음")
 bad = ab = 0
 for p in sorted(WEB):
     t = read(p); base = os.path.dirname(p); refs = []
@@ -41,6 +43,7 @@ for p in sorted(WEB):
         if r.startswith("/"): print("  절대 경로", p, r); ab += 1; continue
         q = os.path.normpath(os.path.join(base, urllib.parse.unquote(r.split("?")[0].split("#")[0]))).replace("\\", "/")
         if q in names or "/" not in r and p.endswith(".js"): continue
+        if q in OPT: print("  비워 둔 자리", p, "→", q, OPT[q]); continue
         print("  %s %s → %s %s" % ("대소문자 다름" if q.lower() in low else "없음", p, r, low.get(q.lower(), ""))); bad += 1
 print("  절대 경로", ab, "· 문제", bad)
 

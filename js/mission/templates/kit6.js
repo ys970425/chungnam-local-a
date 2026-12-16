@@ -192,14 +192,9 @@
   };
 
   /* ---------- 그림 ---------- */
-  /* 12차: 아직 안 온 그림(요청 D)의 자리. 왼쪽 이름으로 부르고, 목록에 없으면 오른쪽 그림을 대신 씀.
-     그림이 오면 assets/img/v12/<이름>.png 로 넣고 python tools/build_manifest_v6.py 만 돌리면 저절로 바뀜(코드는 안 고침) */
-  K.ALT = {
-    v12_gar_soil: "v10_irr_field_dry", v12_gar_sprout: "v12_alt_sprout", v12_gar_leaf: "v12_alt_sprout", v12_gar_ripe: "v10_gi_garlic", v12_gar_weed: "v12_alt_weed", v12_gar_bug: "v12_alt_bug", v12_gar_basket: "v10_gi_basket_full", v12_gar_braid: "v10_gi_braid",
-    v12_irr_gate: "v10_irr_gate", v12_irr_gate_open: "v10_irr_gate_open", v12_irr_channel: "v12_cr_water", v12_irr_field_dry: "v10_irr_field_dry", v12_irr_field_wet: "v10_irr_field_wet", v12_irr_field_full: "v10_irr_field_wet", v12_irr_field_over: "v12_cr_water",
-    v12_cloth_1: "v10_ramie_1", v12_cloth_2: "v10_ramie_2", v12_cloth_3: "v10_ramie_3", v12_cloth_4: "v10_ramie_roll", v12_cloth_5: "v10_ramie_jeogori",
-    v12_sam_seoul: "v9_oeam_tile_house", v12_sam_jeolla: "v9_oeam_thatch_s", v12_sam_gyeongsang: "v9_oeam_thatch_l"
-  };
+  /* 12차: 아직 없는 그림의 자리. 왼쪽 이름으로 부르고, 그림 목록에 없으면 오른쪽 그림을 대신 씀.
+     그림이 오면 assets/img/v12/<이름>.png 로 넣고 python tools/build_manifest_v6.py 만 돌리면 저절로 바뀜 */
+  K.ALT = { v12_sam_seoul: "v9_oeam_tile_house" };
   K.has = function (id) { return !!(window.ASSET_MANIFEST || {})[id]; };
   K.sprites = function (ids) {
     var out = {};
@@ -495,10 +490,12 @@
   };
 
   /* 효과음: 파일이 있을 때만(assets/sfx/이름.mp3). 한 번 실패한 이름은 다시 시도하지 않음 */
+  /* 12차: 넣은 파일 이름을 여기에 적어야 부름(예: ["coin", "gold"]). 없는 파일을 찾느라 404 가 쌓이지 않게 */
+  K.SFX = [];
   var sfxDead = {}, sfxCache = {};
   K.audios = function () { return Object.keys(sfxCache).map(function (k) { return sfxCache[k]; }); };   // 8차: 일시정지 때 멈출 소리
   K.sfx = function (name) {
-    if (sfxDead[name] || !window.Audio || K.paused) return;
+    if (K.SFX.indexOf(name) < 0 || sfxDead[name] || !window.Audio || K.paused) return;
     if (U.load("a_sound", true) === false) return;
     try {
       var a = sfxCache[name];

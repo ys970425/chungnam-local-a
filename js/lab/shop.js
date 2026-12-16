@@ -49,8 +49,8 @@
   function run(api, cfg) {
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), fx = K.fx6(), ph = s.W < s.H, G = Sim(lv, L.seed(), (ph ? COLSP : COLS)[lv]), T = 0, over = false, BOT = L.bot(), R = {}, cur = -1, base = null, endT = -1, hop = {}, fly = [], bw = 0;
-    var I = L.imgs("v12_gar_soil v12_gar_sprout v12_gar_leaf v12_gar_ripe v12_gar_weed v12_gar_bug v12_gar_basket v12_gar_braid v12_cr_grass tex_floor gi_garlic gi_peeled gi_bubble irr_drop irr_splash gi_hourglass shop_bg v9_oeam_thatch_s v9_oeam_strawstack v9_oeam_flowers v9_oeam_persimmon " + ["down", "up", "left", "right"].map(function (d) { return [1, 2, 3, 4].map(function (k) { return "v9_hero_top_" + d + "_" + k; }).join(" "); }).join(" "));
-    s.hudDefs([{ id: "n", icon: "v10_gi_garlic", text: "0통" }, { id: "c", icon: "v9_star", text: "0점" }]);
+    var I = L.imgs("v12_gar_plot v12_gar_plot_seed v12_gar_plot_sprout v12_gar_plot_leaf v12_gar_plot_ripe v12_gar_garlic v12_gar_can v12_gar_weed v12_gar_bug v12_gar_sack v12_gar_basket v12_gar_braid v12_cr_grass tex_floor gi_peeled gi_bubble v12_irr_drop irr_splash gi_hourglass shop_bg v9_oeam_thatch_s v9_oeam_strawstack v9_oeam_flowers v9_oeam_persimmon " + ["down", "up", "left", "right"].map(function (d) { return [1, 2, 3, 4].map(function (k) { return "v9_hero_top_" + d + "_" + k; }).join(" "); }).join(" "));
+    s.hudDefs([{ id: "n", icon: "v12_gar_garlic", text: "0통" }, { id: "c", icon: "v9_star", text: "0점" }]);
     function layout() {
       var W = s.W, H = s.H, top = H * (ph ? 0.15 : 0.2), m = W * (ph ? 0.05 : 0.07), fw = W - m * 2, fh = H * (ph ? 0.81 : 0.75); R = { x: m, y: top, w: fw, h: fh, cw: fw / G.cols, ch: fh / G.rows };
     }
@@ -67,40 +67,34 @@
       if (over) return; if (BOT && (bw -= dt) <= 0) { G.bot(); bw = 0.25; } G.step(dt);
       G.ev.forEach(function (e) {
         var m = mid(e.i);
-        if (e.k === "pick") { fx.judge(m.x, m.y - s.H * 0.05, e.f > 0.95 ? "perfect" : e.f > 0.75 ? "great" : "good", "+" + e.add + (e.late ? " 조금 늦었어요" : "")); fx.burst(m.x, m.y, 6, "gold"); fly.push({ x: m.x, y: m.y, t: 0, k: "gi_garlic" }); K.sfx("coin"); }
+        if (e.k === "pick") { fx.judge(m.x, m.y - s.H * 0.05, e.f > 0.95 ? "perfect" : e.f > 0.75 ? "great" : "good", "+" + e.add + (e.late ? " 조금 늦었어요" : "")); fx.burst(m.x, m.y, 6, "gold"); fly.push({ x: m.x, y: m.y, t: 0, k: "v12_gar_garlic" }); K.sfx("coin"); }
         if (e.k === "seed") { fx.pop(m.x, m.y, "심었어요!", "#FFE9B8"); if (G.T < 12) K.sfx("coin"); }
-        if (e.k === "water") fly.push({ x: m.x, y: m.y, t: 0, k: "irr_splash" });
+        if (e.k === "water") fly.push({ x: m.x + R.cw * 0.2, y: m.y - R.ch * 0.12, t: 0, k: "v12_gar_can" }, { x: m.x, y: m.y, t: 0, k: "irr_splash" });
         if (e.k === "weed") { fx.pop(m.x, m.y, "쏙 뽑았어요!", "#CDEB8B"); fly.push({ x: m.x, y: m.y, t: 0, k: "v12_gar_weed" }); } if (e.k === "bug") { fx.pop(m.x, m.y, "저리 가렴!", "#CDEB8B"); fly.push({ x: m.x, y: m.y, t: 0, k: "v12_gar_bug", go: 1 }); }
         if (e.k === "wait") fx.pop(m.x, m.y, "쑥쑥 자라는 중", "#FFF4D6"); if (e.k === "late") fx.pop(m.x, m.y - 10, "얼른 거둬요!", "#FFB4A8");
       }); G.ev.length = 0; s.hudSet("n", G.n + "통"); s.hudSet("c", G.score() + "점");
     }
     /* 안 바뀌는 것: 풀밭·집·밭 바탕·마른 이랑을 한 장에 */
     function ground() {
-      var g = I("v12_cr_grass"), f = I("tex_floor"), d = I("v12_gar_soil"), im = [g, f, d, I("v9_oeam_thatch_s"), I("v9_oeam_strawstack"), I("v9_oeam_flowers"), I("v9_oeam_persimmon")]; if (im.some(function (q) { return q && !q.ok; })) return null;
+      var g = I("v12_cr_grass"), f = I("tex_floor"), im = [g, f, I("v9_oeam_thatch_s"), I("v9_oeam_strawstack"), I("v9_oeam_flowers"), I("v9_oeam_persimmon")]; if (im.some(function (q) { return q && !q.ok; })) return null;
       var c = document.createElement("canvas"), x = c.getContext("2d", { alpha: false }), W = s.W, H = s.H, n = Math.round(Math.min(W, H) * 0.36), i, j; c.width = s.canvas.width; c.height = s.canvas.height; x.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); x.imageSmoothingQuality = "high";
       for (i = 0; i * n < W; i++) for (j = 0; j * n < H; j++) x.drawImage(g, i * n, j * n, n + 1, n + 1);
       var y0 = R.y + R.h * 0.01, q = ph ? [["thatch_s", 0.17, 0.26], ["persimmon", 0.5, 0.2], ["strawstack", 0.8, 0.2]] : [["thatch_s", 0.12, 0.15], ["flowers", 0.27, 0.1], ["strawstack", 0.7, 0.11], ["persimmon", 0.87, 0.13]]; q.forEach(function (o) { L.put(x, I("v9_oeam_" + o[0]), W * o[1], y0, W * o[2]); });
       x.fillStyle = "#4A2A14"; x.fillRect(R.x - 10, R.y - 10, R.w + 20, R.h + 20); x.save(); x.beginPath(); x.rect(R.x - 5, R.y - 5, R.w + 10, R.h + 10); x.clip(); n = Math.round(R.cw * 0.8); for (i = 0; i * n < R.w + 10; i++) for (j = 0; j * n < R.h + 10; j++) x.drawImage(f, 4, 4, f.width - 8, f.height - 8, R.x - 5 + i * n, R.y - 5 + j * n, n + 1, n + 1); x.fillStyle = "rgba(255,226,170,.35)"; x.fillRect(R.x - 5, R.y - 5, R.w + 10, R.h + 10); x.restore();
-      G.p.forEach(function (p, i) { var b = box(i); x.drawImage(d, b.x + b.w * 0.05, b.y + b.h * 0.12, b.w * 0.9, b.h * 0.8); });
       return c;
     }
-    /* 물 먹은 흙 = 같은 흙 그림을 어둡게 한 번만 만들어 둠 */
-    var dampIm = null; function damp() { var d = I("v12_gar_soil"); if (!dampIm && d && d.ok) { var q = document.createElement("canvas"), x = q.getContext("2d"); q.width = d.width; q.height = d.height; x.drawImage(d, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(58,30,14,.45)"; x.fillRect(0, 0, q.width, q.height); q.ok = true; dampIm = q; } return dampIm; }
-    var SPOT = [[-0.25, -0.2], [0.25, -0.2], [0, 0.03]];   // 한 이랑에 세 포기(뒤 → 앞)
+    /* 이랑 그림 다섯 장(빈 이랑 → 씨마늘 → 싹 → 잎 → 마늘)은 크기와 바닥선이 같아 그대로 바꿔 끼움 */
     function plant(c, i) {
-      var p = G.p[i], b = box(i), cx = b.x + b.w / 2, by = b.y + b.h * 0.8, u = Math.min(b.w, b.h * 1.05), z = 1 + (p.t < 0.25 ? Math.sin(p.t / 0.25 * Math.PI) * 0.14 : 0), k = G.need(p), sway = Math.sin(T * 2 + i) * u * 0.006;
-      if (p.s === 1 && p.w > 0) { var wet = damp(b); if (wet) L.put(c, wet, b.x + b.w / 2, b.y + b.h * 0.92, b.w * 0.9, b.h * 0.8, { snap: 1 }); }   // 물 먹은 흙
-      if (i === cur) { c.strokeStyle = "#FFE066"; c.lineWidth = 4; c.strokeRect(b.x + b.w * 0.05, b.y + b.h * 0.12, b.w * 0.9, b.h * 0.8); }
-      if (p.s === 1) SPOT.forEach(function (q) { L.put(c, I(p.g < 0.45 ? "v12_gar_sprout" : "v12_gar_leaf"), cx + q[0] * u + sway, by + q[1] * u, Math.round(u * (0.17 + p.g * 0.24) * 50) / 50 * z, null, { snap: 1 }); });
-      if (p.s === 2) {
-        var own = K.has("v12_gar_ripe"), up = Math.abs(Math.sin(T * 4 + i)) * u * 0.02; SPOT.forEach(function (q) { var x = cx + q[0] * u, y = by + q[1] * u; if (own) L.put(c, I("v12_gar_ripe"), x, y - up, u * 0.42 * z, null, { snap: 1 }); else { L.put(c, I("v12_gar_leaf"), x, y - u * 0.1, u * 0.34 * z, null, { snap: 1 }); L.put(c, I("gi_garlic"), x, y + u * 0.02 - up, u * 0.29 * z, null, { snap: 1 }); } });
-      }
-      if (p.tr === "weed") [[-0.27, 0.06, 0.2], [0.27, 0.02, 0.22], [0.05, 0.1, 0.18]].forEach(function (q, j) { L.put(c, I("v12_gar_weed"), cx + q[0] * u, by + q[1] * u, q[2] * u, null, { flip: j % 2 === 1, snap: 1 }); });
-      if (p.tr === "bug") L.put(c, I("v12_gar_bug"), cx + Math.sin(T * 1.6 + i) * u * 0.2, by - u * 0.02 - Math.abs(Math.sin(T * 6)) * 3, u * 0.24, null, { flip: Math.cos(T * 1.6 + i) < 0, snap: 1 });
+      var p = G.p[i], b = box(i), cx = b.x + b.w / 2, by = b.y + b.h * 0.8, u = Math.min(b.w, b.h * 1.05), z = 1 + (p.t < 0.25 ? Math.sin(p.t / 0.25 * Math.PI) * 0.08 : 0), k = G.need(p), w = Math.min(b.w * 0.84, b.h * 0.98), st = p.s === 0 ? "" : p.s === 2 ? "_ripe" : p.g < 0.15 ? "_seed" : p.g < 0.5 ? "_sprout" : "_leaf";
+      if (p.s === 1 && p.w > 0) { c.fillStyle = "rgba(70,40,20,.3)"; c.beginPath(); c.ellipse(cx, by - w * 0.04, w * 0.56, w * 0.13, 0, 0, 7); c.fill(); }   // 물 먹은 둘레
+      if (i === cur) { c.strokeStyle = "#FFE066"; c.lineWidth = 4; c.strokeRect(b.x + b.w * 0.05, b.y + b.h * 0.08, b.w * 0.9, b.h * 0.86); }
+      L.put(c, I("v12_gar_plot" + st), cx, by, w * z, null, { snap: 1 });
+      if (p.tr === "weed") [[-0.34, 0.02, 0.3], [0.33, 0.03, 0.26]].forEach(function (q, j) { L.put(c, I("v12_gar_weed"), cx + q[0] * u, by + q[1] * u, q[2] * u, null, { flip: j % 2 === 1, snap: 1 }); });
+      if (p.tr === "bug") L.put(c, I("v12_gar_bug"), cx + Math.sin(T * 1.6 + i) * u * 0.2, by - u * 0.02 - Math.abs(Math.sin(T * 6)) * 3, u * 0.32, null, { flip: Math.cos(T * 1.6 + i) < 0, snap: 1 });
       /* 자란 만큼 막대 → 다 자라면 싱싱함 막대 */
       if (p.s) { var f = p.s === 2 ? p.age < G.win ? 1 - p.age / G.win : 0 : p.g, w = b.w * 0.66, hh = Math.max(7, b.h * 0.045), x0 = cx - w / 2, y0 = b.y + b.h * 0.835; c.fillStyle = "#3B2414"; c.fillRect(x0 - 2, y0 - 2, w + 4, hh + 4); c.fillStyle = "#7A5534"; c.fillRect(x0, y0, w, hh); c.fillStyle = p.s === 2 ? (f > 0.35 ? "#FFC14D" : "#E2573B") : p.w > 0 ? "#7CCB5A" : "#8FA8B8"; c.fillRect(x0, y0, w * (p.s === 2 && !f ? 1 : f), hh); }
       if (k) {   // 할 일 말풍선
-        var bob = Math.sin(T * 4 + i) * 2, bw2 = u * 0.34 * (k === "pick" ? 1 + Math.sin(T * 7) * 0.06 : 1), bx = b.x + b.w * 0.8, yb = b.y + b.h * 0.36 + bob, ic = { seed: "gi_peeled", water: "irr_drop", weed: "v12_gar_weed", bug: "v12_gar_bug", pick: G.fresh(p) < 1 ? "gi_hourglass" : "v12_gar_basket" }[k]; if (k === "seed" && DUR - G.T < 8) return;
+        var bob = Math.sin(T * 4 + i) * 2, bw2 = u * 0.34 * (k === "pick" ? 1 + Math.sin(T * 7) * 0.06 : 1), bx = b.x + b.w * 0.8, yb = b.y + b.h * 0.36 + bob, ic = { seed: "gi_peeled", water: "v12_irr_drop", weed: "v12_gar_weed", bug: "v12_gar_bug", pick: G.fresh(p) < 1 ? "gi_hourglass" : "v12_gar_basket" }[k]; if (k === "seed" && DUR - G.T < 8) return;
         L.put(c, I("gi_bubble"), bx, yb, bw2 * 1.25, bw2); var im = I(ic), iw = im && im.ok ? Math.min(bw2 * 0.72, bw2 * 0.56 * im.width / im.height) : 0; L.put(c, im, bx, yb - bw2 * 0.26, iw, null, { snap: k === "pick" ? 0 : 1 });
       }
     }
@@ -109,11 +103,11 @@
     function ending(c) {
       var W = s.W, H = s.H, im = I("shop_bg"), k = Math.max(W / (im && im.width || 1), H / (im && im.height || 1)), a = Math.min(1, endT / 0.35), z = endT < 0.6 ? 0.7 + endT / 0.6 * 0.36 : 1.06 - Math.min(0.06, (endT - 0.6) * 0.3), n = G.n; c.save(); c.globalAlpha = a;
       if (im && im.ok) c.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); c.fillStyle = "rgba(50,26,10,.38)"; c.fillRect(0, 0, W, H);
-      var u = Math.min(W * (ph ? 0.62 : 0.34), H * 0.55) * z, cx = W / 2, by = H * 0.8, b = I("v12_gar_basket"), g = I("gi_garlic"), br = I("v12_gar_braid"), nb = Math.min(4, Math.floor(n / 4)), i, j;
-      for (i = 0; i < nb; i++) { var sd = i % 2 ? 1 : -1, far = i > 1 ? 1 : 0; L.put(c, br, cx + sd * u * (ph ? 0.56 - far * 0.04 : 0.78 + far * 0.4), ph ? by - far * u * 0.66 : by + u * 0.02, u * (ph ? 0.36 : 0.5)); }
-      if (b && b.ok) {
-        var bh = u * b.height / b.width, alt = !K.has("v12_gar_basket"); L.put(c, b, cx, by, u); if (alt && n > 3) { var rows = n > 13 ? [2, 3, 4, 4] : n > 8 ? [2, 3, 4] : [2, 3], gw = u * 0.25, y = by - bh * 0.52; for (i = 0; i < rows.length; i++) for (j = 0; j < rows[i]; j++) { var row = rows.length - 1 - i; L.put(c, g, cx + (j - (rows[i] - 1) / 2) * gw * 0.68, y - row * gw * 0.5 + gw * 0.5, gw); } c.drawImage(b, 0, b.height * 0.5, b.width, b.height * 0.5, cx - u / 2, by - bh * 0.5, u, bh * 0.5); }
-        if (n) for (i = 0; i < Math.min(5, Math.ceil(n / 4)); i++) L.put(c, g, cx + (i - 2) * u * 0.27 + u * 0.06, by + u * (0.07 + (i % 2) * 0.05), u * 0.24);
+      var u = Math.min(W * (ph ? 0.62 : 0.34), H * 0.55) * z, cx = W / 2, by = H * 0.8, b = I("v12_gar_basket"), g = I("v12_gar_garlic"), br = I("v12_gar_braid"), nb = Math.min(4, Math.floor(n / 4)), i, j;
+      for (i = 0; i < nb; i++) { var sd = i % 2 ? 1 : -1, far = i > 1 ? 1 : 0; L.put(c, br, cx + sd * u * (ph ? 0.56 - far * 0.04 : 1.2 + far * 0.5), ph ? by - far * u * 0.66 : by + u * 0.02, u * (ph ? 0.34 : 0.46)); }
+      if (b && b.ok) {   // 바구니 뒤로 마늘 더미를 먼저 쌓고, 바구니를 앞에 — 많이 거둘수록 더미가 높아짐
+        for (i = Math.min(14, n); i-- > 0;) { var row = i < 6 ? 0 : i < 11 ? 1 : 2, col = i < 6 ? i - 2.5 : i < 11 ? i - 8 : i - 12.5; L.put(c, g, cx + col * u * 0.3, by - u * (0.02 + row * 0.2), u * 0.3); }
+        L.put(c, b, cx, by + u * 0.06, u); for (i = 0; i < Math.min(4, Math.ceil(n / 5)); i++) L.put(c, g, cx + [-0.62, 0.62, -0.42, 0.42][i] * u, by + u * (0.1 + (i > 1 ? 0.05 : 0)), u * 0.24);
       }
       K.text(c, "마늘 " + n + "통을 거뒀어요!", cx, H * 0.11, Math.round(Math.min(W * 0.075, H * 0.09)), { color: "#FFE066", weight: "800", family: "Pretendard, sans-serif", stroke: "#5A2A10" });
       K.text(c, "제때 거둔 것 " + G.good + "통", cx, H * (ph ? 0.165 : 0.2), Math.round(Math.min(W * 0.045, H * 0.05)), { color: "#FFF4D6", weight: "800", family: "Pretendard, sans-serif", stroke: "#5A2A10" }); K.text(c, "서산 6쪽마늘은 한 통에 6~8쪽이 들어 있어요", cx, H * 0.93, Math.round(Math.min(W * 0.04, H * 0.048)), { color: "#FFF4D6", weight: "800", family: "Pretendard, sans-serif", stroke: "#5A2A10" }); c.restore();
@@ -124,7 +118,7 @@
         if (!base) base = ground(); c.imageSmoothingEnabled = false; if (base) c.drawImage(base, 0, 0, base.width / s.dpr, base.height / s.dpr); else { c.fillStyle = "#6E9A3C"; c.fillRect(0, 0, s.W, s.H); } c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
         var ry = Math.floor(G.y); for (var r = 0; r < G.rows; r++) { for (var q = 0; q < G.cols; q++) if (r * G.cols + q < G.p.length) plant(c, r * G.cols + q); if (r === ry || (r === G.rows - 1 && ry > r)) rabbit(c); }
         G.q.forEach(function (i, j) { if (j || G.act <= 0) { var b = box(i); L.text(c, String(j + 1), b.x + b.w * 0.12, b.y + b.h * 0.24, Math.max(14, b.h * 0.13), "#FFE066"); } });
-        fly.forEach(function (f) { var k = f.t / 0.6, w = Math.min(R.cw, R.ch) * 0.36; if (f.k === "irr_splash") L.put(c, I(f.k), f.x, f.y + w * 0.7, w * (0.7 + k * 0.6), null, { alpha: 1 - k }); else if (f.k === "gi_garlic") L.put(c, I(f.k), f.x + (s.W * 0.45 - f.x) * k * k, f.y + (0 - f.y) * k * k + w * 0.4, w * (1 - k * 0.4)); else L.put(c, I(f.k), f.x + (f.go ? k * s.W * 0.14 : 0), f.y - k * s.H * 0.1 + w * 0.3, w * 0.8, null, { alpha: 1 - k * k, rot: f.go ? 0 : k * 1.2 }); });
+        fly.forEach(function (f) { var k = f.t / 0.6, w = Math.min(R.cw, R.ch) * 0.36; if (f.k === "v12_gar_can") L.put(c, I(f.k), f.x, f.y + w * 0.4, w * 1.1, null, { rot: -0.35 * Math.min(1, k * 3), alpha: k > 0.7 ? (1 - k) / 0.3 : 1 }); else if (f.k === "irr_splash") L.put(c, I(f.k), f.x, f.y + w * 0.7, w * (0.7 + k * 0.6), null, { alpha: 1 - k }); else if (f.k === "v12_gar_garlic") L.put(c, I(f.k), f.x + (s.W * 0.45 - f.x) * k * k, f.y + (0 - f.y) * k * k + w * 0.4, w * (1 - k * 0.4)); else L.put(c, I(f.k), f.x + (f.go ? k * s.W * 0.14 : 0), f.y - k * s.H * 0.1 + w * 0.3, w * 0.8, null, { alpha: 1 - k * k, rot: f.go ? 0 : k * 1.2 }); });
         if (T < 4.5) L.text(c, ph ? "말풍선이 뜬 밭을 눌러요!" : "말풍선이 뜬 밭을 누르면 토끼가 달려가요!", s.W / 2, R.y + R.h * 0.5, Math.max(16, s.W / 30));
       }
       if (endT >= 0) ending(c); fx.draw(c); c.restore();

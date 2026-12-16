@@ -12,6 +12,7 @@ body.lab-menu .game-page { max-width: none; min-height: 100vh; display: flex; al
 .lab-icon { height: 15vh; width: auto; max-width: 80%; object-fit: contain; }
 .lab-card strong { font-size: clamp(16px, 1.45vw, 27px); color: #6B1E14; }
 .lab-card span { font-size: clamp(13px, 1vw, 19px); line-height: 1.45; }
+.lab-done .bubble { white-space: pre-line; }
 .lab-stars { display: flex; justify-content: center; gap: 1vw; }
 .lab-star { width: clamp(44px, 11vh, 120px); height: auto; }
 .lab-star.off { filter: grayscale(1) brightness(.75); opacity: .35; }

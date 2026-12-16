@@ -19,7 +19,44 @@ S = {   # 열쇠: (파일 이름 일부, 줄, 칸, 이름들, 옵션). 이름 "-
     "fort": ("픽셀 아트 게임 아이템 아이콘 시트-6", 2, 4, "fort_shield fort_compass fort_coins fort_boots fort_snail fort_fog fort_chest_good fort_chest_bad", {}),
     "pond": ("16비트 연못 지형 타일셋-7", 2, 4, "cr_lily_big cr_lily_small cr_log cr_boat cr_water cr_water_reed cr_grass cr_dirt", {"ink": "cr_lily_big cr_lily_small cr_log cr_boat", "tile": "cr_water cr_water_reed cr_grass cr_dirt"}),
     "pond2": ("레트로 연못 테마 픽셀 스프라이트 시트-8", 2, 4, "cr_lotus_bank cr_koi cr_ducks cr_frog cr_oxcart cr_handcart cr_bike cr_splash", {}),
+    # 요청 D (23:22)
+    "gar": ("오후 11_22_26-1", 3, 4, "gar_plot gar_plot_seed gar_plot_sprout gar_plot_leaf gar_plot_ripe gar_garlic gar_can gar_weed gar_bug gar_sack gar_basket gar_braid", {"same": ["gar_plot gar_plot_seed gar_plot_sprout gar_plot_leaf gar_plot_ripe"]}),
+    "irr": ("오후 11_22_27-2", 2, 4, "irr_field_dry irr_field_wet irr_field_over irr_channel irr_channel_bend irr_gate irr_drop irr_frog", {"same": ["irr_field_dry irr_field_wet"]}),
+    "cloth": ("오후 11_22_30-3", 1, 5, "cloth_1 cloth_2 cloth_3 cloth_4 cloth_5", {"raw": 1, "same": ["cloth_1 cloth_2 cloth_3 cloth_4 cloth_5"]}),
+    "rt": ("오후 11_22_32-4", 4, 4, "rt_combo rt_full rt_0 rt_1 rt_2 rt_3 rt_4 rt_5 rt_6 rt_7 rt_8 rt_9 rt_gauge rt_bar rt_star rt_note", {"raw": 1, "same": ["rt_0 rt_1 rt_2 rt_3 rt_4 rt_5 rt_6 rt_7 rt_8 rt_9"]}),
 }
+# 요청 D 5번(천안삼거리 한 장면): 쓸 물건만 윤곽선을 따라 오림. 오른쪽 집은 그림 끝에 붙어 있어 화면 오른쪽 끝에, 왼쪽 집은 왼쪽 끝에 붙여 씀
+SCENE = ("오후 11_22_33-5", {
+    "sam_jeolla": [(0, 540), (40, 528), (66, 532), (84, 580), (120, 600), (134, 625), (200, 648), (236, 685), (236, 706), (200, 722), (166, 738), (166, 752), (272, 792), (286, 772), (288, 722), (312, 696), (322, 696), (356, 722), (356, 776), (361, 846), (462, 886), (468, 988), (424, 1000), (352, 966), (343, 1006), (322, 1020), (300, 1008), (284, 1020), (212, 1018), (204, 1044), (134, 1048), (116, 984), (92, 968), (92, 932), (0, 934)],
+    "sam_gyeongsang": [(1254, 92), (1216, 78), (1196, 44), (1060, 18), (1046, 4), (1026, 18), (940, 44), (926, 50), (930, 68), (900, 84), (904, 96), (986, 134), (986, 186), (960, 222), (950, 252), (926, 236), (926, 282), (954, 298), (960, 322), (1106, 366), (1110, 388), (1160, 398), (1176, 376), (1228, 396), (1254, 392)],
+    "sam_post": [(626, 392), (662, 408), (662, 444), (712, 440), (738, 466), (708, 490), (650, 516), (650, 546), (684, 542), (714, 566), (712, 592), (722, 606), (716, 628), (684, 646), (596, 648), (560, 634), (520, 618), (530, 592), (526, 566), (558, 536), (582, 540), (606, 566), (606, 516), (540, 492), (518, 464), (546, 442), (602, 456), (602, 408)],
+    "sam_willow": [(640, 120), (700, 100), (760, 100), (818, 130), (868, 190), (908, 226), (924, 270), (934, 340), (926, 404), (906, 424), (884, 388), (870, 400), (856, 378), (832, 422), (818, 360), (800, 350), (776, 380), (770, 410), (786, 466), (770, 474), (736, 462), (700, 440), (684, 436), (716, 396), (706, 350), (690, 330), (650, 320), (634, 366), (610, 360), (590, 400), (570, 360), (536, 356), (520, 310), (502, 320), (502, 270), (516, 226), (560, 180), (600, 140)],
+})
+
+
+def sand(im):
+    """바깥에서 이어진 흙길 색만 지움(이정표 둘레)"""
+    w, h = im.size; p = im.load(); seen = set(); st = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    while st:
+        x, y = st.pop()
+        if (x, y) in seen or not (0 <= x < w and 0 <= y < h): continue
+        r, g, b, a = p[x, y]
+        if a and (y < h * 0.52 or not (r > 150 and 85 < g < 190 and b < 135 and r > g + 38)): continue
+        seen.add((x, y)); st += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    for q in seen: p[q] = CLEAR
+    C = sorted(comps(alpha(im), w, h), reverse=True, key=lambda c: c[0])
+    for c in C[1:]:
+        for y, a, b in c[7]:
+            for x in range(a, b): p[x, y] = CLEAR
+    return trim(im)
+
+
+def scene():
+    from PIL import ImageDraw
+    part, P = SCENE; f = [f for f in os.listdir(IN) if part in f][0]; im = Image.open(os.path.join(IN, f)).convert("RGBA")
+    for n, pts in P.items():
+        m = Image.new("L", im.size); ImageDraw.Draw(m).polygon(pts, fill=255); q = Image.new("RGBA", im.size); q.paste(im, (0, 0), m); q = trim(q); q = sand(q) if n == "sam_post" else q
+        q.save(os.path.join(OUT, n + ".png"), optimize=True); print(n, q.size)
 
 
 def comps(A, w, h):
@@ -109,16 +146,16 @@ def sheet(key):
                 for x in range(a, b): mp[x - x0, y - y0] = 255
         q.paste(im.crop((x0, y0, x1, y1)), (0, 0), m); q.putalpha(m)
         if n in tiles: e = round(min(q.size) * 0.085); q = q.crop((e, e, q.width - e, q.height - e))
-        g, per, sc = snap(q)
+        g, per, sc = (q, 1, 0) if o.get("raw") else snap(q)   # raw = 묶음마다 픽셀 크기가 다르게 재지는 시트는 원본 픽셀 그대로(크기가 서로 어긋나지 않게)
         if n in inks: g = ink(g)
         if n not in tiles: g = trim(rim(g))
         done[n] = (g, per); print("%-20s 원본 %4dx%-4d 가짜픽셀 %.2f(점수 %.2f) → 진짜 %dx%d" % (n, q.width, q.height, per, sc, g.width, g.height))
     for grp in o.get("same", []):   # 같은 크기·같은 바닥선
         G = [x for x in grp.split() if x in done]; W, H = max(done[x][0].width for x in G), max(done[x][0].height for x in G)
         for x in G: g, per = done[x]; b = Image.new("RGBA", (W, H)); b.paste(g, ((W - g.width) // 2, H - g.height)); done[x] = (b, per)
-    for n, (g, per) in done.items(): k = max(2, round(per)); g.resize((g.width * k, g.height * k), Image.NEAREST).save(os.path.join(OUT, n + ".png"), optimize=True)
+    for n, (g, per) in done.items(): k = 1 if S[key][4].get("raw") else max(2, round(per)); g.resize((g.width * k, g.height * k), Image.NEAREST).save(os.path.join(OUT, n + ".png"), optimize=True)
     return done
 
 
 if __name__ == "__main__":
-    for k in (sys.argv[1:] or S): print("==", k); sheet(k)
+    for k in (sys.argv[1:] or list(S) + ["scene"]): print("==", k); scene() if k == "scene" else sheet(k)

@@ -121,7 +121,13 @@
     if (text) api.say(text, "cheer");
     api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, ms || 1500);
   };
-  L.begin = function () { L._over = false; };
+  L.begin = function () { L._over = false; L.result(null); };
+  /* 12차: 게임 파일이 자기 설명 카드·결과 글을 직접 줄 수 있음(화면을 뒤져 고치지 않아도 됨)
+     - L.card("mud", { rule, how, steps, items, icon, title }) : 파일을 읽을 때 한 번. lab.js 의 기본 글을 덮음(적은 것만)
+       steps = [["lr", "설명"], …]  items = [["v12_mud_crab", "꽃게"], …](그림 이름은 앞말까지)
+     - L.result("김 · 대천김\n꽃게 · …")   : 판이 끝나기 전에. 결과 창 토끼 말풍선에 그대로(줄 바꿈 됨). 없으면 "잘했어요!" */
+  L.cards = {}; L.card = function (id, o) { L.cards[id] = o; };
+  L.result = function (t) { if (L.mission) L.mission.labText = t || ""; };
   /* 확인 모드에서 저절로 놀기: #...&bot=1 */
   L.bot = function () { return !!(window.Store && Store.testMode && /bot=1/.test(location.hash)); };
   L.seed = function () { return window.Store && Store.testMode ? 7 : Math.floor(Math.random() * 1e6); };

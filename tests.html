@@ -624,7 +624,7 @@
 
   /* ---------- 로컬 글꼴(인터넷 없이) ---------- */
   var sheets = Array.prototype.map.call(document.styleSheets, function (s) { return s.href || ""; });
-  add("글꼴", "인터넷 글꼴 주소를 쓰지 않음", sheets.every(function (h) { return h.indexOf("http") !== 0; }), sheets.map(function (h) { return h.split("/").pop(); }).join(", "));
+  add("글꼴", "인터넷 글꼴 주소를 쓰지 않음", sheets.every(function (h) { return h.indexOf("http") !== 0 || h.indexOf(location.origin + "/") === 0; }), sheets.map(function (h) { return h.split("/").pop(); }).join(", "));
   if (document.fonts && document.fonts.load) {
     pending++;
     Promise.all([
