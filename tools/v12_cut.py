@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 import pixel_snap as PS
 IN = os.path.join(ROOT, "assets", "assets", "inbox"); OUT = os.path.join(ROOT, "assets", "img", "v12"); os.makedirs(OUT, exist_ok=True)
 CLEAR = (0, 0, 0, 0)
-S = {   # 열쇠: (파일 이름 일부, 줄, 칸, 이름들, 옵션)
+S = {   # 열쇠: (파일 이름 일부, 줄, 칸, 이름들, 옵션). 이름 "-" = 쓰지 않음(광어 낱장·광어 과녁은 사용자 지시로 뺌)
     "kart": ("12칸 픽셀 아트 아이콘 스프라이트 시트-3", 3, 4, "kart_ginseng_gold kart_sparkle kart_trail kart_shield kart_barrier kart_cone kart_rock kart_log kart_mud kart_hay kart_broken_cart kart_stones", {}),
-    "mud": ("해산물과 타깃 보드 픽셀 스프라이트-4", 3, 4, "mud_gim_bundle mud_gim mud_kijogae mud_flatfish mud_crab mud_shells mud_tgt_crab mud_tgt_fish mud_tgt_kijogae mud_tgt_hit mud_splash mud_sparkle", {"same": ["mud_tgt_crab mud_tgt_fish mud_tgt_kijogae mud_tgt_hit"]}),
+    "mud": ("해산물과 타깃 보드 픽셀 스프라이트-4", 3, 4, "mud_gim_bundle mud_gim mud_kijogae - mud_crab mud_shells mud_tgt_crab - mud_tgt_kijogae mud_tgt_hit mud_splash mud_sparkle", {"same": ["mud_tgt_crab mud_tgt_kijogae mud_tgt_hit"]}),
     "gate": ("전통 한옥 대문의 개방과 빛나는 정원-5", 1, 5, "fort_gate_1 fort_gate_2 fort_gate_3 fort_gate_4 fort_gate_5", {"same": ["fort_gate_1 fort_gate_2 fort_gate_3 fort_gate_4 fort_gate_5"]}),
     "fort": ("픽셀 아트 게임 아이템 아이콘 시트-6", 2, 4, "fort_shield fort_compass fort_coins fort_boots fort_snail fort_fog fort_chest_good fort_chest_bad", {}),
     "pond": ("16비트 연못 지형 타일셋-7", 2, 4, "cr_lily_big cr_lily_small cr_log cr_boat cr_water cr_water_reed cr_grass cr_dirt", {"ink": "cr_lily_big cr_lily_small cr_log cr_boat", "tile": "cr_water cr_water_reed cr_grass cr_dirt"}),

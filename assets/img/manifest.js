@@ -522,7 +522,6 @@ window.ASSET_MANIFEST = {
   "v12_kart_stones": "assets/img/v12/kart_stones.png",
   "v12_kart_trail": "assets/img/v12/kart_trail.png",
   "v12_mud_crab": "assets/img/v12/mud_crab.png",
-  "v12_mud_flatfish": "assets/img/v12/mud_flatfish.png",
   "v12_mud_gim": "assets/img/v12/mud_gim.png",
   "v12_mud_gim_bundle": "assets/img/v12/mud_gim_bundle.png",
   "v12_mud_kijogae": "assets/img/v12/mud_kijogae.png",
@@ -530,7 +529,6 @@ window.ASSET_MANIFEST = {
   "v12_mud_sparkle": "assets/img/v12/mud_sparkle.png",
   "v12_mud_splash": "assets/img/v12/mud_splash.png",
   "v12_mud_tgt_crab": "assets/img/v12/mud_tgt_crab.png",
-  "v12_mud_tgt_fish": "assets/img/v12/mud_tgt_fish.png",
   "v12_mud_tgt_hit": "assets/img/v12/mud_tgt_hit.png",
   "v12_mud_tgt_kijogae": "assets/img/v12/mud_tgt_kijogae.png",
   /* ---------- 예전 그림 ---------- */
