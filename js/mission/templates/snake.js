@@ -28,7 +28,7 @@
       { id: "deliv", icon: "rabbit_pack", text: "배달 0번" },
       { id: "score", icon: "ui_coin", text: "0점" }
     ]);
-    var SP = K.sprites(["bg_cheonan_samgeori", "rabbit_peddler", "jige_bundle", "walnut", "signpost", "sparkle_m", "sparkle_gold"]);
+    var SP = K.sprites(["bg_cheonan_samgeori", "rabbit_peddler", "jige_bundle", "walnut", "signpost", "sparkle_m", "sparkle_gold", "v12_sam_seoul", "v12_sam_jeolla", "v12_sam_gyeongsang"]);   // 12차: 도착 지점 3곳(그림이 없으면 K.ALT 의 초가·기와집)
     var fx = K.fx6();
 
     var dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -74,9 +74,9 @@
       function gx(fx) { return U.clamp(Math.floor((dx + fx * iw * sc - G.ox) / G.cell), 1, G.cols - 2); }
       function gy(fy) { return U.clamp(Math.floor((dy + fy * ih * sc - G.oy) / G.cell), 1, G.rows - 2); }
       G.gates = [
-        { name: "서울", x: gx(0.47), y: 0, lx: 0.5, ly: 1.6, align: "center" },
-        { name: "전라도", x: gx(0.16), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "left" },
-        { name: "경상도", x: gx(0.86), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "right" }
+        { name: "서울", im: "v12_sam_seoul", x: gx(0.487), y: 0, lx: 0.5, ly: 1.6, align: "center" },
+        { name: "전라도", im: "v12_sam_jeolla", x: gx(0.16), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "left" },
+        { name: "경상도", im: "v12_sam_gyeongsang", x: gx(0.86), y: G.rows - 1, lx: 0.5, ly: -1.1, align: "right" }
       ];
       // 가운데 갈림길 이정표(뒤집은 그림에서 0.47, 0.58 쯤) 2칸
       var cx = gx(0.47), cy = gy(0.58);
@@ -105,6 +105,7 @@
     function spawnItem() {
       for (var k = 0; k < 60; k++) {
         var x = 1 + Math.floor(Math.random() * (G.cols - 2)), y = 1 + Math.floor(Math.random() * (G.rows - 2));
+        if (G.gates.some(function (q) { return Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 2; })) continue;   // 12차: 도착 지점 집 위에는 호두를 놓지 않음
         if (!occupied(x, y) && Math.abs(x - body[0].x) + Math.abs(y - body[0].y) > 2) { items.push({ x: x, y: y, t: 0 }); return; }
       }
     }
@@ -240,16 +241,16 @@
       ctx.fillStyle = "rgba(74,46,22,.82)"; ctx.fillRect(0, 0, W, bT); ctx.fillRect(0, bB, W, H - bB);
       ctx.fillStyle = "#3A2210"; ctx.fillRect(0, bT - lw, W, lw); ctx.fillRect(0, bB, W, lw);      // 10차 [6]: 띠 안쪽에 나무 테 두 줄(잘린 네모처럼 보이지 않게)
       ctx.fillStyle = "#E0A94A"; ctx.fillRect(0, bT - lw * 2, W, lw); ctx.fillRect(0, bB + lw, W, lw);
-      // 길 끝(배달 자리): 반짝이 그림
+      // 길 끝(배달 자리). 12차: 길과 이어진 마당 위에 집을 앉힘 — 빛은 바닥에, 그림자는 집 밑에
       G.gates.forEach(function (g, i) {
-        var on = i === target;
-        var gxp = cellX(g.x), gyp = cellY(g.y);
+        var on = i === target, full = on && carry >= NEED, gxp = cellX(g.x), gyp = cellY(g.y), q = gateFoot(g);
         if (on) {
-          var pul = 1 + Math.sin(T * 6) * 0.15;
-          K.spr(ctx, SP.sparkle_gold, gxp, gyp, c * 1.5 * pul, null, { alpha: carry >= NEED ? 1 : 0.55 });
-        } else {
-          K.spr(ctx, SP.sparkle_m, gxp, gyp, c * 0.9, null, { alpha: 0.35 });
+          var pul = 1 + Math.sin(T * 5) * 0.06;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, bT, W, bB - bT); ctx.clip(); ctx.globalAlpha = full ? 0.75 : 0.35; ctx.fillStyle = "#FFE48A"; ctx.beginPath(); ctx.ellipse(gxp, q.y + c * 0.02, c * 1.12 * pul, c * 0.42 * pul, 0, 0, 7); ctx.fill(); ctx.restore();
         }
+        ctx.fillStyle = "rgba(52,30,12,.34)"; ctx.beginPath(); ctx.ellipse(gxp, q.y - c * 0.06, q.w * 0.47, c * 0.2, 0, 0, 7); ctx.fill();
+        K.spr(ctx, SP[g.im], gxp, q.y, q.w, null, { anchor: "bottom", name: g.im });
+        if (full) K.spr(ctx, SP.sparkle_gold, gxp, q.y - q.w * 0.95 + Math.sin(T * 5) * 3, c * 0.8, null, {});
       });
       // 이정표(장식 — 지나갈 수 있음)
       K.spr(ctx, SP.signpost, cellX(G.post[0].x), cellY(G.post[1].y) + c * 0.5, c * 1.5, null, { anchor: "bottom", name: "signpost", alpha: 0.85 });
@@ -280,8 +281,9 @@
         var on = i === target, top = g.y === 0;
         var x = cellX(g.x), y = top ? G.oy / 2 + (K.isPhone() ? 6 : 4) : (G.oy + G.rows * c + H) / 2;
         var align = g.align;
-        if (align === "left") x = Math.max(x - c * 0.5, 6);
-        if (align === "right") x = Math.min(x + c * 0.5, W - 6);
+        if (top) { align = "left"; x += c * 1.15; }   // 12차: 집 옆에
+        if (!top && align === "left") x = W < 900 && !K.isPhone() ? 8 : Math.max(x - c * 0.5, 6);
+        if (align === "right") x = W < 900 && !K.isPhone() ? W - 8 : Math.min(x + c * 0.5, W - 6);
         var arrow = on && carry >= NEED ? (top ? " ▼" : " ▲") : "";
         K.text(ctx, (on ? "★ " : "") + g.name + arrow, x, y, fs, { align: align, color: on ? "#FFE066" : "#FFF4D6" });
       });
@@ -293,6 +295,7 @@
         K.text(ctx, "호두 " + NEED + "개를 모아 ★ 길로 배달해요!", W / 2, H * 0.5, ts);
       }
     }
+    function gateFoot(g) { return { y: cellY(g.y) + G.cell * (g.y === 0 ? 0.8 : 0.46), w: G.cell * 1.85 }; }
     /* 배경 캐시(크기 바뀔 때만 다시): 풀밭은 흐린 판, 흙길만 또렷한 원본 */
     function buildBg() {
       var im = SP.bg_cheonan_samgeori;
@@ -318,10 +321,24 @@
         line.forEach(function (p, k) { var q = pt(p[0], p[1]); if (k) R.x.lineTo(q[0], q[1]); else R.x.moveTo(q[0], q[1]); });
         R.x.stroke();
       });
+      /* 12차: 길 → 도착 지점을 잇는 흙길과 마당. 길 그림에서 떼어 낸 무늬를 씀 */
+      var sw = Math.round(im.width * 0.04), sh = Math.round(im.height * 0.16), z = Math.max(0.2, M.sc * d), tile = document.createElement("canvas");
+      tile.width = Math.max(8, Math.round(sw * z) * 2); tile.height = Math.max(8, Math.round(sh * z) * 2);
+      (function (x, w, h) { for (var i = 0; i < 4; i++) { x.save(); x.translate(i & 1 ? w * 2 : 0, i & 2 ? h * 2 : 0); x.scale(i & 1 ? -1 : 1, i & 2 ? -1 : 1); x.drawImage(im, im.width * 0.47, im.height * 0.76, sw, sh, 0, 0, w, h); x.restore(); } })(tile.getContext("2d"), tile.width / 2, tile.height / 2);
+      var Y = canvas(), pat = Y.x.createPattern(tile, "repeat"), c = G.cell; Y.x.lineCap = "round"; Y.x.lineJoin = "round"; if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix([1 / d, 0, 0, 1 / d, 0, 0]));
+      G.gates.forEach(function (g) {
+        if (g.y === 0) return;   // 서울 쪽은 이미 큰길 위
+        var x = cellX(g.x), y = gateFoot(g).y, best = null, bd = 1e9;
+        [[0.3, 0.72], [0.22, 0.765], [0.15, 0.8], [0.08, 0.85], [0.4, 0.665], [0.58, 0.665], [0.68, 0.72], [0.76, 0.76], [0.85, 0.8], [0.93, 0.865]].forEach(function (p) { var q = pt(p[0], p[1]); if (q[0] < c * 0.4 || q[0] > s.W - c * 0.4) return; var e = Math.hypot(q[0] - x, q[1] - y); if (e < bd) { bd = e; best = q; } });
+        [["rgba(96,58,26,.55)", 5], [pat, 0]].forEach(function (k) {
+          Y.x.strokeStyle = Y.x.fillStyle = k[0]; Y.x.lineWidth = c * 1.25 + k[1] * 2; if (best) { Y.x.beginPath(); Y.x.moveTo(best[0], best[1]); Y.x.quadraticCurveTo(x, (best[1] + y) / 2, x, y); Y.x.stroke(); }
+          Y.x.beginPath(); Y.x.ellipse(x, y, c * 1.25 + k[1], c * 0.55 + k[1], 0, 0, 7); Y.x.fill();
+        });
+      });
       R.x.globalCompositeOperation = "source-in";
       flipped(R.x, im);
       A.x.setTransform(1, 0, 0, 1, 0, 0);
-      A.x.drawImage(R.c, 0, 0);
+      A.x.drawImage(Y.c, 0, 0); A.x.drawImage(R.c, 0, 0);
       return A.c;
     }
 
