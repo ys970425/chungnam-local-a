@@ -33,3 +33,13 @@ body.lab .force-btn.force-next { font-size: 14px; min-height: 0; }
   .lab-head { justify-content: center; }
   .lab-head h1 { flex-basis: 100%; text-align: center; }
 }
+
+/* 판 도중 문제(우물) */
+.lab-quiz .pause-panel { width: min(600px, 94vw); }
+.lab-quiz h2 { font-size: clamp(18px, 2.6vw, 24px); line-height: 1.4; word-break: keep-all; }
+.lab-quiz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.lab-quiz-row .choice { min-height: 60px; white-space: normal; word-break: keep-all; line-height: 1.35; }
+.lab-quiz-row .right { background: #DDF2CF; color: #2b1a0e; }
+.lab-quiz-row .wrong { opacity: .5; }
+.lab-quiz-res { min-height: 3em; margin: 12px 0 0; color: #FFF4D6; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+@media (max-width: 480px) { .lab-quiz-row { grid-template-columns: 1fr; } }

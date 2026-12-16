@@ -3,21 +3,17 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 90, STEP = 1 / 60, GR = 30, JVY = 13.5, WVX = 10.2, HW = 0.34, HH = 0.95;
+  var D = L.D.walljump, DUR = 90, STEP = 1 / 60, GR = 30, JVY = 13.5, WVX = 10.2, HW = 0.34, HH = 0.95;
   // 아래에서 위로 읽는 네 구간. 벽을 가로지를 때 금화를 따라가면 된다.
   function Map3(lv) {
     var rows = ["#########"], cps = [], it = [], traps = [];
-    var sections = [
-      ["o","o","o","o","o","o","o","o","o","o"],
-      ["o","o","^","o","o","g","o","^","o","o"],
-      ["g","o","o","S","o","o","^","o","o","g"],
-      ["o","o","^","o","T","o","g","o","S","o"]
-    ];
+    /* 난이도마다 따로 짠 지도. 초급 = 예전 고급. 중급은 첫 구간부터 함정, 고급은 함정이 두 배로 촘촘함 */
+    var sections = ["oooooooooo oo^oogo^oo gooSoo^oog oo^oTogoSo", "oooo^oooSo oSo^ogo^oT goToSo^oSg o^oToSgo^o", "oo^oSo^oSo TS^oSgS^To g^oSTo^STg og^S^TS^S^"][lv].split(" ").map(function (t) { return t.split(""); });
     sections.forEach(function (section, si) {
       cps.push({ x: 1 + HW, y: rows.length });
       section.forEach(function (token, i) {
         var y = rows.length, side = i % 2 ? 1 : -1;
-        var active = lv === 2 || (lv === 1 && si >= 2);
+        var active = true;
         rows.push("#.......#", "#.......#");
         if (active && token === "^") {
           traps.push({ k: "burr", x: 4.5 + side * 0.6, y: y + 0.45 });
@@ -36,13 +32,13 @@
   }
   function Sim(lv) {
     var M = Map3(lv), G = { M: M, lv: lv, n: 0, T: 0, cp: 0, coins: 0, gems: 0, hurt: 0, hurts: 0, top: 1, win: false, ev: [], got: {}, p: { x: 2, y: 1, vx: 0, vy: 0, dir: 1, st: "walk" } };
-    var SL = [0.48, 0.72, 0.95][lv], WALK = 3;
+    var SL = D.slide[lv], WALK = 3;
     function B(x, y) { if (x < 0 || x > 8) return true; var r = M.rows[y]; return y < 0 || !!(r && r[x] === "#"); }
     function box(x, y) { for (var i = Math.floor(x - HW); i <= Math.floor(x + HW); i++) for (var j = Math.floor(y + 0.001); j <= Math.floor(y + HH); j++) if (B(i, j)) return true; return false; }
     G.trapAt = function (q, T) {
       if (q.k === "burr") return { x: q.x, y: q.y, r: 0.4 };
-      if (q.k === "stone") { var w = q.x1 - q.x0, v = [1.3, 1.8, 2.3][lv], u = (T * v) % (2 * w); return { x: q.x0 + (u < w ? u : 2 * w - u), y: q.y, r: 0.42, d: u < w ? 1 : -1, a: T * v / 0.45 }; }
-      var t = T % 3.4; return { x: q.x, y: q.y - Math.max(0, t - 0.9) * 6.5, r: t > 0.9 && t < 2.3 ? 0.38 : 0, warn: t <= 0.9, a: t * 4 };
+      if (q.k === "stone") { var w = q.x1 - q.x0, v = D.stone[lv], u = (T * v) % (2 * w); return { x: q.x0 + (u < w ? u : 2 * w - u), y: q.y, r: 0.42, d: u < w ? 1 : -1, a: T * v / 0.45 }; }
+      var t = T % D.tile[lv]; return { x: q.x, y: q.y - Math.max(0, t - 0.9) * 6.5, r: t > 0.9 && t < 2.3 ? 0.38 : 0, warn: t <= 0.9, a: t * 4 };
     };
     G.can = function () { return G.hurt <= 0 && G.p.st !== "air"; };
     G.jump = function () {
@@ -85,7 +81,7 @@
   /* 길 찾기: 붙어 있을 때 0.1초마다 "뛰기/기다리기"를 골라 안 다치고 꼭대기까지. 찾은 길 = 뛸 때의 걸음 번호 */
   function solve(lv, all) {
     var G = Sim(lv), open = [{ s: G.save(), path: [] }], seen = {}, n = 0;
-    while (open.length && n++ < 60000) {
+    while (open.length && n++ < (all ? 250000 : 60000)) {
       var bi = open.length - 1; if (all && n % 2) bi = (n * 7919) % open.length; else for (var i = Math.max(0, open.length - 400); i < open.length; i++) if (open[i].s.p.y - open[i].s.T * 0.25 > open[bi].s.p.y - open[bi].s.T * 0.25) bi = i;
       var c = open.splice(bi, 1)[0];
       for (var a = 0; a < 2; a++) {
@@ -101,14 +97,14 @@
     if (all) return { got: Object.keys(G.got).length, items: G.M.items.length, miss: G.M.items.filter(function (q, i) { return !G.got[i]; }).map(function (q) { return [q.x, q.y, q.g].join(); }) };
     return { ok: false, n: n, top: Math.max.apply(null, Object.keys(seen).map(function (k) { return +k.split(",")[0] / 4; })) };
   }
-  L.checks.walljump = function () { return [0, 1, 2].map(function (lv) { var r = solve(lv), a = solve(lv, 1); return { lv: lv, items: a.got + '/' + a.items, miss: a.miss, ok: r.ok, sec: r.sec && +r.sec.toFixed(1), jumps: r.jumps, n: r.n, top: r.top, rows: Map3(lv).H }; }); };
+  L.checks.walljump = function () { return [0, 1, 2].map(function (lv) { var r = solve(lv), a = solve(lv, 1), blind = 0, up = 0, hurts = 0; for (var i = 0; i < 40; i++) { var B = Sim(lv), rn = L.rng(i + 1), w = 0.3; while (B.T < DUR && !B.win) { if (B.can()) { if ((w -= STEP) <= 0) { B.jump(); w = 0.12 + rn() * 0.5; } } B.step(); B.ev.length = 0; } blind += B.win ? 1 : 0; up += B.top / B.M.H; hurts += B.hurts; } return { lv: lv, "함정을 안 보고 뛰는 사람": blind + "/40 완주, 평균 " + Math.round(up / 0.4) + "% 높이, 부딪힘 " + (hurts / 40).toFixed(1), items: a.got + '/' + a.items, miss: a.miss, ok: r.ok, sec: r.sec && +r.sec.toFixed(1), jumps: r.jumps, n: r.n, top: r.top, rows: Map3(lv).H }; }); };
 
   function run(api, cfg) {
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 1.2, aspectPhone: 1.35, flex: 1.1, flexPhone: 1.35 }), fx = K.fx6(), G = Sim(lv), M = G.M, acc = 0, over = false, cam = 0, T = 0, pool = null, left = DUR, bot = L.bot() || K.ff() ? solve(lv).path || [] : [], bi = 0, botOn = L.bot(), dust = [];
     var I = L.imgs("wj_block wj_block_moss wj_burr wj_coin wj_gem wj_goal wj_stone wj_tile wj_rabbit_cling wj_rabbit_fall wj_rabbit_hurt wj_rabbit_jump wj_rabbit_stand wj_rabbit_walk_1 wj_rabbit_walk_2 wj_rabbit_walk_3 fx_dust tex_wall tex_wall_moss tex_wall_rough tex_roof_wall wj_slab wj_crenel wj_ladder wj_hay fp_brazier road_flags fp_flag_yellow fp_flag_blue bird_magpie_1 bird_magpie_2 onggi_brown onggi_dark"), SKY = K.sprites(["bg_asan_steam"]);
     s.hudDefs([{ id: "h", icon: "v10_wj_goal", text: "0%" }, { id: "c", icon: "v10_wj_coin", text: "0" }, { id: "g", icon: "v10_wj_gem", text: "0" }]);
-    function press() { if (!over) pool = 0.34; }
+    function press() { if (!over) pool = D.early[lv]; }
     api.cleanup(K.keys({ " ": press, ArrowUp: press, Enter: press }));
     K.holdButtons(s.controls, [{ id: "j", label: "뛰기 ▲", cls: "wide" }], function (id, on) { if (on) press(); });
     s.canvas.style.touchAction = "none"; s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); press(); });
@@ -186,18 +182,6 @@
     var loop = K.loop(function (dt) { update(dt); draw(); }); api.cleanup(function () { loop.stop(); });
     api.timer(DUR, function (l) { left = l; if (l === 15) api.say("15초 남았어요!", "point"); }, function () { if (over) return; over = true; L.end(api, fx, s, G.score(0), "시간이 다 됐어요! " + Math.round(G.top / M.goal.y * 100) + "% 올라갔어요.", "good"); });
     api.say("단추 하나로 뛰어요. 벽에 붙으면 반대쪽으로 뛰어요!", "point");
-  }
-  // 이 게임을 선택한 경우에만 설명 카드의 규칙과 그림을 맞춘다.
-  if (new URLSearchParams(location.search).get("g") === "walljump") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var board = document.querySelector(".howto-board");
-      if (!board) return;
-      board.querySelector(".howto-rule").textContent = "벽에 붙으면 점프! 꼭대기 깃발까지 올라가요.";
-      board.querySelector(".howto-more p").textContent = "첫 구간은 금화를 모으며 연습해요. 초급은 끝까지 함정이 없고, 중급은 3구간, 고급은 2구간부터 조심해요.";
-      if (Level.get() === "beginner") {
-        board.querySelectorAll(".howto-items li:nth-child(n+3)").forEach(function (li) { li.remove(); });
-      }
-    }, { once: true });
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_walljump = run;
 })();

@@ -286,7 +286,7 @@
     function playRound(i) {
       var round = mission.rounds[i];
       clear(); scr("play");
-      var timers = [], finished = false, paused = false, curTimer = null;
+      var timers = [], finished = false, paused = false, frozen = false, curTimer = null;
       if (window.MissionKit) MissionKit.paused = false;
       if (mission.draft && window.MissionKit) {
         MissionKit.GRAY = Object.assign({}, mission.grayNames || {}, round.grayNames || {});
@@ -362,6 +362,8 @@
           curTimer = { stop: function () { clearInterval(t); }, left: function () { return left; } };
           return curTimer;
         },
+        /* 13차: 판 안의 작은 창(우물 문제 등)이 떠 있는 동안 게임과 시간을 멈춤. 일시정지 판넬은 안 뜸 */
+        freeze: function (on) { if (finished) return; frozen = !!on; paused = !!on || !!pauseBox; if (window.MissionKit) MissionKit.paused = paused; },
         /* 판이 어떻게 끝나든(자동 확인 포함) 꼭 부를 정리 함수 등록 */
         cleanup: function (fn) { timers.push(fn); },
         finish: function (points) {
@@ -380,7 +382,7 @@
          나무 판넬: 계속하기 / 처음부터 / 지도로 (+ 강제 진행이 켜져 있으면 "이 판 넘기기 ▶" — 쓰면 점수 저장 안 함) */
       var pauseBox = null;
       function pause() {
-        if (finished || paused) return;
+        if (finished || paused || frozen) return;
         paused = true;
         if (window.MissionKit) MissionKit.paused = true;
         pauseAudio();
@@ -412,7 +414,7 @@
       }
       function onKey(e) {
         if (finished) return;
-        if (e.key === "p" || e.key === "P" || e.key === "ㅔ" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (paused) resume(); else pause(); }   // ㅔ = 한글 입력 상태의 P 자리
+        if (e.key === "p" || e.key === "P" || e.key === "ㅔ" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (frozen) return; if (paused) resume(); else pause(); }   // ㅔ = 한글 입력 상태의 P 자리
       }
       function onVis() { if (document.hidden) pause(); }
       document.addEventListener("keydown", onKey, true);

@@ -12,6 +12,20 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = { checks: {} }, LV = { beginner: 0, normal: 1, hard: 2 };
+  /* ===== 난이도 표(13차, 사용자 기준) =====
+     초급 = 초등 저학년 · 중급 = 초등 고학년 · 고급 = 중·고등학생.  예전 고급이 지금의 초급. 중급·고급은 확실히 어렵게.
+     값은 [초급, 중급, 고급] 차례. 게임 파일에는 숫자를 적지 않고 var D = L.D.게임이름 으로 읽음 → 난이도는 여기 한곳만 고치면 됨.
+     Codex 게임(birds·dig·mudthrow·garlicfarm·water·loom)도 이 기준에 맞추고, 값은 자기 파일 맨 위 표에 모아 두면 됨(합칠 때 여기로 옮김). */
+  L.D = {
+    kart: { pace: [66, 75, 84],                                          // 최고 속력(초당 길 조각)
+      limit: [[35, 32, 32], [27, 23, 23], [23, 19.5, 19.5]],             // 관문마다 받는 시간(초)
+      gap: [[88, 35], [62, 26], [44, 18]],                               // 길 위 장애물 사이(조각: 기본, 더해지는 무작위)
+      rival: [40, 52, 62] },                                             // 앞지른 뒤 경쟁 카트가 따라오는 빠르기
+    mud: { tol: [0.1, 0.078, 0.06], move: [0.6, 0.8, 1], amp: [0.105, 0.12, 0.14], v: [0.16, 0.21, 0.27], goldV: [0.34, 0.4, 0.48], charge: [1.15, 0.95, 0.78] },
+    fort: { size: [15, 15, 17], dur: [90, 90, 100], geese: [2, 3, 5], gooseV: [0.22, 0.32, 0.44], chase: [1.3, 1.8, 2.3], wells: [1, 2, 2], mapFlags: [1, 1, 0] },   // chase = 가까이 오면 빨라지는 배수, mapFlags 0 = 지도에 깃발이 안 보임
+    walljump: { slide: [0.95, 1.35, 1.8], stone: [2.3, 2.9, 3.6], tile: [3.4, 2.8, 2.3], early: [0.34, 0.2, 0.12] },   // early = 조금 일찍 눌러도 받아 주는 시간
+    shop: { n: [9, 9, 9], grow: [[8, 15], [7, 13], [6, 11]], wet: [[6, 9], [5, 7.5], [4, 6]], trouble: [1.5, 2, 2.6], win: [4, 3, 2.2] }
+  };
   L.lv = function (cfg) { var v = LV[(cfg || {}).level]; return v === undefined ? 1 : v; };
   L.rng = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   L.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -125,6 +139,23 @@
     if (kind !== "none") fx.judge(s.W / 2, s.H * 0.42, kind || "clear");
     if (text) api.say(text, "cheer");
     api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, ms || 1500);
+  };
+  /* 판 도중에 뜨는 4지선다 1개(시간은 멈춤). q = { q, a: [정답이 맨 앞인 보기 4개], ex }. 틀리면 그 보기만 지우고 다시 고름. 맞히면 ok() */
+  L.quiz = function (api, q, title, ok) {
+    if (document.querySelector(".lab-quiz")) return;
+    var host = document.createElement("div"), list = q.a.map(function (t, i) { return { t: t, ok: !i }; }).sort(function () { return Math.random() - 0.5; });
+    host.className = "pause-veil lab-quiz"; host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", title);
+    host.innerHTML = '<div class="pause-panel"><p class="pause-sub"></p><h2></h2><div class="lab-quiz-row"></div><p class="lab-quiz-res" aria-live="polite"></p></div>';
+    host.querySelector(".pause-sub").textContent = title; host.querySelector("h2").textContent = q.q;
+    var row = host.querySelector(".lab-quiz-row"), res = host.querySelector(".lab-quiz-res"), t = 0;
+    function close() { clearTimeout(t); document.removeEventListener("keydown", key, true); if (host.parentNode) host.parentNode.removeChild(host); }
+    function pick(b, o) {
+      if (o.ok) { b.classList.add("right"); row.querySelectorAll("button").forEach(function (e) { e.disabled = true; }); res.textContent = "맞았어요! " + q.ex; api.freeze(false); K.sfx("ok"); api.freeze(true); t = setTimeout(function () { close(); api.freeze(false); ok(); }, 2200); }
+      else { b.disabled = true; b.classList.add("wrong"); res.textContent = "아쉬워요. 다시 골라 봐요!"; }
+    }
+    function key(e) { var i = "1234".indexOf(e.key); if (e.key && e.key.length === 1 && i >= 0) { e.preventDefault(); e.stopPropagation(); var b = row.children[i]; if (b && !b.disabled) b.click(); } }
+    list.forEach(function (o, i) { var b = document.createElement("button"); b.type = "button"; b.className = "btn choice"; b.textContent = (i + 1) + ". " + o.t; b.onclick = function () { pick(b, o); }; row.appendChild(b); });
+    document.body.appendChild(host); document.addEventListener("keydown", key, true); api.freeze(true); api.cleanup(close); row.children[0].focus();
   };
   L.begin = function () { L._over = false; L.result(null); };
   /* 12차: 게임 파일이 자기 설명 카드·결과 글을 직접 줄 수 있음(화면을 뒤져 고치지 않아도 됨)

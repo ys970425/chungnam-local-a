@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 80, N = [6, 8, 9], COLS = [3, 4, 3], COLSP = [2, 2, 3];
-  var GROW = [[11, 17], [9, 16], [8, 15]], WET = [[9, 13], [7, 11], [6, 9]], TROUBLE = [0.6, 1.1, 1.5], WIN = [7, 5, 4], SPEED = [4.2, 4.6, 5], WORK = 0.32, FADE = 9, LOW = 0.4, UNIT = [60, 60, 60];
+  var DUR = 80, D = L.D.shop, N = D.n, COLS = [3, 3, 3], COLSP = [3, 3, 3];
+  var GROW = D.grow, WET = D.wet, TROUBLE = D.trouble, WIN = D.win, SPEED = [5, 5, 5], WORK = 0.32, FADE = 9, LOW = 0.4, UNIT = [60, 60, 60];
   function Sim(lv, seed, cols) {
     var rnd = L.rng(seed), n = N[lv], G = { lv: lv, T: 0, cols: cols, rows: Math.ceil(n / cols), p: [], q: [], act: 0, n: 0, good: 0, pts: 0, ev: [], x: cols / 2, y: Math.ceil(n / cols) / 2, face: "down", go1: false }, i;
     function r2(a) { return a[0] + rnd() * (a[1] - a[0]); }

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 60, CHARGE = 1.15;   // CHARGE = 힘이 다 차는 시간(초)
+  var DD = L.D.mud, DUR = 60;   // CHARGE = 힘이 다 차는 시간(초)
   // 전용 그림이 없는 과녁은 기존 통과 이름표를 함께 쓴다.
   var KIND = {
     gim: { name: "김", note: "김 · 대천김", id: "v12_mud_gim_bundle", w: 0.22, pt: 30 },
@@ -12,7 +12,7 @@
     webfoot: { name: "주꾸미", note: "주꾸미 · 보령 특산물", id: "tgt_drum", w: 0.22, pt: 40 },
     red: { id: "balloon_red", w: 0.16, pt: 35, air: 0.13, balloon: true }, blue: { id: "balloon_blue", w: 0.16, pt: 35, air: 0.13, balloon: true }, gold: { id: "balloon_gold", w: 0.22, pt: 100, air: 0.37, balloon: true, move: true }
   };
-  var TOL = [0.17, 0.13, 0.1];   // 거리 어긋남을 봐주는 폭(0~1)
+  var TOL = DD.tol;   // 거리 어긋남을 봐주는 폭(0~1)
   // 방향키 한 번에 한 줄 이동. 모든 표적은 조준 가능한 줄 안에서만 움직인다.
   var ROW = [0.2, 0.54, 0.88], BONUS = [1, 1.2, 1.5], SLOT = [[1,-0.76],[0,-0.38],[2,0],[0,0.38],[1,0.76]];
   function meters(d) { return 3 + (d - 0.2) / 0.68 * 6; }
@@ -20,8 +20,8 @@
     var rnd = L.rng(seed), G = { lv: lv, T: 0, bag: {}, flights: [], lane: 2, aim: 0, pow: 0, hold: false, ball: null, tg: [], splats: [], pts: 0, hits: 0, miss: 0, combo: 0, cool: 0, ev: [], gold: 8 };
     /* d: 0 = 바로 앞, 1 = 맨 뒤. x: -1~1(진흙 밭 폭) */
     G.spawn = function (k, sl) {
-      var D = KIND[k], gold = k === "gold", q = gold ? [2, rnd() < 0.5 ? -0.38 : 0.38] : SLOT[sl], mv = gold || D.move || rnd() < [0, 0.3, 0.6][lv];
-      G.tg.push({ k: k, D: D, sl: gold ? -1 : sl, row: q[0], d: ROW[q[0]], x: q[1], x0: gold ? 0 : q[1], amp: gold ? 0.45 : [0, 0.06, 0.105][lv], pt: Math.round(D.pt * BONUS[q[0]] / 5) * 5, vx: mv ? (rnd() < 0.5 ? -1 : 1) * (gold ? [0.2, 0.26, 0.34] : [0.07, 0.11, 0.16])[lv] : 0, t: 0, dead: 0, ph: rnd() * 6 });
+      var D = KIND[k], gold = k === "gold", q = gold ? [2, rnd() < 0.5 ? -0.38 : 0.38] : SLOT[sl], mv = gold || D.move || rnd() < DD.move[lv];
+      G.tg.push({ k: k, D: D, sl: gold ? -1 : sl, row: q[0], d: ROW[q[0]], x: q[1], x0: gold ? 0 : q[1], amp: gold ? 0.45 : DD.amp[lv], pt: Math.round(D.pt * BONUS[q[0]] / 5) * 5, vx: mv ? (rnd() < 0.5 ? -1 : 1) * (gold ? DD.goldV : DD.v)[lv] : 0, t: 0, dead: 0, ph: rnd() * 6 });
     };
     var BAG = ["gim", "kijogae", "crab", "oyster", "webfoot"], bi = Math.floor(rnd() * 5), wait = SLOT.map(function () { return 0; });
     function next(sl) { G.spawn(BAG[(sl + bi) % BAG.length], sl); }
@@ -34,7 +34,7 @@
     G.step = function (dt) {
       G.T += dt; if (G.cool > 0 && !G.ball) G.cool -= dt;
       G.flights = G.flights.filter(function (f) { return G.T - f.start < 0.7; });
-      if (G.hold) { G.pow += G.dir * dt / CHARGE; if (G.pow >= 1) { G.pow = 1; G.dir = -1; } if (G.pow <= 0) { G.pow = 0; G.dir = 1; } }   // 다 차면 다시 줄어듦(한 번 더 노릴 수 있게)
+      if (G.hold) { G.pow += G.dir * dt / DD.charge[lv]; if (G.pow >= 1) { G.pow = 1; G.dir = -1; } if (G.pow <= 0) { G.pow = 0; G.dir = 1; } }   // 다 차면 다시 줄어듦(한 번 더 노릴 수 있게)
       if (G.T > G.gold) { G.gold = G.T + 14; G.spawn("gold"); }
       G.tg.forEach(function (o) { o.t += dt; if (o.dead) o.dead += dt; else { o.x += o.vx * dt; if (Math.abs(o.x - o.x0) > o.amp) { o.x = L.clamp(o.x, o.x0 - o.amp, o.x0 + o.amp); o.vx *= -1; } } });
       G.tg = G.tg.filter(function (o) { return o.dead < 0.5 && !(o.k === "gold" && o.t > 9 && !o.dead); });

@@ -3,7 +3,15 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 90, SIZE = [11, 13, 15], GEESE = 2;
+  var F0 = L.D.fort, SIZE = F0.size;
+  /* 우물 문제(서산). 다른 지역에서 쓸 때는 config.quiz 로 바꿈. 보기의 맨 앞이 정답(화면에서는 섞임). 출처는 docs/보고서.md */
+  var QUIZ = [
+    { q: "해미읍성에는 성문이 몇 곳 있을까요?", a: ["3곳", "1곳", "5곳", "8곳"], ex: "동쪽, 남쪽, 서쪽에 성문이 있어요." },
+    { q: "해미읍성은 어느 때 완성되었을까요?", a: ["조선 시대", "고려 시대", "백제 시대", "고조선 시대"], ex: "조선 성종 22년(1491)에 완성했어요." },
+    { q: "서산 앞바다에서 감태를 뜯는 때는 언제일까요?", a: ["추운 겨울", "더운 여름", "비 많은 장마철", "단풍 드는 가을"], ex: "12월에서 3월까지 추운 때에 뜯어요." },
+    { q: "서산이 전국 생산량의 33%를 차지하는 농산물은 무엇일까요?", a: ["생강", "감자", "당근", "고구마"], ex: "서산은 우리나라에서 생강이 많이 나는 곳이에요." },
+    { q: "서산 6쪽마늘은 언제 거둘까요?", a: ["6월", "1월", "3월", "12월"], ex: "가을에 심어 이듬해 6월에 거두어요." }
+  ];
   var D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   function bfs(M, sx, sy, block) {
     var n = M.n, dist = new Int32Array(n * n).fill(-1), q = [sy * n + sx]; dist[q[0]] = 0;
@@ -34,17 +42,22 @@
       for (i = 0; i < n * n; i++) if (M.w[i] === 1) { var r = rnd(); M.w[i] = r < 0.5 ? 1 : r < 0.72 ? 2 : r < 0.86 ? 3 : 4; }
       // 거위: 길 3칸을 막아도 모든 깃발·문에 갈 수 있는 곳에만
       var geese = [], blocked = {}, must = flags.concat([gate.from]);
-      for (g = 0; g < 500 && geese.length < GEESE; g++) {
+      for (g = 0; g < 500 && geese.length < F0.geese[lv]; g++) {
         var s = Math.floor(rnd() * n * n), dr = rnd() < 0.5 ? 1 : n, cells = [s, s + dr, s + 2 * dr];
         if (cells.some(function (q) { return q >= n * n || M.w[q] || blocked[q] || must.indexOf(q) >= 0 || dist[q] < 4; })) continue;
         var b = Object.assign({}, blocked); cells.forEach(function (q) { b[q] = 1; }); var ds = bfs(M, 1, 1, b);
         if (must.every(function (m) { return ds[m] >= 0; })) { blocked = b; geese.push({ a: cells[0], b: cells[2], p: rnd(), dir: 1 }); }
       }
       var used = must.concat(Object.keys(blocked).map(Number)), deco = [], chest = [];
-      far.forEach(function (c) { if (used.indexOf(c) < 0 && rnd() < 0.5) { if (chest.length < 2) chest.push(c); else if (deco.length < 5) deco.push({ c: c, id: rnd() < 0.6 ? "fp_brazier" : "fp_well" }); } });
+      far.forEach(function (c) { if (used.indexOf(c) < 0 && rnd() < 0.5) { if (chest.length < 2) chest.push(c); else if (deco.length < 3) deco.push({ c: c, id: "fp_brazier" }); } });
+      // 우물: 깃발로 가는 길 위 외길을 막음. 문제를 맞히면 사라짐
+      var well = [], way = {}; flags.forEach(function (f) { var q = f; while (dist[q] > 0) { way[q] = 1; q = [q - 1, q + 1, q - n, q + n].filter(function (z) { return dist[z] === dist[q] - 1; })[0]; } });
+      var wc = Object.keys(way).map(Number).filter(function (q) { return dist[q] >= 4 && must.indexOf(q) < 0 && !blocked[q] && chest.indexOf(q) < 0 && !deco.some(function (o) { return o.c === q; }) && [q - 1, q + 1, q - n, q + n].filter(function (z) { return !M.w[z]; }).length === 2; });
+      while (wc.length && well.length < F0.wells[lv]) { var wq = wc.splice(Math.floor(rnd() * wc.length), 1)[0]; if (well.every(function (o) { return Math.abs(o % n - wq % n) + Math.abs(((o / n) | 0) - ((wq / n) | 0)) >= 5; })) well.push(wq); }
+      M.well = well;
       M.flags = flags; M.gate = gate; M.geese = geese; M.blocked = blocked; M.deco = deco; M.chest = chest; M.dist = dist;
       // 꾸미기(길을 막지 않음): 벽 쪽에 붙은 작은 물건, 담 위로 솟은 소나무
-      var prop = [], tree = [], PR = ["onggi_brown", "road_stones", "onggi_dark", "road_hay", "onggi_gray", "obs_rock", "road_crate"], keep = must.concat(chest, deco.map(function (q) { return q.c; }), [n + 1]);
+      var prop = [], tree = [], PR = ["onggi_brown", "road_stones", "onggi_dark", "road_hay", "onggi_gray", "obs_rock", "road_crate"], keep = must.concat(chest, well, deco.map(function (q) { return q.c; }), [n + 1]);
       for (i = 0; i < n * n; i++) {
         var X = i % n, Y = (i / n) | 0;
         if (!M.w[i] && keep.indexOf(i) < 0 && rnd() < 0.42) { var wd = D4.filter(function (d) { var v = M.w[(Y + d[1]) * n + X + d[0]]; return v && v !== 9; }); if (wd.length) { var e = wd[Math.floor(rnd() * wd.length)], sh = (rnd() - 0.5) * 0.5; prop.push({ x: X + 0.5 + e[0] * 0.39 + (e[1] ? sh : 0), y: Y + 0.5 + e[1] * 0.39 + (e[0] ? sh : 0), id: PR[Math.floor(rnd() * PR.length)] }); } }
@@ -63,18 +76,18 @@
   }
   L.checks.fort = function () {
     return [0, 1, 2].map(function (lv) {
-      var n = 300, ok = 0, mx = 0, g = 0;
-      for (var i = 0; i < n; i++) { var M = build(lv, i + 1); if (!M) continue; var r = route(M); if (r < 1e8) { ok++; mx = Math.max(mx, r); } g += M.geese.length; }
-      return { lv: lv, n: n, ok: ok, maxSteps: mx, maxSec: +(mx / SPEED).toFixed(0), geese: +(g / n).toFixed(1) };
+      var n = 300, ok = 0, mx = 0, g = 0, w = 0;
+      for (var i = 0; i < n; i++) { var M = build(lv, i + 1); if (!M) continue; var r = route(M); if (r < 1e8) { ok++; mx = Math.max(mx, r); } g += M.geese.length; w += M.well.length; }
+      return { lv: lv, n: n, ok: ok, maxSteps: mx, maxSec: +(mx / SPEED).toFixed(0), geese: +(g / n).toFixed(1), wells: +(w / n).toFixed(1), limit: F0.dur[lv] };
     });
   };
   var SPEED = 2.5, TURN = 1.9;
 
   function run(api, cfg) {
     L.begin();
-    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.15, flex: 1.0, flexPhone: 1.35 }), lo = L.low(s, 300), fx = K.fx6(), M = build(lv, L.seed() + 1), n = M.n, T = 0, over = false, BOT = L.bot();
-    var I = L.imgs("v12_fort_gate_1 v12_fort_gate_2 v12_fort_gate_3 v12_fort_gate_4 v12_fort_gate_5 v12_fort_shield v12_fort_compass v12_fort_coins v12_fort_boots v12_fort_snail v12_fort_fog tex_wall tex_wall_moss tex_wall_rough tex_roof_wall tex_gate tex_floor tex_cobble race_sky fp_flag_red fp_flag_blue fp_flag_yellow fp_goose_1 fp_goose_2 fp_brazier fp_well fp_chest onggi_brown onggi_dark onggi_gray road_stones road_hay road_crate road_pine obs_rock bird_magpie_1 bird_magpie_2"), WT = [null, ["tex_wall", "tex_wall", "tex_wall"], ["tex_wall_moss", "tex_wall", "tex_wall_moss"], ["tex_wall_rough", "tex_wall_rough", "tex_wall_rough"], ["tex_roof_wall", "tex_wall", "tex_wall"]];
-    var P = { x: 1.5, y: 1.5, a: 0 }, FL = M.flags.map(function (c, i) { return { c: c, id: ["fp_flag_red", "fp_flag_blue", "fp_flag_yellow"][i], got: false }; }), CH = M.chest.map(function (c) { return { c: c, got: false }; }), seen = {}, backs = 0, safe = 0, bonus = 0, leftT = DUR, img, buf, zb, gc = document.createElement("canvas");
+    var lv = L.lv(cfg), DUR = F0.dur[lv], s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.15, flex: 1.0, flexPhone: 1.35 }), lo = L.low(s, 300), fx = K.fx6(), M = build(lv, L.seed() + 1), n = M.n, T = 0, over = false, BOT = L.bot();
+    var I = L.imgs("v12_fort_gate_1 v12_fort_gate_2 v12_fort_gate_3 v12_fort_gate_4 v12_fort_gate_5 v12_fort_shield v12_fort_compass v12_fort_coins v12_fort_boots v12_fort_snail v12_fort_fog tex_wall tex_wall_moss tex_wall_rough tex_roof_wall tex_gate tex_floor tex_cobble race_sky fp_flag_red fp_flag_blue fp_flag_yellow v12_fort_goose_walk_1 v12_fort_goose_walk_2 v12_fort_goose_chase_1 v12_fort_goose_chase_2 fp_brazier fp_well fp_chest onggi_brown onggi_dark onggi_gray road_stones road_hay road_crate road_pine obs_rock bird_magpie_1 bird_magpie_2"), WT = [null, ["tex_wall", "tex_wall", "tex_wall"], ["tex_wall_moss", "tex_wall", "tex_wall_moss"], ["tex_wall_rough", "tex_wall_rough", "tex_wall_rough"], ["tex_roof_wall", "tex_wall", "tex_wall"]];
+    var P = { x: 1.5, y: 1.5, a: 0 }, FL = M.flags.map(function (c, i) { return { c: c, id: ["fp_flag_red", "fp_flag_blue", "fp_flag_yellow"][i], got: false }; }), CH = M.chest.map(function (c) { return { c: c, got: false }; }), WL = M.well.map(function (c) { return { c: c, got: false }; }), QS = (cfg.quiz || QUIZ).slice().sort(function () { return Math.random() - 0.5; }), asked = 0, seen = {}, backs = 0, safe = 0, bonus = 0, leftT = DUR, img, buf, zb, gc = document.createElement("canvas");
     for (var a0 = 0; a0 < 4; a0++) if (!M.w[(1 + D4[a0][1]) * n + 1 + D4[a0][0]]) { P.a = a0 * Math.PI / 2; break; }
     s.hudDefs([{ id: "flag", icon: "v10_fp_flag_red", text: "0/3" }, { id: "gate", icon: "v10_tex_gate", text: "닫힘" }]);
     var key = { u: 0, d: 0, l: 0, r: 0 }, map = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" }, km = { _hold: true };
@@ -84,8 +97,13 @@
     s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); drag = s.toLocal(e).x; try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
     s.canvas.addEventListener("pointermove", function (e) { if (drag !== null) { var x = s.toLocal(e).x; P.a -= (x - drag) / s.W * 2.4; drag = x; } });
     ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { drag = null; }); });
-    s.onResize = function () { lo.fit(); }; if (Store.testMode) L.G = P;
-    function solid(x, y) { return M.w[Math.floor(y) * n + Math.floor(x)] > 0; }
+    s.onResize = function () { lo.fit(); }; if (Store.testMode) { L.G = P; L.GM = M; }
+    function solid(x, y) { var c = Math.floor(y) * n + Math.floor(x); return M.w[c] > 0 || WL.some(function (q) { return !q.got && q.c === c; }); }
+    function well(q) {
+      function done() { q.got = true; fx.judge(s.W / 2, s.H * 0.4, "great", "우물이 사라졌어요!"); K.sfx("item"); }
+      if (BOT || stepBot) return done();
+      key.u = key.d = key.l = key.r = 0; drag = null; L.quiz(api, QS[asked++ % QS.length], "우물이 낸 문제 · 맞히면 길이 열려요", done);
+    }
     function got() { return FL.filter(function (f) { return f.got; }).length; }
     function move(dx, dy) { var r = 0.34; if (!solid(P.x + dx + Math.sign(dx) * r, P.y - r) && !solid(P.x + dx + Math.sign(dx) * r, P.y + r)) P.x += dx; if (!solid(P.x - r, P.y + dy + Math.sign(dy) * r) && !solid(P.x + r, P.y + dy + Math.sign(dy) * r)) P.y += dy; }
     function near(c, r) { return Math.hypot(c % n + 0.5 - P.x, ((c / n) | 0) + 0.5 - P.y) < r; }
@@ -125,9 +143,10 @@
       if (f) move(Math.cos(P.a) * f * speed * (f < 0 ? 0.7 : 1) * dt, Math.sin(P.a) * f * speed * (f < 0 ? 0.7 : 1) * dt);
       var c = Math.floor(P.y) * n + Math.floor(P.x); seen[c] = 1;
       FL.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; fx.judge(s.W / 2, s.H * 0.4, "great", "깃발 " + got() + "/3"); K.sfx("item"); api.say(got() === 3 ? "깃발을 다 모았어요! 이제 성문을 찾아요." : "깃발을 찾았어요! " + (3 - got()) + "개 남았어요.", "cheer"); } });
+      WL.forEach(function (q) { if (!q.got && near(q.c, 0.95)) well(q); });
       CH.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; treasure(); } });
       M.geese.forEach(function (g) {
-        g.p += g.dir * dt * 0.22; if (g.p > 1) { g.p = 1; g.dir = -1; } if (g.p < 0) { g.p = 0; g.dir = 1; }
+        var o0 = goose(g); g.mad = safe <= 0 && Math.hypot(o0.x - P.x, o0.y - P.y) < 3; g.p += g.dir * dt * F0.gooseV[lv] * (g.mad ? F0.chase[lv] : 1); if (g.p > 1) { g.p = 1; g.dir = -1; } if (g.p < 0) { g.p = 0; g.dir = 1; }
         var o = goose(g); if (safe <= 0 && !active("shield") && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) { P.x = P.y = 1.5; safe = 2; backs++;  fx.judge(s.W / 2, s.H * 0.4, "miss", "꽥! 처음 자리로"); api.say("거위를 만나 처음 자리로 돌아왔어요. 깃발은 그대로예요.", "sad"); }
       });
       if (got() === 3 && Math.floor(P.y) * n + n - 2 === M.gate.from && c === M.gate.from && P.x > n - 1.55) { opening = 0.001; K.sfx("item"); api.say("성문이 열려요!", "cheer"); }
@@ -147,6 +166,7 @@
     }
     var stepBot = false;
     function finish(win) { if (over) return; over = true; L.end(api, fx, s, win ? 560 + Math.min(300, Math.max(0, leftT) * 8) + bonus * 50 + (backs ? 0 : 40) : got() * 130 + bonus * 50, win ? "성문을 나왔어요! " + Math.round(T) + "초 걸렸어요." : "시간이 다 됐어요! 깃발 " + got() + "개를 찾았어요.", win ? "clear" : "good"); }
+    function mirror(t) { if (!t._m) { var m = document.createElement("canvas"), q = m.getContext("2d"); m.width = t.width; m.height = t.height; q.translate(t.width, 0); q.scale(-1, 1); q.drawImage(t, 0, 0); t._m = m; } return t._m; }
     function draw() {
       var W = lo.W, H = lo.H, x = lo.ctx, TX = WT.map(function (t, i) { return t ? L.wall("w" + i, t.map(I), 1) : null; }), TD = WT.map(function (t, i) { return t ? L.wall("w" + i, t.map(I), 0.8) : null; }), GR = [I("tex_wall"), I("tex_wall"), I("tex_wall")], GT = L.wall("gate", GR, 1, I("tex_gate")), FT = floors || L.mips(I("tex_cobble"), 0.95, 4, 2), FD = floors || L.mips(I("tex_floor"), 1, 4, 2), sky = I("race_sky");
       if (!TX[1] || !TX[2] || !TX[4] || !GT || !FT || !FD || !sky || !sky.ok) return;
@@ -184,10 +204,10 @@
       // 물건·거위: 먼 것부터, 벽에 가린 세로줄은 빼고
       var B = []; function add(c, id, h, up) { B.push({ x: c % n + 0.5, y: ((c / n) | 0) + 0.5, id: id, h: h, up: up || 0 }); }
       FL.forEach(function (f) { if (!f.got) add(f.c, f.id, 0.7, 0.03 + 0.03 * Math.sin(T * 3)); }); CH.forEach(function (f) { if (!f.got) add(f.c, "fp_chest", 0.36); }); M.deco.forEach(function (q) { add(q.c, q.id, 0.56); }); M.prop.forEach(function (q) { B.push({ x: q.x, y: q.y, id: q.id, h: /onggi/.test(q.id) ? 0.3 : 0.2, up: 0 }); });
-      M.geese.forEach(function (g) { var o = goose(g); B.push({ x: o.x, y: o.y, id: "fp_goose_" + (1 + Math.floor(T * 5) % 2), h: 0.56, up: 0 }); });
+      M.geese.forEach(function (g) { var o = goose(g); var e = (g.b - g.a === 2 ? [g.dir, 0] : [0, g.dir]), rt = -sa * e[0] + ca * e[1]; B.push({ x: o.x, y: o.y, id: "v12_fort_goose_" + (g.mad ? "chase_" : "walk_") + (1 + Math.floor(T * (g.mad ? 9 : 5)) % 2), h: 0.62, up: 0, flip: rt < 0 }); }); WL.forEach(function (q) { if (!q.got) add(q.c, "fp_well", 0.62); });
       B.forEach(function (b) { var dx = b.x - P.x, dy = b.y - P.y; b.z = dx * ca + dy * sa; b.s = (-dx * sa + dy * ca) / fov; });
       B.sort(function (a, b) { return b.z - a.z; }).forEach(function (b) {
-        if (b.z < 0.2) return; var im = I(b.id); if (!im || !im.ok) return; var ch = L.chain(im), h = b.h * pr / b.z, w = h * im.width / im.height, sx = W / 2 * (1 + b.s / b.z), y = hz + 0.5 * pr / b.z - h - b.up * pr / b.z, k = 0; while (k < ch.length - 1 && ch[k + 1].width >= w) k++; var tx = ch[k], l = Math.max(0, Math.floor(sx - w / 2)), r = Math.min(W, Math.ceil(sx + w / 2)), run0 = -1;
+        if (b.z < 0.2) return; var im = I(b.id); if (!im || !im.ok) return; var ch = L.chain(im), h = b.h * pr / b.z, w = h * im.width / im.height, sx = W / 2 * (1 + b.s / b.z), y = hz + 0.5 * pr / b.z - h - b.up * pr / b.z, k = 0; while (k < ch.length - 1 && ch[k + 1].width >= w) k++; var tx = ch[k]; if (b.flip) tx = mirror(tx); var l = Math.max(0, Math.floor(sx - w / 2)), r = Math.min(W, Math.ceil(sx + w / 2)), run0 = -1;
         for (var i = l; i <= r; i++) { var vis = i < r && b.z < zb[i]; if (vis && run0 < 0) run0 = i; if (!vis && run0 >= 0) { var u0 = L.clamp((run0 - sx + w / 2) / w, 0, 1), u1 = L.clamp((i - sx + w / 2) / w, 0, 1); if (u1 > u0) x.drawImage(tx, u0 * tx.width, 0, (u1 - u0) * tx.width, tx.height, run0, y, i - run0, h); run0 = -1; } }
       });
       var c = s.ctx; c.save(); lo.show(c);
@@ -201,11 +221,11 @@
         L.put(c, gate, s.W / 2, s.H / 2 + w * gate.height / gate.width / 2, w);
         fx.draw(c); c.restore(); return;
       }
-      // 작은 지도(오른쪽 위): 지나온 길. 초급은 깃발도
+      // 작은 지도(오른쪽 위): 지나온 길. 깃발은 표의 mapFlags 가 1 인 난이도만
       var ms = Math.min(s.W, s.H) * (K.isPhone() ? 0.36 : 0.3), q2 = ms / n, ox = s.W - ms - 14, oy = 26;
       c.fillStyle = "#3B2414"; c.fillRect(ox - 6, oy - 6, ms + 12, ms + 12); c.fillStyle = "#E8C98C"; c.fillRect(ox, oy, ms, ms);
       for (i = 0; i < n * n; i++) { var gx = i % n, gy = (i / n) | 0, known = seen[i]; if (M.w[i]) { c.fillStyle = M.w[i] === 9 ? "#C43D2B" : "#7A6A58"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } else if (known) { c.fillStyle = "#F6E3BC"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } }
-      FL.forEach(function (f) { if (!f.got) L.put(c, I(f.id), ox + (f.c % n + 0.5) * q2, oy + (((f.c / n) | 0) + 1) * q2, q2 * 1.1); });
+      if (F0.mapFlags[lv]) FL.forEach(function (f) { if (!f.got) L.put(c, I(f.id), ox + (f.c % n + 0.5) * q2, oy + (((f.c / n) | 0) + 1) * q2, q2 * 1.1); });
       c.save(); c.translate(ox + P.x * q2, oy + P.y * q2); c.rotate(P.a); c.fillStyle = "#C43D2B"; c.strokeStyle = "#3B2414"; c.lineWidth = 2; c.beginPath(); c.moveTo(q2 * 0.65, 0); c.lineTo(-q2 * 0.45, q2 * 0.42); c.lineTo(-q2 * 0.45, -q2 * 0.42); c.closePath(); c.fill(); c.stroke(); c.restore();
       fx.draw(c);
       var y = 10, u = Math.max(26, Math.min(46, s.W * 0.07));
@@ -226,21 +246,7 @@
     if (K.ff()) { stepBot = true; K.fastForward(function (dt) { if (!over) step(dt); }, K.ff()); stepBot = false; }
     var loop = K.loop(function (dt) { fx.update(dt); if (!over) step(dt); s.hudSet("flag", got() + "/3"); s.hudSet("gate", opening ? "열림" : got() === 3 ? "성문으로" : "닫힘"); draw(); }); api.cleanup(function () { loop.stop(); });
     api.timer(DUR, function (left) { if (left === 15) api.say("15초 남았어요!", "point"); }, function () { if (!opening) finish(false); });
-    api.say("깃발 3개를 찾아요. 거위가 있으면 다른 길로 돌아가요!", "point");
-  }
-  // 이 게임을 선택한 경우에만 설명 카드의 규칙과 그림을 맞춘다.
-  if (new URLSearchParams(location.search).get("g") === "fort") {
-    document.addEventListener("DOMContentLoaded", function () {
-      var board = document.querySelector(".howto-board");
-      if (!board) return;
-      board.querySelector(".howto-rule").textContent = "깃발 3개를 모으고 성문을 찾아요!";
-      board.querySelector(".howto-more p").textContent = "지도에서 깃발 위치를 찾아요. 거위에 닿으면 처음 자리로 돌아가요. 상자는 도움이 되거나 잠깐 움직이기 어려워질 수 있어요.";
-      var list = board.querySelector(".howto-items");
-      list.replaceChildren();
-      [["v10_fp_flag_red","깃발 3개"],["v12_fort_gate_1","성문"],["v10_fp_chest","무작위 효과"],["v10_fp_goose_1","거위 조심"]].forEach(function (pair) {
-        list.appendChild(U.el("li", {}, [U.img(pair[0], pair[1], "howto-item"), U.el("span", { text: pair[1] })]));
-      });
-    }, { once: true });
+    api.say("깃발 3개를 찾아요. 우물은 문제를 맞히면 사라져요. 거위는 피해 가요!", "point");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_fort = run;
 })();

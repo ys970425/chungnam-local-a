@@ -1,0 +1,3 @@
+await sleep(2000);var L=win.LabKit,P=L.G,M=L.GM,n=M.n,g=M.geese[0],ax=g.a%n+.5,ay=((g.a/n)|0)+.5,v=g.b-g.a!==2;g.p=.2;g.dir=1;P.x=ax+(v?0:2);P.y=ay+(v?2:0);P.a=v?-Math.PI/2+.3:Math.PI+.3;
+win.requestAnimationFrame=function(){return 0};await sleep(100);var c=doc.querySelector('.kit-canvas');win.MissionKit._fn(1/60);win.MissionKit._fn(1/60);c.getContext('2d').getImageData(0,0,1,1);
+var m=doc.createElement('img'),r=c.getBoundingClientRect();m.src=c.toDataURL();m.style.cssText='position:fixed;z-index:99;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';doc.body.appendChild(m);await sleep(300);return 'ok';
