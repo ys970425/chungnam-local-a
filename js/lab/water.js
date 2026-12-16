@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var DUR = 90, R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, SPARE = 2, GATE = { x: 50, y: 33 };
+  var DURS = [90, 120, 120], R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, SPARE = 2, LOSS = 12, GATE = { x: 50, y: 33 };
   var P = [
     { ink: 46, f: [[16, 82, 22]], r: [], sol: [[[57, 45], [34, 66]]] },
     { ink: 50, f: [[6, 80, 20], [74, 80, 20]], r: [], sol: [[[58, 45], [26, 68]], [[42, 45], [74, 68]]] },
@@ -32,7 +32,8 @@
       }
       for (i = 0; i < D.length; i++) for (j = i + 1; j < D.length; j++) { var a = D[i], b = D[j], dx = b.x - a.x, dy = b.y - a.y, q = dx * dx + dy * dy, m = R * 1.7; if (q < m * m && q > 1e-6) { q = Math.sqrt(q); var o = (m - q) / 2 * 0.6; dx /= q; dy /= q; a.x -= dx * o; a.y -= dy * o; b.x += dx * o; b.y += dy * o; var rv = (b.vx - a.vx) * dx + (b.vy - a.vy) * dy; if (rv < 0) { a.vx += dx * rv * 0.5; a.vy += dy * rv * 0.5; b.vx -= dx * rv * 0.5; b.vy -= dy * rv * 0.5; } } }
       for (i = D.length - 1; i >= 0; i--) { d = D[i]; d.w = (d.w || 0) + STEP; if (d.w >= 1.2) { d.still = Math.hypot(d.x - (d.px || 0), d.y - (d.py || 0)) < 2; d.px = d.x; d.py = d.y; d.w = 0; } var gone = d.y > 103 || d.still;   // 구석에 걸려 제자리인 물방울은 땅에 스며듦
-        G.f.forEach(function (f) { if (!gone && d.y > f.y + 1 && d.x > f.x && d.x < f.x + f.w) { gone = true; if (f.n < G.need) { f.n++; if (f.n === G.need) G.ev.push({ k: "full", f: f }); else G.ev.push({ k: "in", f: f, x: d.x }); } else if (!G.done) { f.over++; if (lv && f.over > SPARE) { G.spill++; G.ev.push({ k: "over", f: f, x: d.x }); } } } }); if (gone) D.splice(i, 1); }
+        G.f.forEach(function (f) { if (!gone && d.y > f.y + 1 && d.x > f.x && d.x < f.x + f.w) { gone = true; if (f.n < G.need) { f.n++; if (f.n === G.need) G.ev.push({ k: "full", f: f }); else G.ev.push({ k: "in", f: f, x: d.x }); } else if (!G.done) { f.over++; f.wet = G.T; if (lv && f.over > SPARE && G.spill < 10) { G.spill++; G.ev.push({ k: "over", f: f, x: d.x }); } } } }); if (gone) D.splice(i, 1); }
+      if (G.f.every(function (f) { return f.n >= G.need; }) && lv) G.open = false;   // 다 차면 수문은 저절로 닫힘(흘러가던 물은 마저 들어감)
       if (!G.done && G.f.every(function (f) { return f.n >= G.need; }) && (!lv || !D.length)) { G.done = true; G.ev.push({ k: "done" }); }
     };
     function push(d, x, y, r) { var dx = d.x - x, dy = d.y - y, q = dx * dx + dy * dy; if (q >= r * r || q < 1e-9) return; q = Math.sqrt(q); dx /= q; dy /= q; d.x = x + dx * r; d.y = y + dy * r; var v = d.vx * dx + d.vy * dy; if (v < 0) { d.vx -= dx * v * 1.1; d.vy -= dy * v * 1.1; } }
@@ -55,12 +56,13 @@
   };
   function run(api, cfg) {
     L.begin();
-    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 1, aspectPhone: 1.3, flex: 1.0, flexPhone: 1.1 }), fx = K.fx6(), no = 0, G = Sim(lv, 0), T = 0, acc = 0, over = false, last = null, wait = 0, pts = 0, left = DUR, BOT = L.bot(), tex = null, warn = 0, spl = [];
-    var I = L.imgs("irr_bg irr_drop irr_field_dry irr_field_wet irr_gate_open irr_rock irr_splash irr_sprout tex_floor");
-    s.hudDefs([{ id: "q", icon: "v10_irr_sprout", text: "" }, { id: "i", icon: "v10_irr_drop", text: "" }]);
-    K.holdButtons(s.controls, [{ id: "x", label: "모두 지우기" }], function (id, on) { if (on && !over) G.clear(); }); api.cleanup(K.keys({ Backspace: function () { G.clear(); }, c: function () { G.clear(); } }));
+    var lv = L.lv(cfg), DUR = DURS[lv], s = K.stage6(api, { aspect: 1, aspectPhone: 1.3, flex: 1.0, flexPhone: 1.1 }), fx = K.fx6(), no = 0, G = Sim(lv, 0), T = 0, acc = 0, over = false, last = null, wait = 0, pts = 0, left = DUR, BOT = L.bot(), tex = null, warn = 0, spl = [], gateT = 0, spillAll = 0;
+    var I = L.imgs("irr_bg irr_drop irr_field_dry irr_field_wet irr_gate irr_gate_open irr_rock irr_splash irr_sprout tex_floor");
+    s.hudDefs([{ id: "q", icon: "v10_irr_sprout", text: "" }, { id: "i", icon: "v10_irr_drop", text: "" }].concat(lv ? [{ id: "o", icon: "v10_irr_splash", text: "넘침 0" }] : []));
+    function gate() { if (over || G.done) return; G.open = !G.open; gateT = 0.3; K.sfx("coin"); }
+    K.holdButtons(s.controls, [{ id: "g", label: "수문" }, { id: "x", label: "모두 지우기" }], function (id, on) { if (!on || over) return; if (id === "g") gate(); else G.clear(); }); api.cleanup(K.keys({ " ": gate, Backspace: function () { G.clear(); }, c: function () { G.clear(); } }));
     s.canvas.style.touchAction = "none"; function W2(e) { var p = s.toLocal(e); return [p.x / s.W * 100, p.y / s.H * 100]; }
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if (over || G.done) return; last = W2(e); try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if (over || G.done) return; last = W2(e); if (last[1] < GATE.y + 3 && Math.abs(last[0] - GATE.x) < 12) { last = null; gate(); return; } try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
     s.canvas.addEventListener("pointermove", function (e) { if (!last || over || G.done) return; var p = W2(e), d = Math.hypot(p[0] - last[0], p[1] - last[1]); if (d < 1.2) return; if (G.line(last, p) || d > 2) last = p; });
     ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { last = null; }); }); s.onResize = function () { tex = null; };
     function ground() {   // 흙바닥 + 위쪽 연못(아래로 서서히 이어지게) 을 한 번만 그려 둠
@@ -69,16 +71,17 @@
       x.fillStyle = "rgba(255,238,196,.28)"; x.fillRect(0, 0, c.width, c.height); q = document.createElement("canvas"); q.width = c.width; q.height = Math.round(c.height * 0.4); var y = q.getContext("2d"), bw = 1180, bh = bw * q.height / q.width; y.imageSmoothingQuality = "high"; y.drawImage(b, 120, 0, bw, bh, 0, 0, q.width, q.height); y.globalCompositeOperation = "destination-in"; var g = y.createLinearGradient(0, q.height * 0.78, 0, q.height); g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); y.fillStyle = g; y.fillRect(0, 0, q.width, q.height); x.drawImage(q, 0, 0); return c;
     }
     function update(dt) {
-      T += dt; fx.update(dt); if (warn > 0) warn -= dt; spl.forEach(function (q) { q.t += dt; }); spl = spl.filter(function (q) { return q.t < 0.35; });
+      T += dt; fx.update(dt); if (warn > 0) warn -= dt; if (gateT > 0) gateT -= dt; spl.forEach(function (q) { q.t += dt; }); spl = spl.filter(function (q) { return q.t < 0.35; });
       if (Store.testMode) L.G = G; if (over) return; acc += dt; while (acc >= STEP) { acc -= STEP; if (BOT) G.auto(); G.step(); }
       var u = s.W / 100, v = s.H / 100;
       G.ev.forEach(function (e) {
         if (e.k === "in" && spl.length < 8) spl.push({ x: e.x, y: e.f.y + 2, t: 0 }); if (e.k === "full") { fx.judge((e.f.x + e.f.w / 2) * u, (e.f.y - 6) * v, "great", "논에 물이 찼어요!"); }
+        if (e.k === "over") { spillAll++; if (spl.length < 12) spl.push({ x: e.x, y: e.f.y + 2, t: 0, big: 1 }); fx.pop((e.f.x + e.f.w / 2) * u, (e.f.y - 3) * v, G.spill % 3 === 1 ? "넘쳐요! 수문을 닫아요" : "-" + LOSS, "#FF9C8C"); if (G.spill === 1) api.say("논에 물이 넘쳐요! 딱 필요한 만큼만 보내요.", "sad"); }
         if (e.k === "ink" && warn <= 0) { warn = 1.5; fx.pop(s.W / 2, s.H * 0.5, "더 그을 수 없어요. 지우고 다시!", "#FFE9B8"); }
-        if (e.k === "done") { pts += Math.round(760 / COUNT[lv]) + Math.round(Math.max(0, 1 - G.used / G.ink) * 120 / COUNT[lv]); wait = 1.4; fx.judge(s.W / 2, s.H * 0.4, "perfect", (no + 1) + "번 문제 끝!"); }
+        if (e.k === "done") { pts += Math.max(Math.round(228 / COUNT[lv]), Math.round(760 / COUNT[lv]) - G.spill * LOSS) + Math.round(Math.max(0, 1 - G.used / G.ink) * 120 / COUNT[lv]); wait = 1.4; fx.judge(s.W / 2, s.H * 0.4, !G.spill ? "perfect" : G.spill < 4 ? "great" : "good", (no + 1) + "번 문제 끝!" + (lv ? G.spill ? " 넘침 " + G.spill : " 딱 맞게!" : "")); }
       }); G.ev.length = 0;
       if (wait > 0 && (wait -= dt) <= 0) { if (++no >= COUNT[lv]) { over = true; L.end(api, fx, s, pts + Math.min(120, left * 3), "모든 논에 물을 채웠어요!", "clear"); } else { G = Sim(lv, no); last = null; } }
-      s.hudSet("q", Math.min(no + 1, COUNT[lv]) + " / " + COUNT[lv] + "번"); s.hudSet("i", "남은 길이 " + Math.max(0, Math.round((1 - G.used / G.ink) * 100)) + "%");
+      s.hudSet("q", Math.min(no + 1, COUNT[lv]) + " / " + COUNT[lv] + "번"); s.hudSet("i", "남은 길이 " + Math.max(0, Math.round((1 - G.used / G.ink) * 100)) + "%"); s.hudSet("o", "넘침 " + spillAll, spillAll ? "warn" : "");
     }
     function draw() {
       var c = s.ctx, u = s.W / 100, v = s.H / 100; c.save(); fx.applyShake(c); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low"; if (!tex) tex = ground(); if (tex) c.drawImage(tex, 0, 0, s.W, s.H);
@@ -86,14 +89,16 @@
       G.r.forEach(function (r) { L.put(c, I("irr_rock"), r[0] * u, (r[1] + r[2] * 1.05) * v, r[2] * 2.35 * u, r[2] * 2.2 * v); });
       c.lineCap = "round"; c.lineJoin = "round"; [["#5A3418", TH * 2 + 1.1], ["#A8703A", TH * 2 + 0.2], ["#D9A866", TH * 0.7]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1] * u; c.beginPath(); G.segs.forEach(function (g) { c.moveTo(g[0] * u, g[1] * v); c.lineTo(g[2] * u, g[3] * v); }); c.stroke(); });
       G.drops.forEach(function (d) { L.put(c, I("irr_drop"), d.x * u, (d.y + R * 1.25) * v, R * 2.2 * u); });
-      spl.forEach(function (q) { L.put(c, I("irr_splash"), q.x * u, q.y * v + 8, 6 * u, null, { alpha: 1 - q.t / 0.35 }); }); L.put(c, I("irr_gate_open"), GATE.x * u, (GATE.y + 1.5) * v, 13 * u, 13 * v);
+      spl.forEach(function (q) { L.put(c, I("irr_splash"), q.x * u, q.y * v + 8, (q.big ? 10 : 6) * u, null, { alpha: 1 - q.t / 0.35 }); });
+      var gz = 13 * (gateT > 0 ? 1 + gateT * 0.4 : !G.open && !G.done && G.segs.length ? 1 + Math.sin(T * 6) * 0.03 : 1); L.put(c, I(G.open ? "irr_gate_open" : "irr_gate"), GATE.x * u, (GATE.y + 1.5) * v, gz * u, gz * v);
+      if (lv && !G.done) L.text(c, G.open ? "누르면 닫혀요" : "누르면 열려요", GATE.x * u, (GATE.y - 14) * v, Math.max(13, s.W / 48), G.open ? "#BFE9FF" : "#FFE066");
       if (T < 5 && no === 0 && !G.segs.length) { c.setLineDash([10, 10]); c.strokeStyle = "rgba(255,244,214,.9)"; c.lineWidth = 5; c.beginPath(); c.moveTo(57 * u, 45 * v); c.lineTo((57 - 23 * Math.min(1, T % 2.2)) * u, (45 + 21 * Math.min(1, T % 2.2)) * v); c.stroke(); c.setLineDash([]); }
-      fx.draw(c); if (T < 5 && no === 0) L.text(c, "선을 그어 물을 논으로 보내요!", s.W / 2, s.H * 0.12, Math.max(15, s.W / 28)); c.restore();
+      fx.draw(c); if (T < 5 && no === 0) L.text(c, lv ? "물길을 긋고, 수문을 열어 딱 필요한 만큼만!" : "선을 그어 물을 논으로 보내요!", s.W / 2, s.H * 0.12, Math.max(15, s.W / 28)); c.restore();
     }
     if (K.ff()) { for (var i = 0; i < K.ff() * 120 && no < COUNT[lv]; i++) { G.auto(); G.step(); if (G.done && no < COUNT[lv] - 1) { no++; G = Sim(lv, no); } G.ev.length = 0; } G.done = G.f.every(function (f) { return f.n >= G.need; }); T = 9; }
     var loop = K.loop(function (dt) { update(dt); draw(); }); api.cleanup(function () { loop.stop(); });
     api.timer(DUR, function (l) { left = l; if (l === 15) api.say("15초 남았어요!", "point"); }, function () { if (over) return; over = true; L.end(api, fx, s, pts + G.f.reduce(function (a, f) { return a + f.n / G.need; }, 0) / G.f.length * 120, no + "문제를 풀었어요!", "good"); });
-    api.say("선을 그어 물길을 내요. 막히면 '모두 지우기'를 눌러요!", "point");
+    api.say(lv ? "물길을 긋고 수문을 열어요. 논이 차기 조금 전에 닫아야 안 넘쳐요!" : "선을 그어 물길을 내요. 막히면 '모두 지우기'를 눌러요!", "point");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_water = run;
 })();
