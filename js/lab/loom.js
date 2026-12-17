@@ -5,15 +5,15 @@
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
   var SONG = { on: false, src: "assets/audio/lab_loom.mp3", bpm: 100, offset: 0 }, METRO = "";
-  var LEN = 62, BPM = [84, 100, 112], FALL = [2.1, 1.65, 1.3], WIN = [[0.085, 0.14, 0.2], [0.06, 0.11, 0.16], [0.048, 0.09, 0.135]], COL = ["red", "yellow", "green", "blue"], KEYS = ["D", "F", "J", "K"];
+  var LEN = 62, BPM = L.D.loom.bpm, FALL = L.D.loom.fall, WIN = L.D.loom.win, COL = ["red", "yellow", "green", "blue"], KEYS = ["D", "F", "J", "K"];
   /* 12차: 점수 게이지(0~1000)의 다섯 칸 = 끝에 보여 줄 베 다섯 단계 */
   var TIER = [0, 350, 550, 750, 900], CLOTH = ["v12_cloth_1", "v12_cloth_2", "v12_cloth_3", "v12_cloth_4", "v12_cloth_5"], WORD = ["성긴 베를 짰어요. 한 번 더 해 볼까요?", "베 모양이 나왔어요!", "고른 베를 짰어요!", "곱고 예쁜 베를 짰어요!", "화려한 베를 짰어요!"], STAR = [10, 30, 50];
   function tier(p) { var k = 0; TIER.forEach(function (t, i) { if (p >= t) k = i; }); return k; }
   /* 마디 무늬(8분음표 8칸). 숫자 = 줄, - = 쉼, [줄들] = 같이, {l,n} = 긴 실(n칸) */
   var BAR = [
-    [["0---1---", "2---3---", "1---2---", "3---0---"], ["0-1-2---", "3-2-1---", "0---3-1-", "L2------", "L1--3---"]],
-    [["0-1-2-3-", "3-2-1-0-", "0-2-1-3-", "L1--2-3-", "L2--1-0-"], ["0-12-3--", "3-21-0--", "0-1-23--", "B---1-2-", "L0--2-31", "L3--1-02"]],
-    [["0-12-3-1", "3-21-0-2", "01--23--", "32--10--", "B-1-B-2-"], ["0123-2-1", "3210-1-2", "L0--2-32", "L3--1-01", "B-12-3-0", "01-23-B-"]]
+    [["0-1-2-3-", "3-2-1-0-", "0-2-1-3-", "L1--2-3-"], ["0-12-3--", "3-21-0--", "B---1-2-", "L0--2-31", "L3--1-02"]],
+    [["0-12-3-1", "3-21-0-2", "01--23--", "B-1-B-2-"], ["0123-2-1", "3210-1-2", "L0--2-32", "L3--1-01", "B-12-3-0", "01-23-B-"]],
+    [["0123-2-1", "3210-1-2", "L0--2-32", "L3--1-01", "B-12-3-0"], ["01232101", "32101232", "B-12B-30", "L02-3102", "L31-0231", "01B-32B-"]]
   ];
   function chart(lv, seed) {
     var rnd = L.rng(seed), bpm = SONG.on ? SONG.bpm : BPM[lv], e = 30 / bpm, N = [], t = (SONG.on ? SONG.offset : 0) + Math.max(2.4, 8 * e), last = -1;
@@ -27,19 +27,19 @@
   function Sim(lv, seed) {
     var C = chart(lv, seed), G = { C: C, T: 0, combo: 0, best: 0, sum: 0, max: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, ev: [], held: [null, null, null, null] }, W = WIN[lv];
     C.notes.forEach(function (n) { G.max += n.d ? 2 : 1; });
-    function mark(n, j) { G.cnt[j]++; G.sum += { perfect: 1, great: 0.8, good: 0.5, miss: 0 }[j]; G.combo = j === "miss" ? 0 : G.combo + 1; G.best = Math.max(G.best, G.combo); G.ev.push({ j: j, l: n.l }); }
-    G.down = function (l) { var b = null; C.notes.forEach(function (n) { if (n.l === l && !n.st && Math.abs(n.t - G.T) <= W[2] && (!b || n.t < b.t)) b = n; }); if (!b) return; var d = Math.abs(b.t - G.T), j = d <= W[0] ? "perfect" : d <= W[1] ? "great" : "good"; mark(b, j); if (b.d) { b.st = 1; G.held[l] = b; } else b.st = 2; };
-    G.up = function (l) { var n = G.held[l]; if (!n) return; G.held[l] = null; var r = n.t + n.d - G.T; n.st = 2; mark(n, r <= W[1] * 1.6 ? "perfect" : r <= W[2] * 2 ? "good" : "miss"); };
+    function mark(n, j, hint) { G.cnt[j]++; G.sum += { perfect: 1, great: 0.8, good: 0.5, miss: 0 }[j]; G.combo = j === "miss" ? 0 : G.combo + 1; G.best = Math.max(G.best, G.combo); G.ev.push({ j: j, l: n.l, hint:hint }); }
+    G.down = function (l) { var b = null; C.notes.forEach(function (n) { if (n.l === l && !n.st && Math.abs(n.t - G.T) <= W[2] && (!b || n.t < b.t)) b = n; }); if (!b) return; var d = Math.abs(b.t - G.T), j = d <= W[0] ? "perfect" : d <= W[1] ? "great" : "good"; mark(b, j, j==="perfect"?"":G.T<b.t?"조금 빨라요":"조금 늦어요"); if (b.d) { b.st = 1; G.held[l] = b; } else b.st = 2; };
+    G.up = function (l) { var n = G.held[l]; if (!n) return; G.held[l] = null; var r = n.t + n.d - G.T; n.st = 2; mark(n, r <= W[1] * 1.6 ? "perfect" : r <= W[2] * 2 ? "good" : "miss", r>W[1]*1.6?"더 길게!":""); };
     G.set = function (t) { G.T = t; C.notes.forEach(function (n) { if (!n.st && t - n.t > W[2]) { n.st = 3; mark(n, "miss"); if (n.d) mark(n, "miss"); } }); G.held.forEach(function (n, l) { if (n && t >= n.t + n.d) G.up(l); }); };
     G.acc = function () { var d = G.cnt.perfect + G.cnt.great + G.cnt.good + G.cnt.miss; return d ? G.sum / d : 1; };
     G.score = function () { return Math.round(G.sum / G.max * 940 + Math.min(60, G.best)); };
     return G;
   }
-  L.checks.loom = function () {
+  L.checks.loom = function (noise, seed) {
     return [0, 1, 2].map(function (lv) {
-      var gap = 9, same = 9, mx = 0, i, j, out, bad = 0; for (var sd = 1; sd <= 30; sd++) { var N = chart(lv, sd).notes; for (i = 0; i < N.length; i++) { var k = 0; for (j = 0; j < N.length; j++) { if (Math.abs(N[j].t - N[i].t) < 0.01) k++; if (j > i && N[j].t > N[i].t + 0.01) gap = Math.min(gap, N[j].t - N[i].t); if (j > i && N[j].l === N[i].l) { same = Math.min(same, N[j].t - N[i].t - N[i].d); if (N[j].t < N[i].t + N[i].d + 0.05) bad++; } } mx = Math.max(mx, k); } }
-      var G = Sim(lv, 1), rnd = L.rng(5); G.C.notes.forEach(function (n) { n.e = (rnd() - 0.5) * 0.14; }); for (var t = 0; t < LEN; t += 1 / 120) { G.set(t); G.C.notes.forEach(function (n) { if (!n.st && !n.p && t >= n.t + n.e) { n.p = 1; G.down(n.l); } }); G.ev.length = 0; }
-      out = { lv: lv, n: 30, ok: bad ? 0 : 30, notes: G.C.notes.length, bpm: G.C.bpm, minGap: +gap.toFixed(2), sameLane: +same.toFixed(2), together: mx, sloppyBot: G.score(), miss: G.cnt.miss }; return out;
+      var gap = 9, same = 9, mx = 0, i, j, out, bad = 0; for (var sd = 1; sd <= (noise ? 1 : 30); sd++) { var N = chart(lv, sd).notes; for (i = 0; i < N.length; i++) { var k = 0; for (j = 0; j < N.length; j++) { if (Math.abs(N[j].t - N[i].t) < 0.01) k++; if (j > i && N[j].t > N[i].t + 0.01) gap = Math.min(gap, N[j].t - N[i].t); if (j > i && N[j].l === N[i].l) { same = Math.min(same, N[j].t - N[i].t - N[i].d); if (N[j].t < N[i].t + N[i].d + 0.05) bad++; } } mx = Math.max(mx, k); } }
+      var G = Sim(lv, seed || 1), rnd = L.rng(seed || 5); G.C.notes.forEach(function (n) { n.e = (rnd() - 0.5) * (noise ? 0.19 : 0); }); for (var t = 0; t < LEN; t += 1 / 120) { G.set(t); G.C.notes.forEach(function (n) { if (!n.st && !n.p && t >= n.t + n.e) { n.p = 1; G.down(n.l); } }); G.ev.length = 0; }
+      out = { lv: lv, n: noise ? 1 : 30, ok: !bad && G.score() >= 700, notes: G.C.notes.length, bpm: G.C.bpm, minGap: +gap.toFixed(2), sameLane: +same.toFixed(2), together: mx, score: G.score(), miss: G.cnt.miss }; return out;
     });
   };
   function run(api, cfg) {
@@ -48,23 +48,23 @@
     var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle v12_rt_combo v12_rt_full v12_rt_gauge v12_rt_bar v12_rt_star 0 1 2 3 4 5 6 7 8 9 ".replace(/ (\d)/g, " v12_rt_$1") + CLOTH.join(" "));
     if (SONG.on) { au = new Audio(SONG.src); au.play().catch(function () { au = null; }); api.cleanup(function () { if (au) au.pause(); }); }
     s.hudDefs([{ id: "a", icon: "v12_cloth_3", text: "100%" }, { id: "c", icon: "v12_rt_star", text: "0점" }]);
-    function dn(l) { if (over) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }
+    function dn(l) { if (over || K.paused) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }
     var km = { _hold: true }; [["d", "D", "ㅇ"], ["f", "F", "ㄹ"], ["j", "J", "ㅓ"], ["k", "K", "ㅏ"]].forEach(function (a, l) { a.forEach(function (k) { km[k] = function (d) { if (d) dn(l); else up(l); }; }); }); api.cleanup(K.keys(km));
     if (Store.testMode) L.G = G; s.canvas.style.touchAction = "none"; function lane(e) { var p = s.toLocal(e); return p.x < A.x || p.x > A.x + A.w ? -1 : Math.min(3, Math.floor((p.x - A.x) / A.w * 4)); }
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); var l = lane(e); if (l >= 0) { ptr[e.pointerId] = l; dn(l); } }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId] !== undefined) { up(ptr[e.pointerId]); delete ptr[e.pointerId]; } }); });
-    function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.565, w: s.W * 0.4 }; A.y = s.H * (ph ? 0.245 : 0.19); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
+    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if(K.paused)return; var l = lane(e); if (l >= 0) { ptr[e.pointerId] = l; dn(l); } }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId] !== undefined) { up(ptr[e.pointerId]); delete ptr[e.pointerId]; } }); });
+    function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.275, w: s.W * 0.45 }; A.y = s.H * (ph ? 0.245 : 0.19); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
     function update(dt) {
       fx.update(dt); layout(); clock += dt; if (au && !au.paused) { var at = au.currentTime; if (Math.abs(at - clock) > 0.03) clock = at; }   // 음악이 있으면 음악 시계를 따름
       if (au) { if (K.paused) au.pause(); }
       if (!over) { G.set(clock); if (BOT) G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) { fl[n.l] = 0.16; G.down(n.l); } }); }
       for (var l = 0; l < 4; l++) if (fl[l] > 0) fl[l] -= dt; if (shuttle > 0) shuttle -= dt;
       var b = Math.floor(clock / G.C.beat); if (b !== lastBeat) { lastBeat = b; if (METRO && !over) K.sfx(METRO); }
-      G.ev.forEach(function (e) { var x = A.x + (e.l + 0.5) * A.w / 4; fx.judge(x, A.hit - s.H * 0.09, e.j, "");
+      G.ev.forEach(function (e) { var x = A.x + (e.l + 0.5) * A.w / 4; fx.judge(x, A.hit - s.H * 0.09, e.j, e.hint||"");
         if (e.j !== "miss") pop = 1; if (e.j !== "miss" && (STAR.indexOf(G.combo) >= 0 || (G.combo > 50 && G.combo % 50 === 0))) { party = 1.1; for (var z = 0; z < 4; z++) fx.burst(s.W * (0.36 + z * 0.09), s.H * 0.17, 7, "gold"); fx.ring(s.W / 2, s.H * 0.17, s.W * 0.3); api.say(G.combo + " 콤보! 베가 반짝반짝해요!", "cheer"); }
         void 0; if (e.j !== "miss") { shuttle = 0.25; if (e.j === "perfect") fx.ring(x, A.hit, A.w / 4); } }); G.ev.length = 0;
       s.hudSet("a", Math.round(G.acc() * 100) + "%"); s.hudSet("c", G.score() + "점");
       gauge += (Math.min(1, G.score() / 1000) - gauge) * Math.min(1, dt * 7); if (pop > 0) pop = Math.max(0, pop - dt * 6); if (party > 0) party -= dt; if (res) endT += dt;
-      if (!over && clock > LEN) { over = true; var full = !G.cnt.miss, p = G.score(); res = { k: full ? 4 : tier(p), full: full, p: p }; G.combo = 0; if (full) for (var y = 0; y < 6; y++) fx.burst(s.W * (0.2 + y * 0.12), s.H * 0.3, 8, "gold"); L.end(api, fx, s, p, full ? "화려하고 아름다운 베가 완성되었어요!" : WORD[res.k], "none", 4200); }
+      if (!over && clock > LEN) { over = true; var full = !G.cnt.miss, p = G.score(); L.result("최고 "+G.best+"콤보 · 정확도 "+Math.round(G.acc()*100)+"%"); res = { k: full ? 4 : tier(p), full: full, p: p }; G.combo = 0; if (full) for (var y = 0; y < 6; y++) fx.burst(s.W * (0.2 + y * 0.12), s.H * 0.3, 8, "gold"); L.end(api, fx, s, p, full ? "화려하고 아름다운 베가 완성되었어요!" : WORD[res.k], "none", 4200); }
     }
     /* 안 바뀌는 것(배경·베틀 판·줄 사이 선)은 기기 픽셀 크기로 한 장에 한 번만 그려 두고 1:1 로 깔기 */
     var base = null, baseKey = "";
@@ -111,8 +111,11 @@
       var beat = 1 - (clock / G.C.beat) % 1; L.put(c, I(id), cx, cy, cw, null, { snap: 1 }); if (shuttle > 0 && !over) L.put(c, I("loom_shuttle"), cx + (shuttle / 0.25 - 0.5) * cw * 1.1 * (G.combo % 2 ? 1 : -1), cy - cw * 0.35, cw * 0.5);
       meter(c);
       L.put(c, I("janggu"), A.ph ? W * 0.85 : W * 0.15, A.ph ? H * 0.13 : H * 0.66, (A.ph ? W * 0.14 : H * 0.17) * (1 + 0.03 * Math.round(4 * beat * beat)), null, { snap: 1 });
-      if (G.combo > 1 && !over) { var pp = Math.ceil(pop * 3) / 3, ch = (A.ph ? H * 0.092 : H * 0.16) * (1 + pp * 0.2), cb = A.ph ? H * 0.12 : H * 0.215; number(c, G.combo, W / 2 - (A.ph ? 0 : W * 0.03), cb + (ch - ch / (1 + pp * 0.2)) / 2, ch); L.put(c, I("v12_rt_combo"), W / 2 - (A.ph ? 0 : W * 0.03), cb + (A.ph ? H * 0.065 : H * 0.14), A.ph ? W * 0.2 : H * 0.17, null, { snap: 1 }); if (party > 0) L.put(c, I("v12_rt_star"), W / 2 - W * 0.03 + Math.sin(clock * 9) * H * 0.12, cb - ch * 0.5, H * 0.09 * Math.ceil(party * 4) / 4); }
+      if (G.combo > 1 && !over) { var pp = Math.ceil(pop * 3) / 3, ch = (A.ph ? Math.min(H * 0.082,W * 0.15) : Math.min(H * 0.145,W * 0.08)) * (1 + pp * 0.2), cb = A.ph ? H * 0.12 : H * 0.215; number(c, G.combo, W * (A.ph ? 0.5 : 0.86), cb + (ch - ch / (1 + pp * 0.2)) / 2, ch); L.put(c, I("v12_rt_combo"), W * (A.ph ? 0.5 : 0.86), cb + (A.ph ? H * 0.065 : H * 0.14), A.ph ? W * 0.2 : H * 0.17, null, { snap: 1 }); if (party > 0) L.put(c, I("v12_rt_star"), W * (A.ph ? 0.5 : 0.86) + Math.sin(clock * 9) * H * 0.12, cb - ch * 0.5, H * 0.09 * Math.ceil(party * 4) / 4); }
       if (res) result(c);
+      G.held.forEach(function(n,i){
+        if(n && !over)L.text(c,"꾹",A.x+(i+0.5)*lw,A.hit,Math.max(14,lw*0.23),"#FFEB83");
+      });
       fx.draw(c); if (clock < 2.2) L.text(c, "고리에 닿을 때 눌러요!", A.x + A.w / 2, H * 0.42, Math.max(15, A.w / 14)); c.restore();
     }
     if (K.ff()) for (; clock < K.ff(); clock += 1 / 60) { G.set(clock); G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) G.down(n.l); }); G.ev.length = 0; }

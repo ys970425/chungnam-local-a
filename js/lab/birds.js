@@ -2,24 +2,27 @@
 (function () {
   "use strict";
   var K = MissionKit, L = LabKit, duration = 75, lead = 0.42;
-  function Sim(lv, seed) {
+  var D = L.D.birds;   // 난이도 값은 labkit.js 의 L.D 표
+  function Sim(lv, seed, noise) {
     var rand = L.rng(seed), events = [], next = 0;
-    var g = { t: 0, y: 0.48, vy: 0, count: 0, lost: 0, events: events, speed: [0.13, 0.16, 0.20][lv] };
-    for (var i = 0; i < 15; i++) {
-      var at = 4 + i * 4.8;
+    var total=D.friends[lv], beat=70/(total-1), error=L.rng(seed+83);
+    var g = { streak:0, safe:false, total:total, goal:D.goal[lv], t: 0, y: 0.48, vy: 0, count: 0, lost: 0, events: events, speed: D.speed[lv] };
+    for (var i = 0; i < total; i++) {
+      var at = 3 + i * beat;
       events.push({ at: at, type: "bird", y: 0.27 + rand() * 0.44 });
-      if (i < 14 && i % [4, 2, 1][lv] === 0) {
+      if (i < total-1) {
         var reeds = rand() < 0.5;
-        events.push({ at: at + 2.4, type: reeds ? "reed" : "cloud", y: reeds ? 0.62 : 0.33 + rand() * 0.2 });
+        events.push({ at: at + beat/2, type: reeds ? "reed" : "cloud", y: reeds ? 0.62 : 0.33 + rand() * 0.2 });
       }
     }
+    events.forEach(function(e){e.bias=noise?(error()*2-1)*0.13:0;});
     g.flap = function () { if (g.t < duration) g.vy = -0.39; };
     g.step = function (dt, bot) {
       if (g.t >= duration) return;
       var e = events[next];
       if (bot && e) {
         var target = e.type === "bird" ? e.y : e.type === "reed" ? 0.38 : e.y + 0.26;
-        if (g.y > target + 0.045 && g.vy >= 0) g.flap();
+        if (g.y > target + e.bias + 0.045 && g.vy >= 0) g.flap();
       }
       g.t += dt;
       g.vy = Math.min(0.55, g.vy + 0.8 * dt);
@@ -28,28 +31,34 @@
       if (!e || e.at > g.t) return;
       next++;
       var gap = Math.abs(e.y - g.y);
-      if (e.type === "bird" && gap < 0.145) {
+      if(e.type==="bird" && gap>=D.gap[lv]) {
+        g.streak=0;
+        return g.y>e.y?"up":"down";
+      }
+      if (e.type === "bird") {
+        if(++g.streak%3===0)g.safe=true;
         g.count++; e.joined = true;
         return "join";
       }
       if (g.count && (e.type === "reed" ? g.y > e.y - 0.03 : e.type === "cloud" && gap < 0.13)) {
-        g.lost++; g.count--;
+        if(g.safe){g.safe=false;return "save";}
+        g.streak=0; g.lost++; g.count--;
         return "leave";
       }
     };
     return g;
   }
-  L.checks.birds = function () {
+  L.checks.birds = function (noise,seed) {
     return [0, 1, 2].map(function (lv) {
-      var g = Sim(lv, 7);
+      var g = Sim(lv, seed||7,noise);
       while (g.t < duration) g.step(1 / 60, true);
-      return { lv: lv, count: g.count, lost: g.lost, ok: g.count >= 10 };
+      return { lv: lv, count: g.count, lost: g.lost, ok: g.count >= g.goal };
     });
   };
   function run(api, cfg) {
     L.begin();
     var s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1, flexPhone: 1.3 });
-    var I = L.imgs("race_sky px_sea_shallow v12_cr_splash sea_gull_1 sea_gull_2 bird_magpie_1 bird_magpie_2 px_cloud_2 v12_gar_weed");
+    var I = L.imgs("v12_fort_shield race_sky px_sea_shallow v12_cr_splash sea_gull_1 sea_gull_2 bird_magpie_1 bird_magpie_2 px_cloud_2 v12_gar_weed");
     var lo = L.low(s, 360), fx = K.fx6(), g = Sim(L.lv(cfg), L.seed()), bot = L.bot();
     var trail = [], away;
     s.hudDefs([{ id: "count", icon: "v10_bird_magpie_1", text: "0마리" }, { id: "time", icon: "v10_gi_hourglass", text: "75초" }]);
@@ -74,14 +83,16 @@
         if (trail.length > 48) trail.pop();
       }
       if (event === "join") {
-        fx.judge(s.W * 0.55, s.H * 0.2, "great", g.count + "마리");
-      } else if (event === "leave") {
+        fx.judge(s.W * 0.55, s.H * 0.2, g.streak%3?"great":"perfect", g.streak%3?g.count+"마리":"세 번 연속! 보호막");
+      } else if(event==="save") fx.pop(s.W/2,s.H*0.23,"보호막으로 함께 날아요!","#FFEB76");
+      else if(event==="up"||event==="down") fx.pop(s.W/2,s.H*0.22,event==="up"?"조금 더 위로!":"조금 더 아래로!","#FFF4CC");
+      else if (event === "leave") {
         away = tail(g.count + 1); away.t = g.t;
         fx.pop(s.W / 2, s.H * 0.2, "한 마리가 따로 날아요", "#FFF4D6");
       }
-      s.hudSet("count", g.count + "마리");
+      s.hudSet("count", g.count + "/" + g.goal + "마리");
       s.hudSet("time", Math.max(0, Math.ceil(duration - g.t)) + "초");
-      if (g.t >= duration) L.end(api, fx, s, g.count * 1000 / 15, "친구 " + g.count + "마리와 함께 도착했어요!");
+      if (g.t >= duration) L.end(api, fx, s, g.count * 1000 / g.total, "친구 " + g.count + "마리와 함께 도착했어요!",g.count>=g.goal?"clear":"good");
     }
     function draw() {
       var w = lo.W, h = lo.H, c = lo.ctx, size = Math.min(h * 0.14, w * 0.125);
@@ -118,6 +129,7 @@
       }
       if (away && g.t - away.t < 1) bird(away.x + (g.t - away.t) * 0.55, away.y - (g.t - away.t) * 0.85, size * 0.6, 1);
       bird(lead, g.y, size, 0, true);
+      if(g.safe) L.put(c,I("v12_fort_shield"),lead*w+size*0.43,g.y*h+size*0.45,size*0.54);
       lo.show(s.ctx);
       L.text(s.ctx, "나", lead * s.W, g.y * s.H - size / h * s.H * 0.55, Math.max(15, s.H * 0.04));
       g.events.forEach(function (e) {
@@ -131,7 +143,7 @@
     if (K.ff()) K.fastForward(update, K.ff());
     var loop = K.loop(function (dt) { update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
-    api.say("톡톡 눌러 친구와 높이를 맞춰요!", "point");
+    api.say("친구 "+g.goal+"마리 목표! 세 번 연속 모으면 보호막!", "point");
   }
   window.MissionTemplates = window.MissionTemplates || {};
   MissionTemplates.lab_birds = run;

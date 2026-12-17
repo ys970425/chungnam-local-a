@@ -110,6 +110,7 @@
       s.hudSet("count",a.count+"/"+a.goal);
       if(a.t>=END){
         done=true;
+        L.result("키조개는 오천항이 전국 생산량의 60%예요.");
         L.end(api,fx,s,a.count*700/a.goal,"키조개 "+a.count+"개를 배에 담았어요!",a.count>=a.goal?"clear":"good");
       }
     }
