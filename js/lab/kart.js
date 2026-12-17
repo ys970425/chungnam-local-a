@@ -149,10 +149,13 @@
     api.cleanup(K.keys({ _hold: true, ArrowLeft: left, ArrowRight: right, a: left, d: right }));
     s.canvas.style.touchAction = "none";
     function at(e) { touch = s.toLocal(e).x < s.W / 2 ? -1 : 1; }
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); at(e); try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    s.canvas.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; e.preventDefault(); at(e); try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
     s.canvas.addEventListener("pointermove", function (e) { if (touch) at(e); });
     ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { touch = 0; }); });
-    K.holdButtons(s.controls, [{ id: "l", label: "◀ 왼쪽" }, { id: "r", label: "오른쪽 ▶" }], function (id, on) { if (id === "l") keyL = on; else keyR = on; });
+    if (navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches) {
+      s.controls.classList.add("kart-steer");
+      K.holdButtons(s.controls, [{ id: "l", label: "◀", aria: "왼쪽" }, { id: "r", label: "▶", aria: "오른쪽" }], function (id, on) { if (id === "l") keyL = on; else keyR = on; });
+    }
     // 저해상도 도로를 한 번 더 큰 캔버스에 복사하는 비용을 제한한다.
     s.onResize = function () {
       lo.fit();
@@ -311,7 +314,6 @@
     if (K.ff()) K.fastForward(function (dt) { G.step(dt, G.bot()); }, K.ff());
     var loop = K.loop(function (dt) { update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
-    s.controls.style.justifyContent = "space-between"; if (!K.isPhone()) s.controls.style.minWidth = "74%";   // 단추는 양옆으로(카트와 불꽃을 가리지 않게)
     api.say("← → 로 몰아요. 황금 인삼은 " + INV + "초 무적!", "run");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_kart = run;

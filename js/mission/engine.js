@@ -319,7 +319,7 @@
       stage.appendChild(panel);
 
       var api = {
-        area: area, region: region, img: U.img, el: el,
+        labGame: round.template.indexOf("lab_") === 0, area: area, region: region, img: U.img, el: el,
         say: function (text, pose) {
           bubble.textContent = window.MissionKit && MissionKit.sub ? MissionKit.sub(text) : text;
           bubble.classList.remove("say-new"); void bubble.offsetWidth; bubble.classList.add("say-new");   // 10차 [6]: 새 말은 잠깐 다 보여 주고 사라짐(css)

@@ -190,7 +190,7 @@
   };
 
   K.font = function (size, bold) {
-    return (bold === false ? "400 " : "700 ") + size + "px Galmuri11, Pretendard, sans-serif";
+    return (bold === false ? "400 " : "700 ") + size + "px Pretendard, sans-serif";
   };
 
   /* 그림 위 글자: 반투명 바탕 + 진한 글자 */

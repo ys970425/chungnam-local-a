@@ -87,8 +87,14 @@
         var side = ((window.innerWidth || 1024) - (s.W + fb * 2)) / 2;
         var onSide = controls.children.length && side >= 150;
         controls.classList.toggle("ctl-side", !!onSide);
-        controls.classList.toggle("ctl-over", !onSide && !!controls.children.length);
+        var below = api.labGame && !onSide && controls.children.length && !controls.classList.contains("kart-steer");
+        controls.classList.toggle("ctl-over", !below && !onSide && !!controls.children.length);
         controls.style.width = onSide ? Math.min(240, Math.round(side - 28)) + "px" : "";
+        // 가로로 넓은 실험 게임의 단추는 판 아래에 자리를 따로 둔다.
+        if (below) {
+          s.H = Math.max(260, s.H - controls.offsetHeight - 8);
+          s.W = Math.min(s.W, Math.round(s.H / a * (opt.flex || 1.15)));
+        }
       } else { controls.classList.remove("ctl-side", "ctl-over"); controls.style.width = ""; }
       s.dpr = Math.min(window.devicePixelRatio || 1, 3);   // 10차 [1]: 캔버스 속 해상도 = 화면 × 기기 픽셀 비율(3배까지)
       canvas.width = Math.round(s.W * s.dpr);
@@ -374,7 +380,10 @@
     o = o || {};
     text = K.sub(text);
     ctx.save();
-    ctx.font = (o.weight || "700") + " " + size + "px " + (o.family || "Galmuri11, Pretendard, sans-serif");
+    // 배율이 고정된 정수 좌표에서만 도트 글꼴을 쓴다.
+    var pixel = size % 11 === 0 && ctx.getTransform().isIdentity;
+    if (pixel) { x = Math.round(x); y = Math.round(y); }
+    ctx.font = (o.weight || "700") + " " + size + "px " + (o.family || (pixel ? "Galmuri11, " : "") + "Pretendard, sans-serif");
     ctx.textAlign = o.align || "center";
     ctx.textBaseline = o.base || "middle";
     ctx.lineJoin = "round";
