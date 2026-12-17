@@ -8,6 +8,7 @@ body.lab-menu .game-page { max-width: none; min-height: 100vh; display: flex; al
 .lab-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 20px); }
 .lab-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 2.2vh 1vw; min-height: 30vh; box-sizing: border-box; text-align: center; text-decoration: none; word-break: keep-all;
   color: #4a3420; background: #F6E3BC; border: 5px solid #8A5A2C; outline: 3px solid #3B2414; }
+@media (min-width: 1000px) { .lab-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .lab-card:hover, .lab-card:focus-visible { background: #FFF1CF; border-color: #D89A35; transform: translateY(-3px); }
 .lab-icon { height: 15vh; width: auto; max-width: 80%; object-fit: contain; }
 .lab-card strong { font-size: clamp(16px, 1.45vw, 27px); color: #6B1E14; }
@@ -23,10 +24,9 @@ body.lab-menu .game-page { max-width: none; min-height: 100vh; display: flex; al
 .lab-star.off { filter: grayscale(1) brightness(.75); opacity: .35; }
 body.lab .force-btn.force-next { font-size: 14px; min-height: 0; }
 @media (max-width: 719px) {
-  .go-row { grid-template-columns: 1fr; justify-items: center; }
-  .go-main { order: -1; }
-  .go-side:first-child { justify-self: center; }
-  .go-side:last-child { display: none; }
+  .go-row { gap: 4px; }   /* 휴대폰에서도 작은 단추는 큰 단추 옆에 */
+  .win10 .go-row .go-main { min-width: 34vw; font-size: 20px; padding-inline: 8px; }
+  .win10 .go-row .btn.small { min-width: 0; font-size: 13px; padding-inline: 8px; }
   .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-card { min-height: 0; padding: 12px 8px; }
   .lab-icon { height: 84px; }

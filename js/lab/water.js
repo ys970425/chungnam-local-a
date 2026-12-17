@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
-  var D={length:[1.35,1.12,0.98],drops:[16,18,20],count:[4,5,6]};
-  var DURS = [88, 85, 80], R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, GATE = { x: 50, y: 33 };
+  var D=L.D.water;   // 난이도 값은 labkit.js 의 L.D 표
+  var DURS = D.dur, R = 1.15, GY = 62, TH = 0.75, STEP = 1 / 120, GATE = { x: 50, y: 33 };
   var P = [
     { ink: 46, f: [[16, 82, 22]], r: [], sol: [[[57, 45], [34, 66]]] },
     { ink: 50, f: [[6, 80, 20], [74, 80, 20]], r: [], sol: [[[58, 45], [26, 68]], [[42, 45], [74, 68]]] },
@@ -15,7 +15,7 @@
     { ink: 64, f: [[4, 84, 18], [78, 50, 18]], r: [[40, 62, 8], [64, 70, 8]], sol: [[[58, 42], [26, 56], [13, 78]], [[42, 40], [79, 48]]] }
   ];
   function Sim(lv, pi, jitter) {
-    var p = P[pi], G = { p: p, pi: pi, T: 0, drops: [], segs: [], history:[],revision:0, strokes: 0, limit: 3-lv, fresh:true, used: 0, ink: p.ink * D.length[lv], need: D.drops[lv], emit: 0, f: p.f.map(function (q) { return { x: q[0], y: q[1], w: q[2], h: 14, n: 0 }; }), open: true, lv: lv, r: p.r, done: false, ev: [], c: 0 };
+    var p = P[pi], G = { p: p, pi: pi, T: 0, drops: [], segs: [], history:[],revision:0, strokes: 0, limit: D.lines[lv], fresh:true, used: 0, ink: p.ink * D.length[lv], need: D.drops[lv], emit: 0, f: p.f.map(function (q) { return { x: q[0], y: q[1], w: q[2], h: 14, n: 0 }; }), open: true, lv: lv, r: p.r, done: false, ev: [], c: 0 };
     G.blocked = function (x, y) { return y < GATE.y + 2 || y > 99 || x < 0 || x > 100 || G.r.some(function (q) { return Math.hypot(x - q[0], y - q[1]) < q[2] + 0.4; }) || G.f.some(function (q) { return x > q.x - 0.5 && x < q.x + q.w + 0.5 && y > q.y - 0.5; }); };
     G.line = function (a, b) {   // 한 토막 긋기. 바위·논·남은 길이에 막히면 false
       var d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 0.01) return true; var n = Math.ceil(d); for (var i = 0; i <= n; i++) if (G.blocked(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false;
@@ -135,7 +135,7 @@
       G.f.forEach(function (f) {
         var k = f.n / G.need, fw = (f.w + 5) * u, fh = (f.h + 5) * v, x = (f.x - 2.5) * u, y = (f.y - 3) * v, d = field("v12_irr_field_dry", fw, fh), w = field("v12_irr_field_wet", fw, fh), tx = x + fw / 2, ty = y + fh * 0.5;
         if (d && w) { if (k < 1) L.flat(c, d, x, y); if (k > 0) { var q = 0.14 + 0.68 * (1 - k); if (k >= 1) q = 0; L.flat(c, w, x, y, q); } }
-        K.text(c, k >= 1 ? "가득!" : f.n + "/" + G.need, tx, ty, Math.max(14, Math.round(s.W / 36)), { color: k >= 1 ? "#FFE066" : "#FFF4D6" });
+        K.text(c, k >= 1 ? "다 참" : f.n + "/" + G.need, tx, ty, Math.max(14, Math.round(s.W / 36)), { color: k >= 1 ? "#FFE066" : "#FFF4D6" });
         if(k<1 && G.f.some(function(a){return a.n===G.need;})) L.put(c,I("v12_irr_drop"),tx,y+Math.sin(T*5)*v,5*u);
         if (k >= 1) L.put(c, I("v12_irr_frog"), x + fw * 0.86, y + fh * 0.22 - Math.abs(Math.sin(T * 4 + f.x)) * 4, 6 * u);   // 가득 차면 개구리가 놀러 옴
       });

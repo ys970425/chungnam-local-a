@@ -18,8 +18,7 @@
     var p = ground(a,d);
     return { x:0.5+(p.x-0.5)*t, y:0.89+(p.y-0.89)*t-0.72*t*(1-t) };
   }
-  var D={charge:[1.32,1.07,0.88], speed:[0.95,1.55,2.1], need:[600,800,1000],
-    drift:[0.045,0.096,0.135], angle:[0.19,0.145,0.112], distance:[0.125,0.096,0.073]};
+  var D=L.D.mudthrow;   // 난이도 값은 labkit.js 의 L.D 표
   function sim(lv,seed) {
     var rnd=L.rng(seed), charge=D.charge[lv], speed=D.speed[lv];
     var g={ t:0,a:0,d:0,held:false,points:0,bag:{},chain:0,hits:0,targets:[],need:D.need[lv] };

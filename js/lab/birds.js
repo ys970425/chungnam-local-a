@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var K = MissionKit, L = LabKit, duration = 75, lead = 0.42;
-  var D = { speed:[0.20,0.235,0.27], friends:[15,18,21], gap:[0.14,0.11,0.09], goal:[11,14,17] };
+  var D = L.D.birds;   // 난이도 값은 labkit.js 의 L.D 표
   function Sim(lv, seed, noise) {
     var rand = L.rng(seed), events = [], next = 0;
     var total=D.friends[lv], beat=70/(total-1), error=L.rng(seed+83);

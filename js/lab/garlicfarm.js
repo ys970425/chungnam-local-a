@@ -12,7 +12,7 @@
   function inNet(n,i){
     return (x(n.p)===x(i)||y(n.p)===y(i)) && dist(n.p,i)<=n.range;
   }
-  var D={interval:[2.55,2.05,1.6],life:[5,3.9,3.15],goal:[14,16,18]};
+  var D=L.D.garlicfarm;   // 난이도 값은 labkit.js 의 L.D 표
   function sim(lv,seed){
     var rng=L.rng(seed),spawn=1,drop=4,kind=0,interval=D.interval[lv],life=D.life[lv];
     var g={ruined:[],t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:1,pace:0.18,

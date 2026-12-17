@@ -5,7 +5,7 @@
   "use strict";
   var K = window.MissionKit, L = window.LabKit;
   var SONG = { on: false, src: "assets/audio/lab_loom.mp3", bpm: 100, offset: 0 }, METRO = "";
-  var LEN = 62, BPM = [110, 128, 150], FALL = [1.35, 1.12, 0.94], WIN = [[0.052, 0.095, 0.14], [0.041, 0.078, 0.113], [0.029, 0.056, 0.085]], COL = ["red", "yellow", "green", "blue"], KEYS = ["D", "F", "J", "K"];
+  var LEN = 62, BPM = L.D.loom.bpm, FALL = L.D.loom.fall, WIN = L.D.loom.win, COL = ["red", "yellow", "green", "blue"], KEYS = ["D", "F", "J", "K"];
   /* 12차: 점수 게이지(0~1000)의 다섯 칸 = 끝에 보여 줄 베 다섯 단계 */
   var TIER = [0, 350, 550, 750, 900], CLOTH = ["v12_cloth_1", "v12_cloth_2", "v12_cloth_3", "v12_cloth_4", "v12_cloth_5"], WORD = ["성긴 베를 짰어요. 한 번 더 해 볼까요?", "베 모양이 나왔어요!", "고른 베를 짰어요!", "곱고 예쁜 베를 짰어요!", "화려한 베를 짰어요!"], STAR = [10, 30, 50];
   function tier(p) { var k = 0; TIER.forEach(function (t, i) { if (p >= t) k = i; }); return k; }
