@@ -188,7 +188,7 @@
           K.spr(ctx, SP.ui_square, x, y, tw, tw, { alpha: a, name: "ui_square" });
           ctx.save();
           ctx.globalAlpha = a;
-          ctx.font = "700 " + Math.round(tw * 0.55) + "px Galmuri11, Pretendard, sans-serif";
+          ctx.font = "700 " + Math.round(tw * 0.55) + "px Pretendard, sans-serif";
           ctx.fillStyle = "#1d1a17"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(t.ch, x, y + 1);
           ctx.restore();

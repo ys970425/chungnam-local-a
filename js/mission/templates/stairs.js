@@ -240,7 +240,7 @@
           var ly = sy(i) - DY() * 0.9 + Math.sin(T * 4 + i) * 4, lx = sx(st.x), ts = Math.max(32, DX() * 0.7);
           K.spr(ctx, SP.ui_square, lx, ly, ts, ts, { name: "ui_square" });
           ctx.save();
-          ctx.font = "700 " + Math.round(ts * 0.52) + "px Galmuri11, Pretendard, sans-serif";
+          ctx.font = "700 " + Math.round(ts * 0.52) + "px Pretendard, sans-serif";
           ctx.fillStyle = "#1d1a17"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(WORD[st.letter], lx, ly + 1);
           ctx.restore();

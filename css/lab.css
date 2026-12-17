@@ -43,3 +43,14 @@ body.lab .force-btn.force-next { font-size: 14px; min-height: 0; }
 .lab-quiz-row .wrong { opacity: .5; }
 .lab-quiz-res { min-height: 3em; margin: 12px 0 0; color: #FFF4D6; font-weight: 700; line-height: 1.5; word-break: keep-all; }
 @media (max-width: 480px) { .lab-quiz-row { grid-template-columns: 1fr; } }
+
+/* 조향은 터치 기기의 아래 두 모서리에만 표시한다. */
+body.v10 .kit-controls.v6.kart-steer {
+  position: fixed; inset: auto 12px max(12px, env(safe-area-inset-bottom));
+  z-index: 30; width: auto !important; flex-direction: row; justify-content: space-between;
+  transform: none; opacity: 1; pointer-events: none;
+}
+body.v10 .kit-controls.v6.kart-steer .kit-btn {
+  flex: 0 0 auto; width: 68px; min-width: 0; min-height: 46px; padding: 4px;
+  font-size: 18px; pointer-events: auto; touch-action: none;
+}

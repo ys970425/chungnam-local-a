@@ -22,7 +22,7 @@
   --region: var(--walnut); /* 지역 대표색. 게임 화면에서 바꿔 씀 */
 
   --font-body: "Pretendard", "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif;
-  --font-title: "Galmuri11", "Galmuri9", "Pretendard", "Malgun Gothic", "맑은 고딕", sans-serif;
+  --font-title: "Pretendard", "Malgun Gothic", "맑은 고딕", sans-serif;
   --tap: 48px;        /* 누르는 곳 최소 크기 */
   --radius: 12px;
 }

@@ -20,7 +20,7 @@ body.home.v6 {
   align-items: center;
 }
 
-/* ---------- 제목: 리본 그림(9칸 늘이기) 위 Galmuri 글씨 ---------- */
+/* ---------- 제목: 리본 그림(9칸 늘이기) 위 반응형 제목 ---------- */
 .title-ribbon {
   position: relative;
   z-index: 3;
@@ -34,7 +34,7 @@ body.home.v6 {
   margin-bottom: -4px;
 }
 .title-ribbon h1 {
-  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-family: var(--font-title);
   font-size: clamp(22px, 4.2vw, 40px);
   line-height: 1.15;
   margin: 2px 0 2px;
@@ -98,9 +98,10 @@ body.home.v6 {
 /* 7차: 이름표 층(미니어처보다 위). 자리 = 미니어처 가운데에서 아래로 */
 .name-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .town-name {
+  font-weight: 700;
   position: absolute;
   transform: translate(-50%, 3.4cqw);
-  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-family: var(--font-title);
   font-size: clamp(11px, 2.1cqw, 26px);
   transition: transform .18s ease;
   color: #3B2414;
@@ -180,7 +181,7 @@ body.home.v6 {
 .open-btn:focus-visible { filter: drop-shadow(0 0 4px #FFD84D); }
 .open-btn .ob-mini { width: 56px; height: auto; flex: none; margin: -10px 0; }
 .open-btn .ob-text { display: flex; flex-direction: column; line-height: 1.2; text-shadow: 0 1px 0 #3B2414; }
-.open-btn strong { font-family: "Galmuri11", "Pretendard", sans-serif; font-size: 17px; }
+.open-btn strong { font-family: var(--font-title); font-size: 17px; }
 .open-btn .ob-text span { font-size: 13px; font-weight: 700; }
 
 /* ---------- 고장 문 + 토끼 + 별명 ---------- */
@@ -226,7 +227,7 @@ body.gate-open { overflow: hidden; }
 }
 @keyframes boxUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .gate-title {
-  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-family: var(--font-title);
   font-size: clamp(18px, 3vw, 26px);
   margin: 0 0 6px;
   color: #FFE9A8;
