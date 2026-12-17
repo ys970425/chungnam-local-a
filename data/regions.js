@@ -208,7 +208,7 @@ window.REGIONS = [
     intro: "공주는 백제의 왕성 공산성이 있고, 알밤으로 유명한 고장이에요. 고마나루에는 곰 이야기가 전해져요!",
     topics: [
       { title: "공산성", icon: "v10_wj_rabbit_cling", inGame: "1판: 성벽 오르기", fact: "공주 공산성은 백제 시대에 쌓은 왕성이에요." },
-      { title: "공주 알밤", icon: "v10_wj_burr", inGame: "2판: 알밤 줍기", fact: "공주는 알밤으로 유명한 고장이에요." },
+      { title: "공주 알밤", icon: "v10_wj_burr", inGame: "2판: 공주 알밤 털기", fact: "공주는 밤(알밤)으로 알려져 있어요." },
       { title: "고마나루", icon: "books", inGame: "3판: 글자 모으기", fact: "고마나루에는 곰과 관련된 이야기가 전해져요." }
     ],
     oh: "공주 공산성에는 성문이 동서남북 네 곳에 있어요.",
@@ -229,7 +229,7 @@ window.REGIONS = [
     intro: "보령은 여름이면 머드축제가 열리고, 오천항의 키조개와 대천김이 이름난 바닷가 고장이에요!",
     topics: [
       { title: "머드축제", icon: "v10_mud_ball", inGame: "1판: 진흙 던지기", fact: "보령 대천해수욕장에서는 여름에 머드축제가 열려요." },
-      { title: "오천항 키조개", icon: "v12_mud_kijogae", inGame: "2판: 바다 지키기", fact: "보령 오천항은 전국 키조개 생산량의 60%를 차지해요." },
+      { title: "오천항 키조개", icon: "v12_mud_kijogae", inGame: "2판: 오천항 키조개 잠수", fact: "보령 오천항은 키조개로 알려져 있어요." },
       { title: "대천김", icon: "v12_mud_gim_bundle", inGame: "3판: 해변 달리기", fact: "대천김은 서해의 맑은 바다에서 난 좋은 김을 골라 만들어요." }
     ],
     oh: "보령 대천해수욕장에서는 여름에 머드축제가 열려요.",
@@ -250,8 +250,8 @@ window.REGIONS = [
     intro: "서산은 해미읍성에서 6쪽마늘 축제가 열리고, 천수만에 철새가 찾아오는 고장이에요!",
     topics: [
       { title: "해미읍성", icon: "v10_fp_flag_red", inGame: "1판: 읍성 탐험", fact: "서산 6쪽마늘 축제는 6월에 해미읍성에서 열려요." },
-      { title: "6쪽마늘", icon: "v12_gar_garlic", inGame: "2판: 마늘밭 동물 잡기", fact: "서산 6쪽마늘은 한 통에 6~8쪽이 고르게 들어 있어요." },
-      { title: "천수만 철새", icon: "mini_seosan", inGame: "3판: 철새 무리 날기", fact: "서산 천수만은 많은 철새가 찾아오는 곳이에요." }
+      { title: "6쪽마늘", icon: "v12_gar_garlic", inGame: "2판: 마늘밭 동물 잡기", fact: "서산에서는 6쪽마늘 축제가 열려요." },
+      { title: "천수만 철새", icon: "mini_seosan", inGame: "3판: 천수만 철새 무리 날기", fact: "겨울이 되면 서산 천수만에 철새가 많이 찾아와요." }
     ],
     oh: "서산 생강은 전국 생산량의 33%를 차지해요.",
     more: [
@@ -292,7 +292,7 @@ window.REGIONS = [
     intro: "금산은 1,500년 동안 인삼을 길러 왔고, 우리나라 인삼의 70%가 모이는 시장이 있는 고장이에요!",
     topics: [
       { title: "인삼밭", icon: "v10_road_ginseng_bed", inGame: "1판: 카트 레이싱", fact: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요." },
-      { title: "인삼", icon: "v12_rg_ginseng", inGame: "2판: 인삼 조심조심 캐기", fact: "금산세계인삼축제에서 인삼 캐기를 해 볼 수 있어요." },
+      { title: "인삼", icon: "v12_rg_ginseng", inGame: "2판: 인삼 조심조심 캐기", fact: "금산 인삼 농업은 세계농업유산이에요." },
       { title: "인삼·약령시장", icon: "v10_road_crate", inGame: "3판: 인삼 상자 쌓기", fact: "금산 시장에는 우리나라 인삼의 70%가 모여 거래돼요." }
     ],
     oh: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요.",
@@ -355,7 +355,7 @@ window.REGIONS = [
     topics: [
       { title: "꽃지해수욕장", icon: "v12_mud_shells", inGame: "1판: 조개 줍기", fact: "태안 꽃지해수욕장에는 길이가 3km나 되는 넓은 모래밭이 있어요." },
       { title: "할미·할아비 바위", icon: "boat", inGame: "2판: 바다 지키기", fact: "꽃지 앞바다에는 할미바위와 할아비바위가 나란히 서 있어요." },
-      { title: "신두리 해안사구", icon: "mini_taean", inGame: "3판: 모래 언덕 옆길 달리기", fact: "태안 신두리 해안사구는 우리나라에서 손꼽히게 큰 바닷가 모래 언덕이에요." }
+      { title: "신두리 해안사구", icon: "mini_taean", inGame: "3판: 신두리 나무 탐방로 달리기", fact: "모래언덕은 보호해야 해서 탐방로로만 다녀요." }
     ],
     oh: "태안 꽃지해수욕장에는 길이가 3km나 되는 넓은 모래밭이 있어요.",
     more: [
