@@ -95,6 +95,7 @@
       s.hudSet("count",a.count+"/"+a.goal);
       if(a.t>=END){
         done=true;
+        L.result("공주는 밤(알밤)으로 알려져 있어요.");
         L.end(api,fx,s,a.count*700/a.goal,"알밤 "+a.count+"개",a.count>=a.goal?"clear":"good");
       }
     }
