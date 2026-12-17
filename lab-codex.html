@@ -19,6 +19,13 @@
     #stage :is(.howto9,.lab-done) .btn-row button.primary { grid-column:2; min-width:clamp(114px,18vw,260px); }
     #stage :is(.howto9,.lab-done) .btn-row a.btn { grid-column:3; justify-self:start; min-width:0; min-height:36px; padding:6px; font-size:clamp(12px,1.45vw,18px); white-space:nowrap; }
     @media(max-width:650px){ .lab-menu .lab-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .lab-card span {font-size:12px} }
+    @media (max-width:719px) {
+      #stage .go-row { grid-template-columns:1fr auto 1fr; gap:3px; }
+      #stage .go-row .go-main { order:0; min-width:29vw; font-size:19px; padding-inline:7px; }
+      #stage .go-row .go-side:first-child { justify-self:end; }
+      #stage .go-row .go-side:last-child { display:block; }
+      #stage .go-row .btn.small { min-width:0; font-size:12px; padding-inline:7px; }
+    }
   </style>
   <script>
     var url = new URL(location.href);
@@ -40,6 +47,7 @@
   <script src="js/lab/labkit.js"></script>
   <script src="js/lab/mudthrow.js"></script>
   <script src="js/lab/birds.js"></script>
+  <script src="js/lab/dune.js"></script>
   <script src="js/lab/dig.js"></script>
   <script>
 (function () {
@@ -60,6 +68,11 @@
       steps: [st("tap", "화면을 톡 누르면 위로"), st("space", "스페이스도 날갯짓"), st("tap", "쉬면 아래로 · 장애물 피하기")],
       items: [it("sea_gull_2", "함께 날 친구"), it("px_cloud_2", "바람 구름"), it("v12_gar_weed", "높은 갈대")],
       how: "화면이나 스페이스를 눌러요. 구름과 갈대에 닿으면 맨 뒤 친구가 떠나요." },
+    { id:"dune", title:"신두리 모래 언덕 썰매", region:"태안 3판", soft:"yesan", icon:"v12_rg_crouch",
+      rule:"상상 썰매장에서 점프하고 비탈에 맞춰 착지해요!",
+      steps:[st("space","조개 앞에서 점프"),st("lr","왼쪽은 앞을 들고 오른쪽은 내려요"),st("tap","착지 전에 두 각도를 맞춰요")],
+      items:[it("v12_mud_shells","공중에서 모으기"),it("v12_cr_log","나무 썰매")],
+      how:"화면을 눌러 뛰고 좌우로 기울여요. 조개를 챙긴 뒤 착지까지 성공해야 바구니에 담겨요. 실제 사구에서 타는 놀이는 아니에요." },
     { id: "dig", title: "인삼 조심조심 캐기", icon: "item_ginseng", soft: "yesan", region: "금산 2판",
       fact: "금산 인삼 농업은 세계농업유산이에요. 금산에는 인삼 시장이 있어요.",
       rule: "인삼을 골라 한 번씩 천천히 흙을 걷어요!",
