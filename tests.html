@@ -64,6 +64,9 @@
 <script src="js/lab/loom.js"></script>
 <script src="js/lab/birds.js"></script>
 <script src="js/lab/dig.js"></script>
+  <script src="js/lab/dive.js"></script>
+  <script src="js/lab/dune.js"></script>
+  <script src="js/lab/chestnut.js"></script>
 <script src="js/lab/water.js"></script>
 <script src="js/mission/engine.js"></script>
 <script>
@@ -165,6 +168,16 @@
     KK.inDiff = false; KK.LV = null;
     return typeof k === "number" ? k : 0;
   }
+  // 지역 판이 예전 틀로 돌아가거나 게임 파일 연결이 빠지면 바로 알린다.
+  [["seosan", 2, "garlicfarm"], ["seosan", 3, "birds"], ["geumsan", 2, "dig"],
+   ["boryeong", 1, "mudthrow"], ["boryeong", 2, "dive"], ["taean", 3, "dune"],
+   ["gongju", 2, "chestnut"]].forEach(function (spec) {
+    var id = spec[0], n = spec[1], key = "lab_" + spec[2], ms = MISSIONS[id];
+    var rd = ms && ms.rounds[n - 1];
+    add("지역 연결", id + " " + n + "판 " + key,
+      !!rd && rd.template === key && typeof MissionTemplates[key] === "function" &&
+      !!rd.fact && ms.ending.story.indexOf(rd.fact) >= 0, rd && rd.template);
+  });
   add("난이도", "LEVEL_DEFAULT 에 초급·중급·고급", !!(window.LEVEL_DEFAULT && LEVEL_DEFAULT.beginner && LEVEL_DEFAULT.normal && LEVEL_DEFAULT.hard), "");
   Object.keys(window.MISSIONS || {}).forEach(function (rid) {
     var ms = MISSIONS[rid];
