@@ -2,56 +2,41 @@
 (function () {
   "use strict";
   var K=MissionKit, L=LabKit, END=75, STEP=1/60;
-  var D={speed:[0.49,0.64,0.78],interval:[3.55,2.92,2.38],tolerance:[24,15,9],goal:[8,14,20]};
-  var gravity=1.85, launch=0.88, rad=Math.PI/180;
-  // 썰매와 지면의 위치는 같은 거리 단위를 쓴다. 높이는 아래쪽이 양수다.
-  function ground(x){return 0.13*x+0.084*Math.sin(4*x)+0.033*Math.sin(7.1*x);}
-  function slope(x){return Math.atan(0.13+0.336*Math.cos(4*x)+0.2343*Math.cos(7.1*x))/rad;}
-  function height(y,t){return y-launch*t+gravity*t*t/2;}
-  function landing(x,y,v){
-    var t=0.45;
-    while(t<1.6 && height(y,t)<ground(x+v*t))t+=STEP;
-    return slope(x+v*t);
-  }
+  var D={speed:[0.39,0.53,0.69],interval:[2.9,2.15,1.53],goal:[12,21,29]};
   function game(lv,seed,noise){
     var rand=L.rng(seed),err=L.rng(seed+211),v=D.speed[lv],next=0;
-    var a={x:0,y:ground(0),t:0,count:0,goal:D.goal[lv],angle:slope(0),shells:[],jump:0,
-      carry:false,streak:0,left:false,right:false,lock:0};
-    for(var t=2.2;t<END-1.6;t+=D.interval[lv]+rand()*0.32){
-      var x=t*v;
-      a.shells.push({x:x+v*0.46,y:height(ground(x),0.46),start:t,
-        when:t+(noise?(err()-0.5)*0.48:0),bias:noise?(err()-0.5)*26:0});
+    var a={v:v,t:0,count:0,goal:D.goal[lv],winds:[],jump:0,duck:false,rise:0,streak:0};
+    for(var t=3;t<END-0.3;t+=D.interval[lv]+rand()*0.4){
+      var high=rand()<0.5;
+      a.winds.push({high:high,at:t,when:t-0.39+(noise?(err()-0.5)*0.68:0),
+        wrong:noise && err()<0.12});
     }
-    a.takeoff=function(){
-      if(a.jump || a.lock>0 || a.t>=END)return;
-      a.jump=STEP; a.from=a.y; a.angle=-17;
-      a.target=landing(a.x,a.y,v);
-    };
+    a.leap=function(){if(!a.jump && !a.duck)a.jump=STEP;};
     a.step=function(dt,auto){
-      var item=a.shells[next];
-      if(auto && item && a.t>=item.when){
-        a.takeoff(); a.aim=a.target+item.bias; next++;
+      a.t+=dt;
+      var o=a.winds[next];
+      if(auto && o && !o.acted && a.t>=o.when){
+        o.acted=true;
+        if(o.high!==!!o.wrong)a.duck=true;
+        else a.leap();
       }
-      a.t+=dt; a.x+=dt*v; a.lock-=dt;
-      if(!a.jump){a.y=ground(a.x); a.angle=slope(a.x); return;}
-      a.y=height(a.from,a.jump);
-      var turn=auto?L.clamp((a.aim-a.angle)/2,-1,1):Number(a.right)-Number(a.left);
-      a.angle=L.clamp(a.angle+turn*dt*102,-48,48);
-      a.shells.forEach(function(o){
-        if(!o.taken && Math.abs(o.x-a.x)<0.073 && Math.abs(o.y-a.y)<0.072){
-          o.taken=true; a.carry=true;
-        }
-      });
-      a.jump+=dt;
-      if(a.y<ground(a.x))return;
-      a.y=ground(a.x); a.jump=0;
-      var gap=Math.abs(a.angle-slope(a.x));
-      if(gap>D.tolerance[lv]){
-        a.streak=0; a.grade="miss"; a.msg=a.angle>slope(a.x)?"앞을 더 들어요":"앞을 더 내려요"; a.lock=0.38;
-      }else if(a.carry){
-        a.count++; a.streak++; a.grade=gap<5?"perfect":"great"; a.msg=a.streak+"번 연속 착지!";
-      }else{a.grade="good"; a.msg="이번엔 조개도!";a.streak=0;}
-      a.carry=false; a.angle=slope(a.x);
+      if(a.jump){
+        a.jump+=dt;
+        if(a.jump>=0.8)a.jump=0;
+      }
+      a.rise=a.jump*(0.8-a.jump)*1.25;
+      if(!o)return;
+      var d=(o.at-a.t)*v;
+      // 바람이 몸을 통과하는 동안 계속 피해야 한다.
+      if(Math.abs(d)<0.064 && (o.high ? !a.duck || a.jump : a.rise<0.105))o.hit=true;
+      if(d>=-0.064)return;
+      next++; if(auto)a.duck=false;
+      if(o.hit){
+        a.grade="miss"; a.msg=o.high?"높으면 숙여요":"낮으면 점프!"; a.streak=0;
+      }else{
+        a.count++; a.streak++; a.msg=a.streak+"번 연속 성공!";
+        a.grade=a.streak>=3?"perfect":"great";
+      }
     };
     return a;
   }
@@ -68,36 +53,17 @@
     var a=game(L.lv(cfg),L.seed(),0), bot=L.bot(), acc=0, done=false;
     s.canvas.style.touchAction="none";
     s.onResize=lo.fit;
-    var I=L.imgs("v12_rg_bg_taean_run v12_rg_crouch v12_cr_log v12_mud_shells sea_gull_1 sea_gull_2");
-    s.hudDefs([{id:"count",icon:"v12_mud_shells",text:""},{id:"time",icon:"v10_gi_hourglass",text:"75초"}]);
+    var I=L.imgs("v12_rg_bg_taean_run v12_rg_crouch v12_rg_jump_up v12_rg_jump_fall v12_rg_run_1 v12_rg_run_2 v12_rg_run_3 v12_rg_run_4 v10_cr_bridge v10_fx_dust sea_gull_1 sea_gull_2");
+    s.hudDefs([{id:"count",icon:"v10_fx_dust",text:""},{id:"time",icon:"v10_gi_hourglass",text:"75초"}]);
     function hud(){}
     function control(id,on){
-      if(id==="jump"){if(on && !K.paused)a.takeoff();}
-      else a[id]=on;
+      if(id==="duck")a.duck=on&&!K.paused;
+      else if(on&&!K.paused)a.leap();
     }
-    function jump(){control("jump",true);}
-    api.cleanup(K.keys({_hold:true,ArrowLeft:function(on){control("left",on);},
-      ArrowRight:function(on){control("right",on);},ArrowUp:function(on){if(on)jump();}," ":function(on){if(on)jump();}}));
-    K.holdButtons(s.controls,[{id:"left",label:"앞 들기"},{id:"jump",label:"점프"},{id:"right",label:"앞 내리기"}],control);
-    s.canvas.onpointerdown=jump;
-    api.say("조개 "+a.goal+"개 목표! 점프한 뒤 비탈 각도에 맞춰요.","point");
-    var strip=document.createElement("canvas"),key="";
-    // 기존 태안 그림 아래쪽의 모래만 잘라, 굴곡에 맞춰 세로 띠로 이어 붙인다.
-    function sand(c,w,h,u){
-      var im=I("v12_rg_bg_taean_run");
-      if(!im.ok)return;
-      if(key!==w+":"+h){
-        key=w+":"+h; strip.width=Math.round(u*1.5); strip.height=h;
-        strip.getContext("2d").drawImage(im,4,613,730,315,0,0,strip.width,h);
-      }
-      c.drawImage(im,0,44,592,466,0,0,w,h);
-      for(var j=0;j<w;j+=2){
-        var x=a.x+(j-w*0.28)/u, y=h*0.61+(ground(x)-ground(a.x))*u;
-        var col=(Math.floor(x*u)%strip.width+strip.width)%strip.width;
-        if(col>=strip.width-1)col=strip.width-2;
-        c.drawImage(strip,col,0,2,h,j,Math.round(y),2,h);
-      }
-    }
+    function jump(on){control("jump",on);}
+    api.cleanup(K.keys({_hold:true,ArrowDown:function(on){control("duck",on);},ArrowUp:jump," ":jump}));
+    K.holdButtons(s.controls,[{id:"jump",label:"↑ 점프"},{id:"duck",label:"↓ 숙이기"}],control);
+    api.say("모래바람 "+a.goal+"번 피하기! 낮으면 점프, 높으면 숙여요.","point");
     function update(dt){
       fx.update(dt);
       if(done || K.paused)return;
@@ -114,34 +80,30 @@
       s.hudSet("count",a.count+"/"+a.goal);
       if(a.t>=END){
         done=true;
-        L.end(api,fx,s,a.count*700/a.goal,"조개를 담아 착지한 횟수 "+a.count+"번",a.count>=a.goal?"clear":"good");
+        L.end(api,fx,s,a.count*700/a.goal,"모래바람 "+a.count+"번 피했어요!",a.count>=a.goal?"clear":"good");
       }
     }
     function draw(){
       var c=lo.ctx,w=lo.W,h=lo.H,u=Math.min(w,h);
-      sand(c,w,h,u);
+      var y=h*0.72,x=w*0.24,bg=I("v12_rg_bg_taean_run"),wood=I("v10_cr_bridge");
+      if(bg.ok)c.drawImage(bg,0,44,592,854,0,0,w,h);
       L.put(c,I("sea_gull_"+(1+Math.floor(a.t*4)%2)),w*(1.1-(a.t*0.08)%1.2),h*0.21,u*0.09);
-      var x=w*0.28,y=h*0.61+(a.y-ground(a.x))*u,upcoming;
-      a.shells.forEach(function(o){
-        if(o.taken)return;
-        if(!upcoming && o.x>a.x)upcoming=o;
-        var sx=x+(o.x-a.x)*u;
-        if(sx<-u*0.1||sx>w+u*0.1)return;
-        L.put(c,I("v12_mud_shells"),sx,h*0.61+(o.y-ground(a.x))*u+u*0.014,u*0.12);
+      var step=Math.round(u*0.18);
+      if(wood.ok)for(var j=-Math.floor(a.t*a.v*u%step);j<w;j+=step)
+        c.drawImage(wood,wood.width*0.27,wood.height*0.14,wood.width*0.46,wood.height*0.72,j,y,step+1,u*0.135);
+      var pose=a.jump?(a.jump<0.4?"jump_up":"jump_fall"):a.duck?"crouch":"run_"+(1+Math.floor(a.t*12)%4);
+      L.put(c,I("v12_rg_"+pose),x,y+u*(0.01-a.rise),u*0.16,a.duck&&!a.jump?u*0.09:u*0.17);
+      var cue="";
+      a.winds.forEach(function(o){
+        var dx=(o.at-a.t)*a.v,px=x+dx*u;
+        if(px< -u*0.15 || px>w+u*0.15)return;
+        var py=y-(o.high?0.115:0)*u;
+        for(var i=2;i>=0;i--)
+          L.put(c,I("v10_fx_dust"),px+i*u*0.044,py+Math.sin(a.t*11+i)*u*0.009,u*0.13,u*0.103,{alpha:1-i*0.27});
+        if(o.at-a.t>0 && o.at-a.t<[1.2,0.9,0.62][L.lv(cfg)])cue=o.high?"↓ 숙여요!":"↑ 점프!";
       });
-      c.save(); c.translate(x,y); c.rotate(a.angle*rad);
-      L.put(c,I("v12_cr_log"),0,u*0.03,u*0.24,u*0.063);
-      L.put(c,I("v12_rg_crouch"),0,-u*0.008,u*0.13);
-      if(a.carry)L.put(c,I("v12_mud_shells"),-u*0.075,-u*0.03,u*0.074);
-      c.restore();
       lo.show(s.ctx);
-      var font=Math.max(15,Math.min(s.H,s.W)*0.04);
-      if(a.jump){
-        var close=Math.abs(a.angle-a.target)<=D.tolerance[L.lv(cfg)];
-        L.text(s.ctx,"썰매 "+Math.round(a.angle)+"°   비탈 "+Math.round(a.target)+"°",s.W/2,s.H*0.79,font,close?"#B6FF94":"#FFFFFF");
-        L.text(s.ctx,close?"좋아요!":a.angle>a.target?"◀ 앞 들기":"앞 내리기 ▶",s.W/2,s.H*0.86,font);
-      }else if(upcoming && Math.abs(upcoming.start-a.t)<0.26)
-        L.text(s.ctx,"지금 점프!",s.W/2,s.H*0.8,font*1.25,"#FFEA7B");
+      if(cue)L.text(s.ctx,cue,s.W/2,s.H*0.42,Math.max(20,Math.min(s.H,s.W)*0.055),"#FFF699");
       fx.draw(s.ctx);
     }
     if(K.ff()) K.fastForward(update,K.ff());
