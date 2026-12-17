@@ -56,12 +56,15 @@
 <script src="js/mission/templates/runner.js"></script>
 <script src="js/lab/labkit.js"></script>
 <script src="js/lab/kart.js"></script>
-<script src="js/lab/mud.js"></script>
+<script src="js/lab/mudthrow.js"></script>
 <script src="js/lab/fort.js"></script>
 <script src="js/lab/walljump.js"></script>
 <script src="js/lab/lily.js"></script>
-<script src="js/lab/shop.js"></script>
+<script src="js/lab/garlicfarm.js"></script>
 <script src="js/lab/loom.js"></script>
+<script src="js/lab/birds.js"></script>
+<script src="js/lab/dig.js"></script>
+<script src="js/lab/water.js"></script>
 <script src="js/mission/engine.js"></script>
 <script>
 (function () {
@@ -451,12 +454,12 @@
       add("미션", rid + " " + (ri + 1) + "판: 퀴즈 보기 4개(겹침·빈칸 없음)", !!q4, q ? q.choices.join(" / ") : "없음");
     });
     // 6차 5단계: 더 알아보기 장소 카드와 링크 형식
-    var OFFICIAL = /^https:\/\/([a-z0-9-]+\.)*(go\.kr|i815\.or\.kr)(\/|$)/;
+    var OFFICIAL = /^https:\/\/([a-z0-9-]+\.)*(go\.kr|i815\.or\.kr|visitkorea\.or\.kr)(\/|$)/;
     var cards = (mi.ending && mi.ending.more) || [];
     var cardOk = cards.length >= 2 && cards.every(function (c) { return c.title && c.text && c.img && c.url && c.src; });
     add("링크", rid + ": 장소 카드 2개 이상(그림·한 줄·누리집)", cardOk, cards.map(function (c) { return c.title; }).join(", "));
     var badUrl = cards.filter(function (c) { return !OFFICIAL.test(c.url || ""); });
-    add("링크", rid + ": 장소 카드 링크가 https 공식 누리집(go.kr·독립기념관)", badUrl.length === 0, badUrl.map(function (c) { return c.url; }).join(" ") || "모두 공식");
+    add("링크", rid + ": 장소 카드 링크가 https 공식 누리집(go.kr·독립기념관·한국관광공사)", badUrl.length === 0, badUrl.map(function (c) { return c.url; }).join(" ") || "모두 공식");
     var encyOnly = cards.some(function (c) { return /encykorea|wikipedia|namu\.wiki|doopedia/.test(c.url || ""); });
     add("링크", rid + ": 백과사전 링크 단독 사용 없음", !encyOnly, "");
     var imgMiss = cards.filter(function (c) { return !(window.ASSET_MANIFEST || {})[c.img]; });
@@ -584,7 +587,7 @@
     });
     (window.REGIONS || []).forEach(function (r) { corpus.push(r.name); });
     // 13차: 실제로 있는 이름(충남 밖의 것 포함) — 지어낸 이름이 아님을 사람이 확인한 것만 적음
-    corpus.push("삼길포항", "갈대밭", "세계지질공원", "촛대바위와 거북바위", "코끼리바위와 사자바위", "선녀바위와 장군바위");
+    corpus.push("삼길포항", "갈대밭", "동백나무 숲", "세계지질공원", "촛대바위와 거북바위", "코끼리바위와 사자바위", "선녀바위와 장군바위");
     var all = nz(corpus.join("|"));
     var PLACE = /(행궁|읍성|산성|항|마을|고택|기념관|해수욕장|사|바위|다리|공원|장터|온천|사구|갈대밭|토굴|광장|인삼관|삼거리|숲|궁|지)$/;
     var odd = [], seen = 0;

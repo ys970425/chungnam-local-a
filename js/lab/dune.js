@@ -80,6 +80,7 @@
       s.hudSet("count",a.count+"/"+a.goal);
       if(a.t>=END){
         done=true;
+        L.result("신두리 해안사구는 우리나라에서 가장 큰 해안 모래언덕이에요. 모래언덕은 보호해야 해서 탐방로로만 다녀요.");
         L.end(api,fx,s,a.count*700/a.goal,"모래바람 "+a.count+"번 피했어요!",a.count>=a.goal?"clear":"good");
       }
     }
