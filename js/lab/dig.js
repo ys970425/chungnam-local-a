@@ -2,13 +2,15 @@
 (function () {
   "use strict";
   var K = MissionKit, L = LabKit, duration = 85;
-  function Sim(lv) {
-    var pace = [0.55, 0.75, 0.95][lv];
-    var g = { t: 0, bed: -1, next: 0, count: 0, points: 0, cuts: 0, dug: 0, flight: 0 };
+  var D={ pace:[0.95,0.86,0.79], variation:[0,0.16,0.25], goal:[700,800,900] };
+  function Sim(lv,noise,seed) {
+    var rand=L.rng(seed||7);
+    var g = { goal:D.goal[lv], bonus:0, chain:0, t: 0, bed: -1, next: 0, count: 0, points: 0, cuts: 0, dug: 0, flight: 0 };
     g.press = function (index, patch) {
       if (g.t >= duration || g.flight) return;
       if (g.bed < 0) {
         g.bed = index;
+        g.bonus=index===g.count%3?10:0;
         g.dug = g.cuts = 0;
         g.soil = [0, 1, 2, 3, 4, 5, 6, 7];
         g.next = g.t;
@@ -18,13 +20,14 @@
       var pos = g.soil.indexOf(patch);
       g.soil.splice(Math.max(0, pos), 1);
       var fast = g.t < g.next;
-      if (fast) g.cuts++;
+      if (fast) {g.cuts++;g.chain=0;}
+      else g.chain++;
       g.dug++;
-      g.next = g.t + pace;
+      g.next = g.t + D.pace[lv] + D.variation[lv]*(((g.dug+g.bed+g.count)%3)-1);
       if (g.dug === 8) {
         g.flight = 1.25;
         g.count++;
-        g.points = Math.min(1000, g.points + 100 - 12 * g.cuts);
+        g.points = Math.min(1000, g.points + 100 + g.bonus - 12 * g.cuts);
       }
       return fast ? "cut" : g.flight ? "basket" : "soil";
     };
@@ -40,29 +43,30 @@
     g.auto = function () {
       if (g.flight || g.t < action) return;
       var event = g.press(g.count % 3);
-      action = Math.max(g.next + 0.12, g.t + (g.flight ? 2 : 0.65));
+      action = g.flight ? g.t+2 : event==="pick" ? g.t+0.55 : g.next+0.12+(noise?(rand()*2-1)*0.19:0);
       return event;
     };
     return g;
   }
-  L.checks.dig = function () {
+  L.checks.dig = function (noise,seed) {
     return [0, 1, 2].map(function (lv) {
-      var g = Sim(lv);
+      var g = Sim(lv,noise,seed);
       while (g.t < duration) { g.step(1 / 60); g.auto(); }
-      return { lv: lv, count: g.count, points: g.points, ok: g.points >= 700 && g.points === Math.min(1000, g.count * 100) };
+      return { lv: lv, count: g.count, points: g.points, ok: g.points >= g.goal };
     });
   };
   function run(api, cfg) {
     L.begin();
     var s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1, flexPhone: 1.3 });
-    var I = L.imgs("race_field road_ginseng_bed item_ginseng gi_basket tex_floor v12_cr_dirt px_btn_wood_plain");
+    var I = L.imgs("gi_star hand_tap race_field road_ginseng_bed item_ginseng gi_basket tex_floor v12_cr_dirt px_btn_wood_plain");
     var lo = L.low(s, 400), fx = K.fx6(), g = Sim(L.lv(cfg)), bot = L.bot();
     s.onResize = lo.fit;
     s.hudDefs([{ id: "count", icon: "v10_gi_basket", text: "0개" }, { id: "score", icon: "v10_gi_star", text: "0점" }, { id: "time", icon: "v10_gi_hourglass", text: "85초" }]);
     function feedback(e) {
+      if(e==="soil" && g.chain%5===0) fx.pop(s.W/2,s.H*0.31,g.chain+"번 연속!","#FFED6E");
       if (e === "cut") fx.judge(s.W / 2, s.H * 0.3, "miss", "잔뿌리 −12점");
       if (e === "basket") {
-        fx.judge(s.W / 2, s.H * 0.3, g.cuts ? "good" : "perfect", "+" + (100 - 12 * g.cuts) + "점");
+        fx.judge(s.W / 2, s.H * 0.3, g.cuts ? "good" : "perfect", "+" + (100 + g.bonus - 12 * g.cuts) + "점");
       }
     }
     function press(i, patch) { if (!K.paused) feedback(g.press(i, patch)); }
@@ -89,9 +93,9 @@
       g.step(dt);
       if (bot) feedback(g.auto());
       s.hudSet("count", g.count + "개");
-      s.hudSet("score", g.points + "점");
+      s.hudSet("score", g.points+"/"+g.goal);
       s.hudSet("time", Math.max(0, Math.ceil(duration - g.t)) + "초");
-      if (g.t >= duration) L.end(api, fx, s, g.points, "바구니에 인삼 " + g.count + "개를 담았어요!");
+      if (g.t >= duration) L.end(api, fx, s, g.points, "바구니에 인삼 " + g.count + "개를 담았어요!",g.points>=g.goal?"clear":"good");
     }
     function draw() {
       var c = lo.ctx, w = lo.W, h = lo.H, unit = Math.min(w, h);
@@ -104,6 +108,7 @@
       if (choose) {
         for (var i = 0; i < 3; i++) {
           var a = (i + 0.5) * w / 3, d = Math.min(w * 0.31, h * 0.43);
+          if(i===g.count%3)L.put(c,I("gi_star"),a-d*0.31,h*0.46,d*0.28);
           L.put(c, I("road_ginseng_bed"), a, h * 0.69, d);
           L.put(c, I("item_ginseng"), a, h * 0.69 - d * 0.39 + Math.sin(g.t * 4 + i) * 4, d * 0.48);
         }
@@ -118,6 +123,7 @@
           var side = (n + g.bed) % 2 ? 1 : -1;
           var y = base - (3 - Math.floor(n / 2)) * size * 0.18;
           L.put(c, I("tex_floor"), mid + side * size * 0.25, y + 1, size * 0.5 + 1, size * 0.18 + 2);
+          if(k===0 && ready) L.put(c,I("hand_tap"),mid+side*size*0.25,y,size*0.17);
         }
       }
       L.put(c, I("gi_basket"), bx, by, basket);
@@ -127,13 +133,13 @@
       var font = Math.min(s.W, s.H) * 0.057;
       L.text(s.ctx, label, s.W / 2, s.H * 0.115, font, ready || choose ? "#FFF9BA" : "#FFFFFF");
       if (choose) for (var j = 0; j < 3; j++) L.text(s.ctx, (j + 1) + "번", s.W * (j + 0.5) / 3, s.H * 0.735, font);
-      else if (!g.flight) L.text(s.ctx, "이번 인삼  " + (100 - 12 * g.cuts) + "점", s.W * 0.43, s.H * 0.895, font * 0.8);
+      else if (!g.flight) L.text(s.ctx, "이번 인삼  " + (100 + g.bonus - 12 * g.cuts) + "점", s.W * 0.43, s.H * 0.895, font * 0.8);
       fx.draw(s.ctx);
     }
     if (K.ff()) K.fastForward(update, K.ff());
     var loop = K.loop(function (dt) { update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
-    api.say("밭을 고르고 ‘캐기’가 뜰 때만 톡!", "point");
+    api.say("별이 있는 밭은 +10점! ‘캐기’가 뜨면 톡!", "point");
   }
   window.MissionTemplates = window.MissionTemplates || {};
   MissionTemplates.lab_dig = run;
