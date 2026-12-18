@@ -327,6 +327,7 @@
         el("h2", { text: round.title }),
         bubble,
         mission.lab ? null : el("span", { class: "score-now", text: "모은 점수 " + totalScore() }),
+        mission.nextGame ? el("button", { type:"button", class:"demo-next", text:"다음 게임으로 ▶", onclick:function(){ location.href=mission.nextGame; } }) :
         mission.lab ? forceBtn("건너뛰기 ▶", function () { api.finish(0); }, "force-next") : demoButton(i, skipRound),
         el("button", { class: "pause-btn", type: "button", "aria-label": "일시정지 (P·Esc)", title: "일시정지 (P·Esc)", onclick: function () { pause(); } }, [el("span", { class: "pause-bars", "aria-hidden": "true" })])
       ]));
