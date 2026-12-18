@@ -40,7 +40,7 @@
     { id: "garlicfarm", title: "마늘밭 동물 잡기", icon: "v12_gf_mole_out", soft: "seosan", rule: "마늘을 지키고, 동물을 밭 밖으로 데려가요!",
       steps: [st("arrows", "한 칸씩 움직이기"), st("space", "포획망 놓기"), st("tap", "가고 싶은 칸 누르기")],
       items: [it("v12_gf_item_roll", "망 길이"), it("v12_gf_item_boots", "이동 속도"), it("v12_gf_item_nets", "망 개수")],
-      how: "동물 가까이에 망을 놓고, 망에 들어온 동물에게 다가가면 밭 밖으로 데려가요." },
+      how: "덤불에 망을 펼쳐 아이템을 찾아요. 돌은 망을 막고, 망끼리 닿으면 함께 펼쳐져요. 고리가 사라지기 전에 동물에게 가요!" },
     { id: "birds", title: "천수만 철새 무리 날기", icon: "bird_magpie_1", soft: "seosan", rule: "날갯짓으로 높이를 맞춰 친구를 모아요!",
       steps: [st("tap", "화면을 톡 누르면 위로"), st("space", "스페이스도 날갯짓"), st("tap", "쉬면 아래로 · 장애물 피하기")],
       items: [it("sea_gull_2", "함께 날 친구"), it("px_cloud_2", "바람 구름"), it("v12_gar_weed", "높은 갈대")],
