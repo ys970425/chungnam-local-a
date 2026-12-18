@@ -265,7 +265,7 @@ window.REGIONS = [
   {
     id: "dangjin",
     name: "당진",
-    active: true,
+    active: false,
     color: "#E8894A",
     gameName: "당진 해맞이 마을 잔치",
     intro: "당진은 왜목마을에서 해넘이와 해맞이를 즐기고, 면천읍성과 삽교호가 있는 바닷가 고장이에요!",
@@ -286,13 +286,13 @@ window.REGIONS = [
   {
     id: "geumsan",
     name: "금산",
-    active: true,
+    active: false,
     color: "#8BB04A",
     gameName: "금산 인삼 장날",
     intro: "금산은 1,500년 동안 인삼을 길러 왔고, 우리나라 인삼의 70%가 모이는 시장이 있는 고장이에요!",
     topics: [
       { title: "인삼밭", icon: "v10_road_ginseng_bed", inGame: "1판: 카트 레이싱", fact: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요." },
-      { title: "인삼", icon: "v12_rg_ginseng", inGame: "2판: 인삼 조심조심 캐기", fact: "금산 인삼 농업은 세계농업유산이에요." },
+      { title: "인삼", icon: "v12_rg_ginseng", inGame: "2판: 준비 중", fact: "금산 인삼 농업은 세계농업유산이에요." },
       { title: "인삼·약령시장", icon: "v10_road_crate", inGame: "3판: 인삼 상자 쌓기", fact: "금산 시장에는 우리나라 인삼의 70%가 모여 거래돼요." }
     ],
     oh: "금산의 전통 인삼 농업은 2018년에 세계중요농업유산이 되었어요.",
@@ -348,7 +348,7 @@ window.REGIONS = [
   {
     id: "taean",
     name: "태안",
-    active: true,
+    active: false,
     color: "#D9B36A",
     gameName: "태안 바닷가 탐험",
     intro: "태안은 꽃지 바다에 할미·할아비 바위가 서 있고, 신두리에 큰 모래 언덕이 있는 고장이에요!",

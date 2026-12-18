@@ -92,7 +92,7 @@
     node.addEventListener("blur", function () { hot(id, false); });
     node.addEventListener("click", function () {
       var r = items[id].region;
-      if (r.active || (preview && MISSIONS[id])) openGate(id);
+      if (r.active || (preview && MISSIONS[id] && MISSIONS[id].draft)) openGate(id);
       else toast(r.name + " 지역은 준비 중이에요. 곧 열려요!");
     });
   }
@@ -127,7 +127,7 @@
       bind(card,id);
     } else {
       btn.appendChild(U.img("pin_lock","","lock-pin"));
-      btn.appendChild(el("span", {class:"lock-name",text:r.name}));
+      btn.appendChild(el("span", {class:"lock-name",text:r.name+"\n준비 중"}));
     }
     items[id] = {region:r, btn:btn, top:top, card:card};
     layer.appendChild(btn);
@@ -236,7 +236,7 @@
 
   function openGate(id, toNick) {
     var r = REGIONS.filter(function (x) { return x.id === id; })[0];
-    if (!r) return;
+    if (!r || (!r.active && !(preview && MISSIONS[id] && MISSIONS[id].draft))) return;
     var m = MISSIONS[id] || {};
     cur = r;
     lastFocus = document.activeElement;

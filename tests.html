@@ -63,7 +63,6 @@
 <script src="js/lab/garlicfarm.js"></script>
 <script src="js/lab/loom.js"></script>
 <script src="js/lab/birds.js"></script>
-<script src="js/lab/dig.js"></script>
   <script src="js/lab/dive.js"></script>
   <script src="js/lab/dune.js"></script>
   <script src="js/lab/chestnut.js"></script>
@@ -169,7 +168,7 @@
     return typeof k === "number" ? k : 0;
   }
   // 지역 판이 예전 틀로 돌아가거나 게임 파일 연결이 빠지면 바로 알린다.
-  [["seosan", 2, "garlicfarm"], ["seosan", 3, "birds"], ["geumsan", 2, "dig"],
+  [["seosan", 2, "garlicfarm"], ["seosan", 3, "birds"],
    ["boryeong", 1, "mudthrow"], ["boryeong", 2, "dive"], ["taean", 3, "dune"],
    ["gongju", 2, "chestnut"]].forEach(function (spec) {
     var id = spec[0], n = spec[1], key = "lab_" + spec[2], ms = MISSIONS[id];
@@ -408,7 +407,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 12곳(청양·논산계룡만 준비 중)", act === "asan,boryeong,buyeo,cheonan,dangjin,geumsan,gongju,hongseong,seocheon,seosan,taean,yesan", act);
+  add("regions.js", "활성 9곳", act === "asan,boryeong,buyeo,cheonan,gongju,hongseong,seocheon,seosan,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");
@@ -494,6 +493,7 @@
   // 전체 흐름 자동 확인: 지역마다 game.html?region=..&test=1#m=auto 를 열어 인트로→3판→엔딩까지 단추를 대신 누름
   var flowWait = {};
   Object.keys(MIS).forEach(function (rid) {
+    if (!MIS[rid].draft && !R.some(function (r) { return r.id === rid && r.active; })) return;
     pending++;
     flowWait[rid] = true;
     var fr2 = document.createElement("iframe");

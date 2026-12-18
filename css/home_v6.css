@@ -61,7 +61,7 @@ body.home {
 }
 .lock { width:11%; }
 .lock-pin { width:44%; }
-.lock-name { font-size:clamp(9px,1.52cqw,20px); color:#435465; background:#e2edf1; }
+.lock-name { white-space:pre; text-align:center; line-height:1.16; top:75%; font-size:clamp(9px,1.52cqw,20px); color:#435465; background:#e2edf1; }
 .is-hot.town,.is-hot.lock { z-index:3; }
 .is-hot .town-mini, .is-hot .lock-pin { transform:translateY(var(--lift)) scale(1.12); }
 .is-hot .town-name, .is-hot .lock-name { transform:translateY(var(--lift)); background:#ffdc5e; }
