@@ -60,13 +60,16 @@
       how: "실뭉치가 아래 고리와 겹칠 때 눌러요. 긴 실은 꾹 누르고 있다가 끝에서 떼요. 잘 맞출수록 위의 게이지가 차고, 끝에 더 화려한 베가 나와요. 10·30·50번 이어서 맞추면 반짝이가 터져요. 하나도 안 놓치면 FULL COMBO!" }
   ];
   /* 게임 파일이 L.card 로 준 글이 있으면 그것을 씀 */
+  Object.keys(LabKit.cards).forEach(function (id) {
+    if (LabKit.cards[id].extraGame) G.push({id:id});
+  });
   G.forEach(function (x) { var o = (LabKit.cards || {})[x.id], k; if (!o) return; for (k in o) x[k] = k === "steps" ? o[k].map(function (a) { return st(a[0], a[1]); }) : k === "items" ? o[k].map(function (a) { return it(a[0], a[1]); }) : o[k]; });
   window.LAB_GAMES = G;
   if (open) document.body.classList.add("force-on");   // 건너뛰기 단추 보이기(점수를 저장하지 않으므로 늘 켬)
   var pick = (/[?&]g=(\w+)/.exec(Q) || [])[1], g = G.filter(function (x) { return x.id === pick; })[0];
   if (g && open) {
     MissionEngine.start({ id: "lab_" + g.id, name: g.title, color: "#B5652B" }, LabKit.mission = {
-      lab: true, home: HOME, soft: g.soft, panoramaBg: "bg_" + g.soft, storyTitle: g.title, intro: g.rule,
+      lab: true, home: HOME, nextGame: g.extraGame ? HOME + "&g=" + G[(G.indexOf(g)+1)%G.length].id : null, soft: g.soft, panoramaBg: "bg_" + g.soft, storyTitle: g.title, intro: g.rule,
       rounds: [{ template: "lab_" + g.id, title: g.title, howto: g.rule + " " + g.how, guide: { rule: g.rule, steps: g.steps, items: g.items }, config: {}, levels: { beginner: {}, normal: {}, hard: {} } }]
     });
     return;

@@ -314,7 +314,7 @@ window.REGIONS = [
     topics: [
       { title: "궁남지", icon: "v12_cr_lily_big", inGame: "1판: 연못 건너기", fact: "부여 궁남지에서는 7월에 서동연꽃축제가 열려요." },
       { title: "백제문화단지", icon: "v10_wj_goal", inGame: "2판: 성벽 오르기", fact: "백제문화단지는 백제 왕궁을 다시 세운 곳이에요." },
-      { title: "서동 이야기", icon: "books", inGame: "3판: 글자 모으기", fact: "부여 궁남지에는 서동과 선화공주의 사랑 이야기가 전해져요." }
+      { title: "서동 이야기", icon: "v10_cr_lotus", inGame: "3판: 궁남지 꽃잎의 춤", fact: "부여 궁남지에는 서동과 선화공주 이야기가 전해져요." }
     ],
     oh: "부여 백제문화단지는 17년 동안 만들었어요.",
     more: [
