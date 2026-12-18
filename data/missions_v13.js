@@ -26,7 +26,6 @@
     lily: { steps: [st("arrows", "한 칸씩 뛰기"), st("tap", "누르면 앞으로 뛰기"), st("drag", "밀면 그쪽으로 뛰기")], items: [it("v12_cr_lily_big", "타고 가는 연잎"), it("v12_cr_log", "통나무·나룻배도 타요"), it("v12_cr_bike", "자전거·수레 조심"), it("v10_cr_key", "열쇠 = 보너스")] },
     garlicfarm: { steps: [st("arrows", "한 칸씩 움직이기"), st("space", "포획망 놓기"), st("tap", "가고 싶은 칸 누르기")], items: [it("v12_gf_item_roll", "망 길이"), it("v12_gf_item_boots", "이동 속도"), it("v12_gf_item_nets", "망 개수")] },
     birds: { steps: [st("tap", "화면을 톡 누르면 위로"), st("space", "스페이스도 날갯짓"), st("tap", "쉬면 아래로 · 장애물 피하기")], items: [it("v10_sea_gull_2", "함께 날 친구"), it("v10_px_cloud_2", "바람 구름"), it("v12_gar_weed", "높은 갈대")] },
-    dig: { steps: [st("tap", "밭에서 인삼 고르기"), st("space", "‘캐기’가 뜰 때마다 한 번"), st("tap", "너무 빠르면 잔뿌리가 끊어져요")], items: [it("v10_road_ginseng_bed", "인삼밭"), it("v10_item_ginseng", "인삼"), it("v10_gi_basket", "다 캐면 바구니로")] },
     loom: { steps: [st(["D", "F", "J", "K"], "그 줄 누르기"), st("tap", "줄을 직접 누르기"), st("hold", "긴 실은 끝까지 누르기")], items: [it("v10_yarn_red", "실뭉치"), it("v10_ring_yellow", "맞추는 고리"), it("v12_cloth_5", "게이지가 찰수록 고운 모시")] }
   };
   /* 먼저 열린 4곳의 틀 */
@@ -74,31 +73,6 @@
       card("해미읍성", "6쪽마늘 축제가 열리는 옛 성이에요.", "gate_seosan", "80% 40%", "https://www.seosan.go.kr/tour/contents.do?key=5972", "서산시 문화관광 · 서산9경"),
       card("서산6쪽마늘축제", "서산의 6쪽마늘을 만나는 축제예요.", "gate_seosan", "15% 70%", "https://www.seosan.go.kr/tour/contents.do?key=6099", "서산시 문화관광"),
       card("서산버드랜드", "천수만을 찾는 철새를 알아보는 곳이에요.", "mini_seosan", "50% 50%", "https://www.seosan.go.kr/tour/contents.do?key=964", "서산시 문화관광")
-    ]
-  });
-
-  /* ---------- 금산 ---------- */
-  add("geumsan", {
-    story: "금산 인삼 장날",
-    intro: "인삼밭 길을 카트로 달리고, 인삼을 조심조심 캐고, 장터에 인삼 상자를 쌓아 장날을 준비하자!",
-    end: "인삼을 조심조심 캐고 장날에 쓸 상자를 쌓았어요.",
-    rounds: [
-      R("kart", { title: "인삼밭 카트 레이싱", rule: "황금 인삼을 먹고 장애물을 피해 결승선까지 가요!", howto: "왼쪽·오른쪽으로 카트를 몰아요. 떠 있는 황금 인삼 밑으로 지나가면 3초 무적! 문을 지날 때마다 시간이 늘어요.", items: [it("v12_kart_ginseng_gold", "3초 무적"), it("v12_kart_barrier", "피해요"), it("v10_road_arch", "시간 추가")], imgs: ["v10_kart_rabbit", "v10_road_ginseng_bed"],
-        fact: "금산은 1,500년 동안 인삼을 길러 온 고장이에요.",
-        q: ["금산에서는 얼마나 오랫동안 인삼을 길러 왔을까요?", "1,500년", "50년", "100년", "300년", "금산은 1,500년 동안 인삼을 길러 왔어요."] }),
-      R("dig", { title: "인삼 조심조심 캐기", rule: "인삼을 골라 한 번씩 천천히 흙을 걷어요!", howto: "밭을 고른 뒤 ‘캐기’가 뜰 때마다 흙이나 스페이스를 한 번씩 눌러요. 별이 있는 밭은 10점을 더 줘요. 서두르면 잔뿌리가 끊어져 점수가 깎여요.", imgs: ["v10_item_ginseng", "v10_road_ginseng_bed"],
-        fact: "금산 인삼 농업은 세계농업유산이에요.",
-        q: ["금산에서 어떤 작물을 기르는 농업이 세계농업유산일까요?", "인삼", "고구마", "감자", "당근", "금산 인삼 농업은 세계농업유산이에요."] }),
-      R("stack", { title: "인삼 시장 상자 쌓기", rule: "인삼 상자로 한 줄을 가득 채워요!", howto: "인삼 상자 블록을 돌리고(↑) 옮겨(←→) 한 줄을 가득 채워요. 다음 블록을 보고, C로 보관할 수 있어요. 점점 빨라져요!", items: [it("v12_rg_crate_1", "인삼 상자 블록"), it("v12_rg_crate_3", "한 줄 채우면 +100")], imgs: ["gate_geumsan", "v10_road_crate"],
-        skin: { bg_hongseong_cave: "gate_geumsan", v10_onggi_brown: "v12_rg_crate_1", v10_onggi_dark: "v12_rg_crate_2", v10_onggi_ochre: "v12_rg_crate_3", v10_onggi_gray: "v12_rg_crate_4", v10_onggi_brown_crack: "v12_rg_crate_1", v10_onggi_dark_crack: "v12_rg_crate_2", v10_onggi_ochre_crack: "v12_rg_crate_3", v10_onggi_gray_crack: "v12_rg_crate_4" },
-        words: { "토굴이 꽉": "장터가 꽉", "토굴 안": "금산 장터", "14~15℃": "장날 준비 중", "항아리": "인삼 상자", "새우젓이 잘 익겠어요": "장날 준비 끝" },
-        fact: "금산 인삼·약령시장에는 우리나라에서 나는 인삼의 70%가 모여 거래돼요.",
-        q: ["우리나라에서 나는 인삼 가운데 얼마만큼이 금산 시장에 모일까요?", "70%", "10%", "30%", "50%", "전국 인삼 생산량의 70%가 금산에 모여 거래돼요."] })
-    ],
-    more: [
-      card("금산인삼관", "인삼을 배우고 알아보는 곳이에요.", "gate_geumsan", "15% 55%", "https://www.geumsan.go.kr/tour/html/sub02/020502.html", "금산군 문화관광"),
-      card("금산 인삼·약령시장", "인삼과 약초를 만나는 시장이에요.", "mini_geumsan", "50% 50%", "https://www.geumsan.go.kr/tour/html/sub02/020607.html", "금산군 문화관광"),
-      card("금산세계인삼축제", "인삼 캐기를 해 볼 수 있는 축제예요.", "gate_geumsan", "75% 40%", "https://www.geumsan.go.kr/tour/html/sub03/030102.html", "금산군 문화관광")
     ]
   });
 
