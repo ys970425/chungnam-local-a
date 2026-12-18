@@ -9,21 +9,18 @@
   <link rel="stylesheet" href="css/home_v6.css">
 </head>
 <body class="home v6">
-  <!-- 6차 첫 화면: 책상(map_desk) 위 충남 지도. 그림은 모두 assets/img/v6 (GPT 그림). 코드로 그린 그림 없음 -->
-  <div class="desk" id="desk">
+  <main class="desk" id="desk">
     <header class="title-ribbon" id="title-ribbon">
-      <h1>충남 고장 탐험 지도</h1>
-      <p class="title-sub">초록 땅이 보이는 고장을 눌러 탐험을 떠나요!</p>
+      <h1>충남 고장 <span>탐험 지도</span></h1>
+      <img class="explorer" src="assets/img/v6/hero_13.png" alt="">
     </header>
     <button type="button" class="sound-btn" id="sound-btn" aria-pressed="false" aria-label="배경 음악 켜기"></button>
-
-    <div class="map-board" id="map-board" aria-label="충청남도 지도"></div>
-
+    <div class="map-board" id="map-board" role="group" aria-label="충청남도 지도"></div>
     <section class="open-list" aria-labelledby="open-title">
-      <h2 id="open-title" class="sr-only">지금 열린 고장 4곳</h2>
+      <h2 id="open-title"><img src="assets/img/v12/fort_compass.png" alt="">어디로 떠날까요?</h2>
       <div class="open-btns" id="open-btns"></div>
     </section>
-  </div>
+  </main>
 
   <!-- 고장 문(게이트) → 토끼 안내 → 별명 → 출발 -->
   <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
