@@ -2,10 +2,82 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>충남 실험 게임</title>
-  <!-- 13차: 여기 있던 네 게임은 lab.html 목록에 들어감. 옛 주소로 들어온 사람만 그쪽으로 보냄 -->
-  <script>location.replace("lab.html?lab=1&test=1" + (/[?&]g=\w+/.exec(location.search) || [""])[0].replace("?", "&") + location.hash);</script>
+  <title>충남 새 게임 시험실</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/games.css">
+  <link rel="stylesheet" href="css/mission.css">
+  <link rel="stylesheet" href="css/lab.css">
 </head>
-<body><p><a href="lab.html?lab=1&amp;test=1">실험실로 가기</a></p></body>
+<body class="lab">
+  <main class="game-page" id="stage">
+    <section class="panel"><p>불러오는 중…</p></section>
+  </main>
+  <footer class="site-footer"><span class="maker">myoLab(산쌤)</span></footer>
+
+  <script>
+    const query = new URLSearchParams(location.search);
+    if (query.get("test") !== "1") {
+      query.set("test","1");
+      location.replace("?"+query+location.hash);
+    }
+  </script>
+  <script src="assets/img/manifest.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/mission/templates/kit.js"></script>
+  <script src="js/mission/templates/kit6.js"></script>
+  <script src="js/mission/engine.js"></script>
+  <script src="js/lab/labkit.js"></script>
+  <script src="js/lab/playfield.js"></script>
+  <script>
+  // 개별 PR이 어느 순서로 들어와도 로드된 게임만 표시한다.
+  (async function(){
+    if (!Store.testMode) return;
+    const ids = ["sandwind","escape","ricesort","sokoban","harvest","hidden","mosi","picnic"];
+    const home = "lab-codex.html?test=1";
+    const url = id => home+"&g="+id;
+    await Promise.all(ids.map(id=>new Promise(done=>{
+      const tag=document.createElement("script");
+      tag.onload=tag.onerror=done;
+      tag.src=`js/lab/${id}.js`;
+      document.head.appendChild(tag);
+    })));
+    const games=ids.filter(id=>LabKit.cards[id] && MissionTemplates["lab_"+id]);
+    const id=query.get("g"), el=U.el, stage=document.getElementById("stage");
+    if(games.includes(id)){
+      const o=LabKit.cards[id],next=games[(games.indexOf(id)+1)%games.length];
+      const guide={rule:o.rule,steps:o.steps.map(([k,t])=>({ctl:[k],t})),items:o.items.map(([img,t])=>({img,t}))};
+      LabKit.mission={lab:true,home,soft:o.soft,storyTitle:o.title,intro:o.rule,
+        nextGame:games.length>1?url(next):"lab.html?test=1&lab=1&g=petals",
+        rounds:[{title:o.title,template:"lab_"+id,howto:o.how,guide,config:{},levels:{beginner:{},normal:{},hard:{}}}]};
+      MissionEngine.start({id:"lab_"+id,name:o.title,color:"#B5652B"},LabKit.mission);
+      return;
+    }
+    if(id && /^[a-z]+$/.test(id) && !ids.includes(id)){
+      location.replace("lab.html?test=1&lab=1&g="+id+location.hash);
+      return;
+    }
+    document.body.classList.add("v9","v10","lab-menu");
+    document.body.dataset.scr="play";
+    document.body.style.setProperty("--gate-soft","url('"+new URL("assets/img/v10/gate_soft_yesan.jpg",location.href)+"')");
+    const levels=el("div",{class:"lab-levels"});
+    function draw(){
+      levels.replaceChildren(...Level.LIST.map(l=>el("button",{class:"btn"+(Level.get()===l?" primary":""),text:Level.NAME[l],onclick:()=>{Level.set(l);draw();}})));
+    }
+    draw();
+    stage.replaceChildren(el("section",{class:"lab-home"},[
+      el("div",{class:"lab-head"},[el("h1",{text:"새 게임 시험실"}),levels,el("a",{class:"btn",href:"lab.html?test=1&lab=1",text:"실험실"})]),
+      el("div",{class:"lab-grid"},games.map(k=>{
+        const o=LabKit.cards[k];
+        return el("a",{class:"lab-card",href:url(k)},[U.img(o.icon,"","lab-icon"),el("strong",{text:o.title}),el("span",{text:o.rule})]);
+      }))
+    ]));
+  })();
+  </script>
+</body>
 </html>
