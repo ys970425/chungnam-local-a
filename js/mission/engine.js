@@ -252,6 +252,23 @@
         el("div", { class: "go-side" })
       ]);
     }
+    // 일반 배포에서도 시연 가능. 판을 건너뛴 기록은 순위에 올리지 않는다.
+    function nextGame(i) {
+      state.forced = true;
+      if (i + 1 < mission.rounds.length) showRoundIntro(i + 1);
+      else showEnding();
+    }
+    function demoButton(i, skip) {
+      return el("button", {
+        type: "button", class: "demo-next" + (skip ? " force-next" : ""),
+        text: i + 1 < mission.rounds.length ? "다음 게임으로 ▶" : "엔딩으로 ▶",
+        title: "시연용 건너뛰기 · 점수는 저장되지 않아요",
+        onclick: function (e) {
+          if (!this.isConnected || e.detail > 1) return;
+          if (skip) skip(); else nextGame(i);
+        }
+      });
+    }
     function showRoundIntro(i) {
       var round = mission.rounds[i];
       clear(); scr("howto");
@@ -264,6 +281,7 @@
           forceBtn("건너뛰기 ▶", function () { playRound(i); })
         ])
       ]));
+      if (!mission.lab) stage.appendChild(demoButton(i));
       seen("howto" + (i + 1));
     }
 
@@ -309,7 +327,7 @@
         el("h2", { text: round.title }),
         bubble,
         mission.lab ? null : el("span", { class: "score-now", text: "모은 점수 " + totalScore() }),
-        forceBtn(mission.lab ? "건너뛰기 ▶" : "다음 판 ▶", function () { api.finish(0); }, "force-next"),
+        mission.lab ? forceBtn("건너뛰기 ▶", function () { api.finish(0); }, "force-next") : demoButton(i, skipRound),
         el("button", { class: "pause-btn", type: "button", "aria-label": "일시정지 (P·Esc)", title: "일시정지 (P·Esc)", onclick: function () { pause(); } }, [el("span", { class: "pause-bars", "aria-hidden": "true" })])
       ]));
       void guidePic;
@@ -318,6 +336,19 @@
       panel.appendChild(toastBox);
       stage.appendChild(panel);
 
+      function stopRound() {
+        finished = true;
+        closePause(true);
+        timers.forEach(function (f) { f(); });
+        U.SKIN = null;
+        if (window.MissionKit) MissionKit.GRAYW = null;
+      }
+      function skipRound() {
+        if (finished) return;
+        stopRound();
+        state.scores[i] = 0;
+        nextGame(i);
+      }
       var api = {
         labGame: round.template.indexOf("lab_") === 0, area: area, region: region, img: U.img, el: el,
         say: function (text, pose) {
@@ -370,10 +401,7 @@
         cleanup: function (fn) { timers.push(fn); },
         finish: function (points) {
           if (finished) return;
-          finished = true;
-          closePause(true);
-          timers.forEach(function (f) { f(); });
-          U.SKIN = null; if (window.MissionKit) MissionKit.GRAYW = null;
+          stopRound();
           points = Math.round(U.clamp(Number(points) || 0, 0, 1000));
           state.scores[i] = points;
           showPanorama(i, points);
@@ -395,7 +423,7 @@
             el("p", { class: "pause-sub", text: (mission.lab ? "" : (i + 1) + "판 · ") + round.title + (curTimer ? " · 남은 시간 " + curTimer.left() + "초" : "") }),
             el("div", { class: "pause-acts" }, [
               el("button", { class: "btn primary pause-go", type: "button", text: "계속하기 ▶", onclick: function () { resume(); } }),
-              el("button", { class: "btn", type: "button", text: "처음부터", onclick: function () { closePause(true); finished = true; timers.forEach(function (f) { f(); }); state.scores = []; state.quizBonus = []; if (mission.lab) playRound(0); else showIntro(); } }),
+              el("button", { class: "btn", type: "button", text: "처음부터", onclick: function () { closePause(true); finished = true; timers.forEach(function (f) { f(); }); state.scores = []; state.quizBonus = []; state.forced = false; if (mission.lab) playRound(0); else showIntro(); } }),
               el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
               el("button", { class: "btn force-btn pause-skip", type: "button", text: "이 판 넘기기 ▶", onclick: function () { state.forced = true; closePause(true); api.finish(0); } })
             ])
@@ -475,9 +503,9 @@
         if (!area.querySelector("canvas, .apple-field, .puzzle-board, .gray-need")) flowErr.push("판 화면이 비어 있음: " + round.template);
         // 8차: 놀이 화면의 회색 상자·"그림 필요" 글자(초안이 아니면 없어야 함)
         if (panel.querySelector(".gray-need, .gray-icon") || /그림 필요/.test(panel.textContent)) flowGray.push("round" + (i + 1) + ":" + round.template);
-        // #m=auto&force=1: "다음 판 ▶" 단추로 넘김(강제 진행 확인)
+        // #m=auto&force=1: "다음 게임으로" 단추로 넘김(강제 진행 확인)
         var fb = /force=1/.test(location.hash) && panel.querySelector(".force-next");
-        if (fb && fb.offsetParent !== null) fb.click(); else api.finish(500);
+        if (fb && fb.getClientRects().length) fb.click(); else api.finish(500);
       }, 1500);
     }
 
@@ -519,6 +547,7 @@
         ])
       ]));
       requestAnimationFrame(function () { panorama.classList.add("on"); });
+      if (!mission.lab) stage.appendChild(demoButton(i));
       seen("panorama" + (i + 1));
     }
 
@@ -558,6 +587,7 @@
           forceBtn("건너뛰기 ▶", function () { showQuiz(i, points); })
         ])
       ]));
+      if (!mission.lab) stage.appendChild(demoButton(i));
       seen("fact" + (i + 1));
     }
 
@@ -632,6 +662,7 @@
         if (last) showEnding(); else showRoundIntro(i + 1);
       }
       nextBtn.addEventListener("click", goNext);
+      if (!mission.lab) stage.appendChild(demoButton(i));
       seen("quiz" + (i + 1));
       // 스크린샷용(test 모드): #m=quizN&pick=K → 원래 순서 K번 보기를 누른 화면
       var pk = Store.testMode && /pick=(\d)/.exec(location.hash);
