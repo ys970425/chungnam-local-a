@@ -167,7 +167,7 @@
           L.put(c,I("gi_star"),a.x*w,a.y*h,Math.max(7,u*0.02));
         }
         var land=ground(g.a,d),tip=arc(g.a,Math.max(0.32,d),0.29);
-        var arrow=Math.atan2((tip.y-0.89)*h,(tip.x-0.5)*w)+Math.PI;
+        var arrow=Math.atan2((tip.y-0.89)*h,(tip.x-0.5)*w);
         L.put(c,I(g.held?"v12_mt_arrow_l":"v12_mt_arrow_s"),tip.x*w,tip.y*h+u*0.018,u*0.076,null,{rot:arrow});
         L.put(c,I("ring_yellow"),land.x*w,land.y*h+u*0.025,u*0.078,u*0.05);
         if(g.held) L.text(c,(10*d).toFixed(1)+"m",w*0.68,h*0.82,u*0.044,"#FFEF68");
