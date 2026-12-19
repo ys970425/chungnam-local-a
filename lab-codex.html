@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/games.css">
+  <link rel="preload" as="script" href="js/lab/memory.js" data-trial="memory">
   <link rel="stylesheet" href="css/mission.css">
   <link rel="stylesheet" href="css/lab.css">
 </head>
@@ -39,6 +40,7 @@
   (async function(){
     if (!Store.testMode) return;
     const ids = ["sandwind","escape","ricesort","sokoban","harvest","hidden","mosi","picnic"];
+    ids.push(...Array.from(document.querySelectorAll("link[data-trial]"),link=>link.dataset.trial));
     const home = "lab-codex.html?test=1";
     const url = id => home+"&g="+id;
     await Promise.all(ids.map(id=>new Promise(done=>{
