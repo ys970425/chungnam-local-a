@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>충남 새 게임 시험실</title>
   <link rel="stylesheet" href="css/fonts.css">
+  <link rel="preload" as="script" href="js/lab/fishing.js" data-trial="fishing">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/games.css">
@@ -39,6 +40,7 @@
   (async function(){
     if (!Store.testMode) return;
     const ids = ["sandwind","escape","ricesort","sokoban","harvest","hidden","mosi","picnic"];
+    ids.push(...Array.from(document.querySelectorAll("link[data-trial]"),link=>link.dataset.trial));
     const home = "lab-codex.html?test=1";
     const url = id => home+"&g="+id;
     await Promise.all(ids.map(id=>new Promise(done=>{
