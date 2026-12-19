@@ -7,6 +7,7 @@
   <title>충남 새 게임 시험실</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" as="script" href="js/lab/tilt.js" data-trial="tilt">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/games.css">
   <link rel="stylesheet" href="css/mission.css">
@@ -39,6 +40,7 @@
   (async function(){
     if (!Store.testMode) return;
     const ids = ["sandwind","escape","ricesort","sokoban","harvest","hidden","mosi","picnic"];
+    ids.push(...Array.from(document.querySelectorAll("link[data-trial]"),link=>link.dataset.trial));
     const home = "lab-codex.html?test=1";
     const url = id => home+"&g="+id;
     await Promise.all(ids.map(id=>new Promise(done=>{
