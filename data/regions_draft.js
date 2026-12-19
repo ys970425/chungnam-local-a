@@ -275,7 +275,7 @@ window.REGIONS_DRAFT = {
       { title: "공산성 성벽 길", template: "maze", config: { durationSec: 75, straw: 6 },
         howto: "성벽 길에서 깃발을 모두 모아 성문으로 가요. 거위는 10초 뒤 깨어나 쫓아와요!",
         fact: "공주 공산성은 세계유산 백제역사유적지구에 들어 있어요.",
-        quiz: { q: "공주 공산성이 들어 있는 세계유산은?", choices: ["백제역사유적지구", "한국의 서원", "조선왕릉", "종묘"], answer: 0, explain: "공주 공산성은 세계유산 백제역사유적지구에 들어 있어요." },
+        quiz: { q: "공주 공산성이 들어 있는 세계유산은?", choices: ["백제역사유적지구", "수원 화성", "한국의 갯벌", "제주 화산섬과 용암동굴"], answer: 0, explain: "공주 공산성은 세계유산 백제역사유적지구에 들어 있어요." },
         grayNames: { tex_land: "tex_fortress_ground", stonewall: "baekje_wall", stone_pillar: "baekje_wall_post", straw_gold: "flag_small", thatch_roof: "gongsan_gate", chicken_1: "goose_1", chicken_2: "goose_2" },
         grayWords: { "볏짚": "깃발", "초가집": "성문", "닭이 깨어났어요! 꼬꼬댁!": "거위가 깨어났어요! 꽥꽥!", "닭은": "거위는", "닭": "거위" } },
       { title: "공주 알밤 줍기", template: "orchard", config: { durationSec: 60, easySec: 10, rampSec: 40 },
@@ -307,7 +307,7 @@ window.REGIONS_DRAFT = {
         src: [{ label: "부여문화관광 · 설화와 전설", url: "https://www.buyeo.go.kr/_prog/history/index.php?mode=V&mode2=H04&mng_no=28&site_dvs_cd=tour&menu_dvs_cd=0305" },
               { label: "부여문화관광 · 궁남지사계(부여10경)", url: "https://www.buyeo.go.kr/html/tour/info/info_010103.html" }], check: "확인함" },
       { title: "궁남지(백제 연못)", fact: "궁남지는 백제 때 만든 연못이에요.",
-        src: [{ label: "부여문화관광 · 궁남지사계(부여10경)", url: "https://www.buyeo.go.kr/html/tour/info/info_010103.html" }], check: "확인함" },
+        src: [{ label: "한국관광공사 대한민국 구석구석 · 궁남지(헬피 7차 확인)", url: "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=0a7d89ec-a35c-4650-83b5-9ae6f0c98f15" }], check: "확인함" },
       { title: "부소산성", fact: "부여 부소산성은 사적이에요.",
         src: [{ label: "국가유산포털 · 사적 부여 부소산성", url: "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=13%2C00050000%2C34&pageNo=1_1_1_0" }], check: "확인함(제목만)" }
     ],
