@@ -875,3 +875,20 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
   .play-top .score-now { grid-area: score; }
   .play-top .play-say { grid-area: hint; }
 }
+
+/* ---------- 2026-12-19 배포 점검(docs/점검/점검_1218.md) 고침 ---------- */
+@media (min-width: 720px) {
+  /* [4] 1920 등 큰 화면: 퀴즈 보기 글자가 단추에 비해 작음 */
+  .win10.quiz-card .choice-row .choice { font-size: max(calc(var(--fs) * 1.1), 2.4vh); }
+}
+/* [2] 폰 설명 화면: 왼쪽 토끼 칸 때문에 단계 글이 세 줄로 꺾임 → 토끼를 빼고 한 칸으로 */
+@media (max-width: 560px) {
+  .win10.howto9 .howto-board { grid-template-columns: 1fr; }
+  .win10.howto9 .howto-hero { display: none; }
+}
+/* [3] 판 끝 그림(파노라마)이 크게 늘어나며 뿌옇게 번짐 → 도트 그대로 */
+.panorama-img { image-rendering: pixelated; }
+/* [5] 판 끝 점수(+600점)가 가는 기본 글꼴로 보임 */
+.big-score { font-weight: 800; color: #4A2A12; }
+/* [6] 그림이 안 열렸을 때 파일 이름(예: jar_3) 대신 빈 칸만 */
+.asset-missing { color: transparent; font-size: 0; }

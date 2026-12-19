@@ -42,15 +42,15 @@
     return m[id] || null;
   };
 
-  /* 에셋 ID로 <img>. 파일이 없거나 안 열리면 이름이 적힌 빈 칸으로 */
+  /* 에셋 ID로 <img>. 파일이 없거나 안 열리면 빈 칸으로(2026-12-19: 아이들에게 파일 이름이 보이지 않게 이름은 title 에만) */
   U.img = function (id, alt, cls) {
     var path = U.assetPath(id);
     if (!path) {
-      return U.el("span", { class: "asset-missing " + (cls || ""), text: alt || id, "data-asset": id });
+      return U.el("span", { class: "asset-missing " + (cls || ""), title: id, "data-asset": id });
     }
     var im = U.el("img", { src: path, alt: alt || "", class: "pixel " + (cls || ""), "data-asset": id, draggable: "false" });
     im.addEventListener("error", function () {
-      var s = U.el("span", { class: "asset-missing " + (cls || ""), text: alt || id, "data-asset": id });
+      var s = U.el("span", { class: "asset-missing " + (cls || ""), title: id, "data-asset": id });
       if (im.parentNode) im.parentNode.replaceChild(s, im);
     });
     return im;
