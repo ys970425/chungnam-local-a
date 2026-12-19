@@ -6,17 +6,10 @@
   "soft": "geumsan",
   "title": "인삼 상인의 비밀 창고",
   "icon": "v10_fp_chest",
-  "rule": "단서를 모아 창고 자물쇠를 열어요!",
-  "how": "상자에서 인삼을 찾고 설명을 이어 보세요. 문양에 맞는 숫자를 순서대로 넣어요. 30초가 지나면 힌트가 열려요.",
-  "fact": "금산에는 인삼 시장이 있어요. 금산 인삼 농업은 세계농업유산이에요.",
-  "pending": {
-    "types": [
-      "수삼",
-      "백삼",
-      "홍삼"
-    ],
-    "status": "헬피 확인 대기. 구분 설명은 확인 후 추가"
-  },
+  "rule": "수삼·백삼·홍삼을 찾아 창고 자물쇠를 열어요!",
+  "how": "금산 인삼·약초 시장의 작은 방에 갇혔어요. 수삼, 백삼, 홍삼을 찾아 설명 카드를 맞추고, 상자 문양과 자물쇠를 풀어 문을 열어요. 30초가 지나면 힌트가 열려요.",
+  "fact": "수삼은 말리지 않은 인삼, 백삼은 익히지 않고 말린 인삼, 홍삼은 쪄서 말린 인삼이에요.",
+  "source": "helpy/7차/방탈출_금산_글.md · 사실확인_새게임.md 4·5 (금산군 문화관광 인삼종류·인삼약령시장)",
   "steps": [
     [
       "tap",
@@ -71,7 +64,7 @@
 
     const g={t:0},limit=[180,150,120][lv],num=3+lv;
     const loot=shuffle(Array.from({length:12},(_,i)=>i<num?"v12_rg_ginseng":["v10_gi_coin","v10_gi_bojagi","v10_cr_key"][i%3]));
-    const pairs=[["금산에 있는 곳","인삼 시장"],["금산 인삼 농업","세계농업유산"],["자물쇠를 열 때","비밀번호"]];
+    const pairs=[["수삼","말리지 않은 인삼"],["백삼","익히지 않고 말린 인삼"],["홍삼","쪄서 말린 인삼"]];
     const signs=["v10_gi_star","v10_cr_lotus","v10_gi_coin","v10_cr_lily_small","v10_cr_key"].slice(0,num);
     const order=shuffle(signs.map((_,i)=>i)),nums=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,num);
     const right=shuffle([0,1,2]),seen=new Set(),matched=new Set(),collected=new Set();
@@ -112,7 +105,7 @@
       act(key.action===undefined?hit(key.click):key.action);
       if(phase===4 || g.t+penalty>=limit){
         g.done=true;g.win=phase===4;g.points=g.win?Math.max(700,1000-penalty*6):phase*180;
-        g.result=(g.win?"창고가 열렸어요! ":"시간이 다 됐어요. ")+card.fact;
+        g.result=(g.win?"문이 열리고 금산 인삼·약초 시장으로 나왔어요! ":"시간이 다 됐어요. ")+card.fact;
       }
     };
     // 가려진 인삼은 위치를 읽지 않고 왼쪽부터 한 칸씩 조사한다.
@@ -131,8 +124,8 @@
       const h=v.h,z=h>950?1.32:1,p=Math.min(phase,3);
       targets=[];v.back("bg_cheonan_bakery");v.box(0,0,900,h,"#36193266");
       v.hud((p+1)+" / 4     "+["숨은 인삼","설명 카드","상자 문양","자물쇠"][p]+"     "+Math.max(0,Math.ceil(limit-g.t-penalty))+"초",0);
-      const help=["다음 상자는 "+(loot.findIndex((x,i)=>x==="v12_rg_ginseng"&&!seen.has(i))+1)+"번","금산에 있는 곳은 인삼 시장이에요","빛나는 상자부터 눌러요","비밀번호  "+code];
-      const prompt=["상자를 열어 인삼 찾기   "+collected.size+" / "+num,"왼쪽을 고르고 오른쪽 짝을 눌러요","위 문양 차례로 상자를 열어요","문양 순서대로 숫자를 눌러요"];
+      const help=["다음 상자는 "+(loot.findIndex((x,i)=>x==="v12_rg_ginseng"&&!seen.has(i))+1)+"번","말리지 않은 것, 말린 것, 쪄서 말린 것을 구별하세요","빛나는 상자부터 눌러요","비밀번호  "+code];
+      const prompt=["상자를 열어 인삼 찾기   "+collected.size+" / "+num,"설명 카드 짝 맞추기: 왼쪽을 고르고 오른쪽 짝을 눌러요","위 문양 차례로 상자를 열어요","문양 순서대로 숫자를 눌러요"];
       v.box(25,h*0.125,850,h*0.11,"#341f24de");
       v.label(until>g.t?notice:hint?help[p]:prompt[p],450,h*0.18,26*z,"#ffecac");
       if(!p){
@@ -143,7 +136,7 @@
           v.label(String(i+1),x-60,y-h*0.045,21*z);
         });
       }else if(p===1){
-        v.label(card.fact,450,h*0.845,19*z,"#fff6cf");
+        v.label("안내판: "+card.fact,450,h*0.845,17*z,"#fff6cf");
         pairs.forEach((a,i)=>{
           const y=h*(0.36+i*0.19);
           button(v,i,235,y,400,h*0.14,(matched.has(i)?"✓ ":"")+a[0],chosen===i||matched.has(i),24*z);

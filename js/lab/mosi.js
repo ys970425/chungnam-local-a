@@ -8,33 +8,11 @@
   "title": "모시 한 필의 여행",
   "icon": "v12_cloth_5",
   "rule": "카드를 옮겨 모시 한 필을 완성해요!",
-  "how": "시작부터 앞뒤 낱말을 이어요. 끌거나 방향키와 Enter로 옮겨요. 초록색은 앞 카드와 잘 맞는다는 뜻이에요.",
-  "fact": "서천 한산모시짜기는 2011년에 유네스코 인류무형유산이 되었어요.",
-  "pending": {
-    "status": "헬피 확인 대기. 체험용 카드 명칭과 연결 낱말",
-    "steps": [
-      "모시풀 모으기",
-      "껍질 벗기기",
-      "섬유 말리기",
-      "가늘게 째기",
-      "실 잇기",
-      "실 길이 맞추기",
-      "베틀 준비",
-      "북 끼우기",
-      "모시 짜기"
-    ],
-    "links": [
-      "시작",
-      "모시풀",
-      "껍질",
-      "섬유",
-      "가닥",
-      "모시실",
-      "날실",
-      "베틀",
-      "북",
-      "끝"
-    ]
+  "how": "한산모시를 만드는 차례대로 카드를 놓아요. 카드 아래에는 바로 앞 단계가 적혀 있어요. 끌거나 방향키와 Enter로 옮겨요. 초록색은 앞 카드와 잘 맞는다는 뜻이에요.",
+  "fact": "한산모시는 모시째기, 모시삼기, 모시날기, 모시매기를 거쳐 베틀로 짜요.",
+  "process": {
+    "source": "서천군 한산모시관 '한산모시 제작과정'(helpy/8차/사실확인_2차게임.md 7)",
+    "steps": ["재배와 수확", "태모시 만들기", "모시째기", "모시삼기", "모시굿 만들기", "모시날기", "모시매기", "모시짜기", "모시표백"]
   },
   "steps": [
     [
@@ -67,9 +45,9 @@
 };
   LabKit.playfield("mosi",card,"v12_cloth_5 v10_ramie_1 v10_loom_shuttle v12_cloth_1 v12_cloth_2 v12_cloth_3 v12_cloth_4 v10_loom_bg",function(lv,rng){
     const g={t:0},limit=[155,130,110][lv];
-    // 과정 명칭과 중간 재료는 모두 카드용 임시 설정이다. 사실 카드에는 쓰지 않는다.
-    const {steps,links}=card.pending;
-    const sequence=[[0,2,4,6,8],[0,1,2,4,5,6,8],[0,1,2,3,4,5,6,7,8]][lv];
+    // 공식 제작 순서 9단계. 카드 아래 "앞 → 지금"은 바로 앞 단계 이름(지어낸 중간 재료 없음)
+    const steps=card.process.steps,links=["시작"].concat(steps);
+    const sequence=[[2,3,5,6],[1,2,3,5,6,7],[0,1,2,3,4,5,6,7,8]][lv];   // 초급: 모시째기→모시삼기→모시날기→모시매기
     const cards=sequence.map((i,k)=>({title:steps[i],first:k?links[sequence[k-1]+1]:links[0],last:links[i+1],index:k}));
     for(let j=cards.length-1;j;j--){
       const k=Math.floor((j+1)*rng());[cards[k],cards[j]]=[cards[j],cards[k]];
@@ -123,7 +101,7 @@
       const h=v.h,z=h>950?1.26:1;
       v.back("v10_loom_bg");v.box(0,0,900,h,"#14263bc9");
       v.hud("모시 공방     "+cards.length+"장     "+Math.max(0,Math.ceil(limit-g.t))+"초",0);
-      v.label("시작부터 끝까지 앞뒤 낱말을 이어요",450,h*0.15,25*z,"#ffeb99");
+      v.label("한산모시 만드는 차례대로 놓아요",450,h*0.15,25*z,"#ffeb99");
       cards.forEach((o,i)=>{
         const [x,y]=pos(i),[a,b]=pos(slide?from.indexOf(o):i);
         const held=i===down && point,s=slide*slide,dx=held?point.x:x+(a-x)*s,dy=held?point.y*h:(y+(b-y)*s)*h;
@@ -138,7 +116,7 @@
         v.label(o.first+" → "+o.last,dx,dy+h*0.057,18*z,"#9eeeff");
       });
       v.label("끌어 놓기 또는 방향키와 Enter로 두 자리 선택",450,h*0.895,22*z);
-      v.label("게임용 예시 순서 · 과정명 확인 대기",450,h*0.958,19*z,"#ffde90");
+      v.label("서천군 한산모시관의 한산모시 제작과정",450,h*0.958,19*z,"#ffde90");
     };
     return g;
   });

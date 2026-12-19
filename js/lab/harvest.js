@@ -8,10 +8,7 @@
   "icon": "v12_irr_field_wet",
   "rule": "주사위를 굴려 모든 논을 황금빛으로!",
   "how": "날씨에 따라 받은 물을 논마다 한 턴에 한 번씩 나눠 주세요. 네 번 물을 받으면 황금 논이 돼요.",
-  "fact": "",
-  "pending": {
-    "status": "합덕제 관련 사실 확인 대기"
-  },
+  "fact": "합덕제는 조선 3대 저수지 중 하나이고, 세계 관개시설물 유산에 올랐어요.",
   "steps": [
     [
       "tap",
@@ -77,7 +74,7 @@
       const sum=plots.reduce((a,b)=>a+b,0);
       g.win=sum===4*n;g.done=true;
       g.points=g.win?1000:Math.floor(800*sum/(4*n));
-      g.result="황금 논 "+plots.filter(p=>p===4).length+" / "+n+"칸 · "+turn+"턴";
+      g.result="황금 논 "+plots.filter(p=>p===4).length+" / "+n+"칸 · "+turn+"턴\n"+card.fact;
     }
     g.step=function(dt,key){
       g.t+=dt;effect=Math.max(0,effect-dt*2);

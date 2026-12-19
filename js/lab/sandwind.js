@@ -2,7 +2,7 @@
 (function(){
   "use strict";
   var card={
-  "fact":"신두리 해안사구는 우리나라에서 가장 큰 해안 모래언덕이에요.",
+  "fact":"신두리 해안사구는 바람에 날린 모래가 쌓여 만들어진 모래언덕이에요.",
   "extraGame": true,
   "soft": "taean",
   "title": "모래바람 대소동",

@@ -8,11 +8,7 @@
   "icon": "v12_gar_sack",
   "rule": "돌과 볏짚을 피해 60초 버텨요!",
   "how": "좌우로만 움직여 돌과 볏짚, 왕겨를 피해요. 별이 붙은 황금 포대만 보너스예요.",
-  "fact": "",
-  "pending": {
-    "fact": "해나루쌀은 당진의 대표 농산물이에요.",
-    "status": "헬피 확인 대기"
-  },
+  "fact": "해나루쌀은 당진의 대표 농산물이에요.",
   "steps": [
     [
       "lr",
@@ -75,7 +71,7 @@
       }
       if(g.t>=60 || !g.hp){
         g.done=true;g.win=g.hp>0;g.points=Math.min(1000,Math.floor(15*g.t)+Math.min(100,bonus*15));
-        g.result=Math.min(60,Math.floor(g.t))+"초 생존 · 황금 포대 "+bonus+"개";
+        g.result=Math.min(60,Math.floor(g.t))+"초 생존 · 황금 포대 "+bonus+"개\n"+card.fact;
       }
     };
     g.bot=function(noise){
