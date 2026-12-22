@@ -74,6 +74,7 @@
       function set(v) { kids.forEach(function (k) { k.style.zoom = v === 1 ? "" : v; }); }
       set(1);
       if ((window.innerWidth || 0) < 720 || false) return;
+      if (box.classList.contains("result")) return;   // 12-22 밤 [1-4]: 엔딩은 줄이지 않고 안쪽을 스크롤(단추 줄은 아래에 붙어 있음)
       function tall() {
         var r = body.getBoundingClientRect(), h = 0, top = 1e9, bot = -1e9;
         kids.forEach(function (k) { var q = k.getBoundingClientRect(); if (q.height) { top = Math.min(top, q.top); bot = Math.max(bot, q.bottom); } });

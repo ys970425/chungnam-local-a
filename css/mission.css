@@ -924,3 +924,62 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
 .choice.wrong:focus-visible { filter: brightness(.62) sepia(.3) drop-shadow(0 0 3px #FFD95A); }
 /* 지역 퀴즈도 틀린 보기만 어둡게(다른 보기와 구별) */
 .v7-quiz .choice.wrong { filter: brightness(.62) sepia(.3); }
+/* 12-22 밤 [1-4]: 엔딩이 너무 납작함 → 판을 화면 높이 96%로 세로로 길게. 판 그림은 9칸 나눔(지붕·리본 300 / 두루마리 170 / 아래 나무 160)으로
+   가로 비율은 원래 그림 그대로(--s = 판 너비 / 1576), 가운데 한지만 세로로 늘림. 안쪽은 스크롤 */
+@media (min-width: 720px) {
+  body.v10 .panel.win10.result {
+    --pw: min(88vw, calc(96vh * 1.3), 1500px); --s: calc(var(--pw) / 1576);
+    width: var(--pw); height: 96vh; background: none;
+    border-style: solid; border-width: calc(300 * var(--s)) calc(170 * var(--s)) calc(160 * var(--s));
+    border-image: var(--v9-howto) 300 170 160 170 fill / 1 stretch;
+  }
+  .win10.result > .win-title { left: calc(255 * var(--s)); right: calc(255 * var(--s)); top: calc(-223 * var(--s)); height: calc(111 * var(--s)); }
+  .win10.result > .win-body { top: calc(-8 * var(--s)); bottom: calc(8 * var(--s)); left: calc(14 * var(--s)); right: calc(14 * var(--s)); padding: 0 .6vw; }
+  .win10.result .end-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 2.4vw; min-height: 100%; }
+  .win10.result .end-tabs { display: flex; flex-direction: column; min-height: 0; }
+  .win10.result .tab-page { height: auto; flex: 1 1 auto; max-height: none; }
+  .win10.result .place-pic, .win10.result .place-pic.photo { height: 13vh; }
+  .win10.result .ending-story { font-size: var(--fs); line-height: 1.75; }
+}
+@media (min-width: 720px) {
+  .win10.result .end-grid > .end-col:first-child { display: flex; flex-direction: column; }
+  .win10.result .end-grid > .end-col:first-child > .btn-row {
+    margin-top: auto; position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; gap: .8vw; padding: 1.2vh 0 .4vh;
+    background: linear-gradient(rgba(246, 231, 200, 0), rgba(246, 231, 200, .96) 30%);
+  }
+  .win10.result .end-grid > .end-col:first-child > .btn-row .btn { padding-left: 1em; padding-right: 1em; white-space: nowrap; }
+  .win10.result .ending-story { font-size: calc(var(--fs) * 1.05); }
+  .win10.result .place-pic, .win10.result .place-pic.photo { height: 17vh; }
+}
+@media (min-width: 720px) {
+  .win10.result .result-top { flex-wrap: nowrap; align-items: center; gap: 1vw; }
+  .win10.result .result-top > div:first-child { flex: 0 0 auto; }
+  .win10.result .result-top .guide { flex: 1 1 auto; min-width: 0; flex-direction: column; gap: .4vh; }
+  .win10.result .result-top .guide-pic img { height: 9vh; }
+  .win10.result .result-top .bubble { font-size: calc(var(--fs) * .85); padding: .3em .7em; }
+  .win10.result .result-top .bubble::before, .win10.result .result-top .bubble::after { display: none; }
+  .win10.result .big-score { line-height: 1.1; }
+}
+@media (min-width: 720px) {
+  .win10.result .result-top .guide { flex-direction: row; align-items: center; justify-content: flex-start; }
+  .win10.result .result-top .guide-pic img { height: 11vh; }
+}
+@media (min-width: 720px) {
+  body.v10 .panel.win10.result { --fs: max(16px, calc(var(--u) * 1.15)); }
+  .win10.result .result-top .guide { overflow: hidden; }
+  .win10.result .result-top .bubble { white-space: normal; word-break: keep-all; }
+  .win10.result .end-grid > .end-col:first-child > .btn-row .btn { font-size: var(--fs); padding-left: .9em; padding-right: .9em; }
+}
+@media (min-width: 720px) {
+  .win10.result .result-top { flex-wrap: wrap; row-gap: .6vh; }
+  .win10.result .result-top .guide { flex: 1 1 100%; overflow: visible; }
+  .win10.result .result-top .guide-pic img { height: 8vh; }
+  .win10.result .end-grid > .end-col:first-child > .btn-row { background: linear-gradient(rgba(246, 231, 200, 0), #F6E7C8 22%); }
+}
+@media (min-width: 720px) {
+  .win10.result .result-top .guide { margin: 0; gap: .6vw; }
+  .win10.result .result-top .guide-pic { width: auto; height: auto; flex: 0 0 auto; }
+  .win10.result .result-top .big-score + .muted { margin: .3vh 0 .6vh; }
+  .win10.result .end-col > p.muted:empty { display: none; }
+}
+@media (min-width: 720px) { .win10.result .result-top .bubble { flex: 0 1 auto; } }
