@@ -107,7 +107,8 @@
       if(item){
         item.done=true;found++;sound("coin");
         if(!remaining().length){
-          if(++round===3)return finish(true,1,"세 장 완성! "+found+"개를 찾았어요.");
+          if(round===2)return finish(true,1,"세 장 완성! "+found+"개를 찾았어요.");
+          round++;
           sound("level");setup();wait=1;
         }
       }else{g.t+=penalty;miss=1;sound("miss");}
