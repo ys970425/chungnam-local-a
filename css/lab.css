@@ -54,3 +54,12 @@ body.v10 .kit-controls.v6.kart-steer .kit-btn {
   flex: 0 0 auto; width: 68px; min-width: 0; min-height: 46px; padding: 4px;
   font-size: 18px; pointer-events: auto; touch-action: none;
 }
+/* 12-22 밤 [1-3]: 판 도중 퀴즈(서산 우물 등) — 화면 전체 회색 가림막과 누른 뒤 버튼이 반투명(회색)이 되던 것 없앰.
+   판은 그대로 보이고 퀴즈 판에만 그림자. 맞은 보기 = 금색, 틀린 보기 = 어두운 나무, 나머지는 그대로 */
+.pause-veil.lab-quiz { background: transparent; }
+.lab-quiz .pause-panel { filter: drop-shadow(0 10px 18px rgba(30, 18, 6, .55)); }
+.lab-quiz-row .choice[disabled] { opacity: 1; cursor: default; }
+.lab-quiz-row .choice.right { background: none; border-image-source: url("../assets/img/v10/btn_gold_plain.png"); color: #4A2A12; text-shadow: 0 1px 0 #FFF4D6; }
+.lab-quiz-row .choice.wrong { opacity: 1; border-image-source: url("../assets/img/v10/btn_wood_dark_plain.png"); color: #FFD4C8; }
+.lab-quiz-row .choice.wrong { filter: brightness(.62) sepia(.3); }
+.lab-quiz-row .choice, .lab-quiz-row .choice.wrong, .lab-quiz-row .choice.right { background: none; box-shadow: none; }
