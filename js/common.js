@@ -39,6 +39,8 @@
   U.assetPath = function (id) {
     var m = window.ASSET_MANIFEST || {};
     id = (U.SKIN && U.SKIN[id]) || id;   // 13차: 판마다 다른 지역 그림으로 바꿔 끼움(round.skin, engine.js)
+    // 12-23: "새그림|임시그림" = manifest 에 있는 앞의 것(v13 그림이 오면 저절로 바뀜)
+    if (id && id.indexOf("|") > 0) { var ks = id.split("|"); for (var i = 0; i < ks.length; i++) if (m[ks[i]]) return m[ks[i]]; return null; }
     return m[id] || null;
   };
 

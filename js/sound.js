@@ -82,7 +82,12 @@
     whoosh: function (t) { hiss({ t: t, a: 0.06, d: 0.24, v: 0.7, f: 500, to: 3000, kind: "bandpass", q: 2 }); },
     win: function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone({ f: f, type: "triangle", t: t + i * 0.09, d: i === 3 ? 0.4 : 0.12, v: 0.45 }); }); },
     lose: function (t) { [392, 330, 262].forEach(function (f, i) { tone({ f: f, type: "triangle", t: t + i * 0.14, d: i === 2 ? 0.4 : 0.14, v: 0.4 }); }); },
-    level: function (t) { [659, 784, 988, 1319].forEach(function (f, i) { tone({ f: f, type: "square", t: t + i * 0.055, d: 0.09, v: 0.18 }); }); }
+    level: function (t) { [659, 784, 988, 1319].forEach(function (f, i) { tone({ f: f, type: "square", t: t + i * 0.055, d: 0.09, v: 0.18 }); }); },
+    /* 12-23 청양 2판 "천장호 소리 기억" 네 단추: 소리마다 높이도 달라 귀로 구별하기 쉽게(도·미·솔·높은 도 쪽) */
+    water: function (t) { [0, 0.09, 0.18].forEach(function (d, i) { tone({ f: 520 + i * 60, to: 900 + i * 80, type: "sine", t: t + d, d: 0.07, v: 0.42 }); }); hiss({ t: t, a: 0.02, d: 0.34, v: 0.16, f: 1400, to: 700 }); },
+    bird: function (t) { [0, 0.13].forEach(function (d) { tone({ f: 2100, to: 3100, type: "sine", t: t + d, a: 0.01, d: 0.08, v: 0.3 }); }); tone({ f: 2600, to: 1900, type: "sine", t: t + 0.27, a: 0.01, d: 0.12, v: 0.28 }); },
+    creak: function (t) { tone({ f: 140, to: 210, type: "sawtooth", t: t, a: 0.04, d: 0.26, v: 0.22 }); tone({ f: 196, to: 150, type: "square", t: t + 0.24, a: 0.02, d: 0.16, v: 0.12 }); },
+    wind: function (t) { hiss({ t: t, a: 0.12, d: 0.42, v: 0.5, f: 380, to: 1300, kind: "bandpass", q: 3 }); tone({ f: 392, to: 440, type: "triangle", t: t + 0.05, a: 0.1, d: 0.32, v: 0.12 }); }
   };
   var last = {};
   S.sfx = function (name) {
