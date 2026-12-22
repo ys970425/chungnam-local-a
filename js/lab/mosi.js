@@ -1,149 +1,154 @@
-/* 서천 · 모시 한 필의 여행 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  const events=[];
-  const card = {
+  const card={
   "extraGame": true,
   "soft": "seocheon",
   "title": "모시 한 필의 여행",
-  "icon": "v12_cloth_5",
-  "rule": "카드를 옮겨 모시 한 필을 완성해요!",
-  "how": "한산모시를 만드는 차례대로 카드를 놓아요. 카드 아래에는 바로 앞 단계가 적혀 있어요. 끌거나 방향키와 Enter로 옮겨요. 초록색은 앞 카드와 잘 맞는다는 뜻이에요.",
+  "rule": "먼저 공방을 견학하고 그림을 순서대로 골라요!",
+  "how": "다음으로 견학 / 순서대로 눌러 놓기 / 막히면 다시 보기",
   "fact": "한산모시는 모시째기, 모시삼기, 모시날기, 모시매기를 거쳐 베틀로 짜요.",
-  "process": {
-    "source": "서천군 한산모시관 '한산모시 제작과정'(helpy/8차/사실확인_2차게임.md 7)",
-    "steps": ["재배와 수확", "태모시 만들기", "모시째기", "모시삼기", "모시굿 만들기", "모시날기", "모시매기", "모시짜기", "모시표백"]
-  },
+  "icon": "v13_mosi_steps",
   "steps": [
     [
-      "drag",
-      "카드 끌기"
+      "tap",
+      "다음으로 견학"
     ],
     [
-      "arrows",
-      "자리 고르기"
+      "tap",
+      "순서대로 눌러 놓기"
     ],
     [
-      "Enter",
-      "선택과 놓기"
+      "tap",
+      "막히면 다시 보기"
     ]
   ],
   "items": [
     [
-      "v10_ramie_1",
-      "모시"
-    ],
-    [
-      "v10_loom_shuttle",
-      "베틀"
-    ],
-    [
-      "v12_cloth_5",
-      "한 필"
+      "v13_mosi_steps",
+      "과정"
     ]
   ]
 };
-  LabKit.playfield("mosi",card,"v12_cloth_5 v10_ramie_1 v10_loom_shuttle v12_cloth_1 v12_cloth_2 v12_cloth_3 v12_cloth_4 v10_loom_bg",function(lv,rng){
-    const g={t:0},limit=[155,130,110][lv];
-    // 공식 제작 순서 9단계. 카드 아래 "앞 → 지금"은 바로 앞 단계 이름(지어낸 중간 재료 없음)
-    const steps=card.process.steps,links=["시작"].concat(steps);
-    const sequence=[[2,3,5,6],[1,2,3,5,6,7],[0,1,2,3,4,5,6,7,8]][lv];   // 초급: 모시째기→모시삼기→모시날기→모시매기
-    const cards=sequence.map((i,k)=>({title:steps[i],first:k?links[sequence[k-1]+1]:links[0],last:links[i+1],index:k}));
-    for(let j=cards.length-1;j;j--){
-      const k=Math.floor((j+1)*rng());[cards[k],cards[j]]=[cards[j],cards[k]];
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"mosi_steps":[9,"과정"],"mosi_bg":[1,"공방"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
     }
-    if(cards.every((o,k)=>o.index===k))cards.reverse();
-    let selected=-1,cursor=0,point=null,previous=0,next=2,from=[],slide=0,down=-1;
-    const pos=i=>[165+285*(i%3),0.31+Math.floor(i/3)*0.215];
-    function index(p){
-      return cards.findIndex((o,i)=>Math.abs(p.x-pos(i)[0])<132 && Math.abs(p.y-pos(i)[1])<0.098);
+    c.restore();
+  }
+  L.playfield("mosi",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
     }
-    function shift(a,b){
-      if(a<0||b<0)return;
-      from=cards.slice();cards.splice(b,0,cards.splice(a,1)[0]);slide=1;selected=-1;cursor=b;
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
-    function pick(i){
-      if(i<0)return;
-      cursor=i;
-      if(selected<0)selected=i;else shift(selected,i);
-    }
-    g.step=function(dt,key){
-      g.t+=dt;slide=Math.max(0,slide-dt*5);
-      const dir=key.x||key.y*3||0;
-      if(dir && dir!==previous)cursor=Math.max(0,Math.min(cards.length-1,cursor+dir));
-      previous=dir;
-      if(key.move)shift(...key.move);
-      while(events.length){
-        const e=events.shift(),i=index(e);
-        if(e.type==="key")pick(cursor);
-        if(e.type==="down"){down=i;point=e;}
-        if(e.type==="move" && down>=0)point=e;
-        if(e.type==="up"){
-          if(i===down)pick(i);else shift(down,i);
-          point=null;down=-1;
-        }
-        if(e.type==="cancel"){point=null;down=-1;}
+    // 서천군 한산모시관 제작과정. 카드와 견학의 순번을 함께 관리한다.
+    const names=["재배와 수확","태모시 만들기","모시째기","모시삼기","모시굿 만들기","모시날기","모시매기","모시짜기","모시표백"];
+    const captions=["모시풀을 길러 거둬요","껍질에서 섬유를 얻어요","올을 하나씩 쪼개요","가느다란 올을 이어요","이은 실을 모아요","길이에 맞춰 실을 준비해요","실에 풀을 먹여요","베틀로 천을 짜요","천을 희게 해요"];
+    const order=[2,3,5,6,7,0,1,4,8],goal=3+lv,limit=123-lv*8;
+    let tour=0,round=0,deck,seq,placed=0,hint=0,cursor=0,think=0,repeat=0,transition=0;
+    function deal(){
+      seq=order.slice(0,Math.min(9,5+round+lv)).sort((a,b)=>a-b);
+      deck=seq.slice();
+      for(let i=deck.length-1;i>0;i--){
+        const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];
       }
-      const correct=cards.filter((o,i)=>o.index===i).length;
-      if(correct===cards.length||g.t>=limit){
-        g.win=correct===cards.length;g.done=true;g.points=Math.round(1000*correct/cards.length);
-        g.result=(g.win?"순서 완성! ":"다시 도전해요. ")+card.fact;
-      }
-    };
-    g.bot=function(noise){
-      if(g.t<next)return {};
-      next=g.t+(noise?9+6*rng():3);
-      const j=cards.findIndex((o,i)=>o.index!==i);
-      const i=cards.findIndex(o=>o.index===j);
-      return {move:[i,noise&&rng()<0.24?Math.floor(rng()*cards.length):j]};
-    };
-    g.draw=function(v){
-      const h=v.h,z=h>950?1.26:1;
-      v.back("v10_loom_bg");v.box(0,0,900,h,"#14263bc9");
-      v.hud("모시 공방     "+cards.length+"장     "+Math.max(0,Math.ceil(limit-g.t))+"초",0);
-      v.label("한산모시 만드는 차례대로 놓아요",450,h*0.15,25*z,"#ffeb99");
-      cards.forEach((o,i)=>{
-        const [x,y]=pos(i),[a,b]=pos(slide?from.indexOf(o):i);
-        const held=i===down && point,s=slide*slide,dx=held?point.x:x+(a-x)*s,dy=held?point.y*h:(y+(b-y)*s)*h;
-        const good=(i===0?o.first==="시작":cards[i-1].last===o.first);
-        const c=v.c;
-        c.beginPath();c.roundRect(dx-132,dy-h*0.095,264,h*0.19,13);
-        c.fillStyle=i===selected||held?"#8c4922":good?"#165949":"#1f304a";c.fill();
-        c.strokeStyle=i===cursor?"#fff266":"#dcc491";c.lineWidth=i===cursor?6:2;c.stroke();
-        v.label(String(i+1),dx-108,dy-h*0.056,19*z);
-        v.pic("v12_cloth_"+(1+Math.floor(o.index*5/cards.length)),dx,dy-h*0.049,48*z,38*z);
-        v.label(o.title,dx,dy+h*0.005,24*z);
-        v.label(o.first+" → "+o.last,dx,dy+h*0.057,18*z,"#9eeeff");
-      });
-      v.label("끌어 놓기 또는 방향키와 Enter로 두 자리 선택",450,h*0.895,22*z);
-      v.label("서천군 한산모시관의 한산모시 제작과정",450,h*0.958,19*z,"#ffde90");
-    };
-    return g;
-  });
-  const run=MissionTemplates.lab_mosi;
-  MissionTemplates.lab_mosi=function(api,cfg){
-    events.length=0;
-    run(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function record(e){
-      if(MissionKit.paused)return;
-      if(e.type==="keydown"){
-        if((e.key==="Enter"||e.key===" ")&&!e.repeat && !e.target.closest("button,a")){
-          e.preventDefault();events.push({type:"key",x:-1,y:-1});
+      placed=cursor=0;hint=0;
+    }
+    deal();
+    function pos(i){return {x:165+(i%3)*285,y:H*(.245+.216*Math.floor(i/3))};}
+    g.step=function(dt,k){
+      g.t+=dt;hint-=dt;repeat-=dt;
+      if(g.t>=limit)return finish(round>=goal,round/goal,round+"번의 제작 순서를 완성했어요.");
+      if((transition-=dt)>0)return;
+      const p=k.click,enter=pulse.delete("Enter");
+      if(tour>=0){
+        if(p||enter){
+          sound("tap");tour+=p&&p.x<295?-1:1;tour=Math.max(0,tour);
+          if(tour===9)tour=-1;
         }
         return;
       }
-      if(e.type==="pointermove"&&!e.buttons)return;
-      const b=canvas.getBoundingClientRect();
-      events.push({type:e.type.slice(7),x:900*(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});
+      if(p?.y>H*.85){tour=0;return;}
+      if((k.x||k.y)&&repeat<=0){cursor=(cursor+(k.x||k.y*3)+deck.length)%deck.length;repeat=.23;}
+      const i=enter?cursor:p?deck.findIndex((_,i)=>Math.abs(pos(i).x-p.x)<134&&Math.abs(pos(i).y-p.y)<H*.101):-1;
+      if(i<0||deck[i]===null)return;
+      if(deck[i]!==seq[placed]){hint=3;sound("miss");return;}
+      deck[i]=null;placed++;hint=0;sound("coin");
+      if(placed===seq.length){round++;transition=1;sound("level");deal();}
+    };
+    g.bot=function(noise){
+      if((think-=1/60)>0||transition>0)return {};
+      think=noise?1+rng()*1.65:.79;
+      if(tour>=0)return {click:{x:660,y:H*.9}};
+      const i=noise&&rng()<.23?Math.floor(rng()*deck.length):deck.indexOf(seq[placed]);
+      return {click:pos(i)};
+    };
+    g.draw=function(v){
+      art(v,"mosi_bg",450,H/2,900,H);
+      if(tour>=0){
+        v.hud("모시 공방 견학   "+(tour+1)+" / 9     ·     "+Math.ceil(limit-g.t)+"초");
+        art(v,"mosi_steps",450,H*.365,411,H*.423,tour);
+        v.label(names[tour],450,H*.647,38,"#ffdd97");
+        v.label(captions[tour],450,H*.748,30);
+        button(v,158,H*.899,260,H*.12,"이전");
+        button(v,586,H*.899,545,H*.12,tour===8?"순서 맞추기":"다음  →",true);return;
+      }
+      v.hud((round+1)+"단계   ·   "+placed+"/"+seq.length+"장   ·   "+Math.ceil(limit-g.t)+"초");
+      deck.forEach((a,i)=>{
+        const {x,y}=pos(i);
+        v.box(x-134,y-H*.101,268,H*.202,a===null?"#16594e":i===cursor?"#795631":"#112846dc");
+        if(a===null)return v.label("완료",x,y,24);
+        art(v,"mosi_steps",x,y-H*.027,138,H*.13,a);
+        v.label(names[a],x,y+H*.064,H>900?32:24);
+      });
+      v.label(transition>0?"한 필 완성!":hint>0?"다음은 "+names[seq[placed]]+" · "+captions[seq[placed]]:placed?names[seq[placed-1]]+" 다음은?":"가장 이른 과정을 골라요",450,H*.823,26,"#ffeda5");
+      button(v,450,H*.922,462,H*.104,"견학 다시 보기");
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_mosi;
+  MissionTemplates.lab_mosi=function(api,cfg){
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
     }
-    const types=["pointerdown","pointermove","pointerup","pointercancel"];
-    types.forEach(t=>canvas.addEventListener(t,record));
-    document.addEventListener("keydown",record);
-    api.cleanup(()=>{
-      document.removeEventListener("keydown",record);
-      types.forEach(t=>canvas.removeEventListener(t,record));
-      events.length=0;
-    });
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    }
+    api.cleanup(reset);
   };
-})();
+})(LabKit,MissionKit);
