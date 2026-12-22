@@ -897,3 +897,14 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
   .kit-controls .kit-btn { border-left-width: .6em; border-right-width: .6em; border-image-width: .8em 1.2em 1.1em 1.2em; font-size: 15px; }
   .kit-controls .kit-btn .kit-btn-img { width: 22px; height: 22px; margin-right: 1px; }
 }
+/* 2026-12-22 밤 [1-1]: 넓은 화면(예 1366×640)에서 옛 태극기 그리기 도구 10개가 오른쪽 세로줄(ctl-side)로 서면 단추 최소 높이 64px 때문에
+   위·아래가 잘려 "다 그렸어요"가 안 보였음 → 세로줄을 화면 안(위 64px ~ 아래 10px)에 맞추고 단추 높이를 나눠 가짐 */
+@media (min-width: 720px) {
+  body.v10 .kit-controls.v6.ctl-side.oldflag-tools {
+    top: 64px; bottom: 10px; transform: none; gap: max(4px, .8vh); justify-content: center;
+  }
+  body.v10 .kit-controls.v6.ctl-side.oldflag-tools .kit-btn {
+    min-height: 0; height: auto; flex: 1 1 0; max-height: 60px; padding: 0 10px; white-space: nowrap;
+    font-size: clamp(13px, 2.3vh, 18px); display: inline-flex; align-items: center; justify-content: center;
+  }
+}
