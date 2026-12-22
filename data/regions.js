@@ -207,7 +207,7 @@ window.REGIONS = [
     gameName: "공주 고마나루 알밤 이야기",
     intro: "공주는 백제의 왕성 공산성이 있고, 알밤으로 유명한 고장이에요. 고마나루에는 곰 이야기가 전해져요!",
     topics: [
-      { title: "공산성", icon: "v10_wj_rabbit_cling", inGame: "1판: 성벽 오르기", fact: "공산성은 금강 가에 있는 백제 왕성이고, 성벽이 2.6km 이어져요." },
+      { title: "공산성", icon: "gate_gongju", inGame: "1판: 공산성 풍경 복원단", fact: "공산성은 금강 가에 있는 백제 왕성이고, 성벽이 2.6km 이어져요." },
       { title: "공주 알밤", icon: "v10_wj_burr", inGame: "2판: 공주 알밤 털기", fact: "공주는 밤(알밤)으로 알려져 있어요." },
       { title: "고마나루", icon: "v10_obs_fence", inGame: "3판: 고마나루 피크닉 지킴이", fact: "고마나루는 금강가에 소나무 숲이 있는 옛 강나루예요." }
     ],
@@ -226,11 +226,11 @@ window.REGIONS = [
     active: true,
     color: "#4C9BD4",
     gameName: "보령 여름 바다 축제",
-    intro: "보령은 여름이면 머드축제가 열리고, 오천항의 키조개와 대천김이 이름난 바닷가 고장이에요!",
+    intro: "보령은 여름이면 머드축제가 열리고, 오천항의 키조개와 무창포 바닷길이 이름난 바닷가 고장이에요!",
     topics: [
       { title: "머드축제", icon: "v10_mud_ball", inGame: "1판: 진흙 던지기", fact: "보령 대천해수욕장에서는 여름에 머드축제가 열려요." },
       { title: "오천항 키조개", icon: "v12_mud_kijogae", inGame: "2판: 오천항 키조개 잠수", fact: "보령 오천항은 키조개로 알려져 있어요." },
-      { title: "대천김", icon: "v12_mud_gim_bundle", inGame: "3판: 해변 달리기", fact: "대천김은 서해의 맑은 바다에서 난 좋은 김을 골라 만들어요." }
+      { title: "무창포 바닷길", icon: "v12_mud_crab", inGame: "3판: 무창포 갯벌 기억왕", fact: "보령 무창포에서는 썰물 때 바닷길이 드러나요." }
     ],
     oh: "보령 대천해수욕장에서는 여름에 머드축제가 열려요.",
     more: [
@@ -265,13 +265,13 @@ window.REGIONS = [
   {
     id: "dangjin",
     name: "당진",
-    active: false,
+    active: true,
     color: "#E8894A",
     gameName: "당진 해맞이 마을 잔치",
-    intro: "당진은 왜목마을에서 해넘이와 해맞이를 즐기고, 면천읍성과 삽교호가 있는 바닷가 고장이에요!",
+    intro: "당진은 왜목마을에서 해돋이와 해넘이를 볼 수 있고, 해나루쌀과 합덕제로 알려진 고장이에요!",
     topics: [
       { title: "해나루쌀", icon: "v12_gar_sack", inGame: "1판: 해나루 쌀 선별소", fact: "해나루쌀은 당진의 대표 농산물이에요." },
-      { title: "면천읍성", icon: "v10_fp_flag_red", inGame: "2판: 읍성 탐험", fact: "면천읍성 안에는 천 년 넘는 세월을 견뎌 온 은행나무가 있어요." },
+      { title: "왜목마을", icon: "v10_sea_fish", inGame: "2판: 왜목마을 낚시왕", fact: "당진 왜목마을에서는 해돋이와 해넘이를 볼 수 있고 갯바위 낚시도 할 수 있어요." },
       { title: "합덕제", icon: "v12_irr_drop", inGame: "3판: 합덕제 풍년 주사위", fact: "합덕제는 조선 3대 저수지 중 하나이고, 세계 관개시설물 유산에 올랐어요." }
     ],
     oh: "당진 삽교호 관광지는 호수와 바다를 한 번에 즐길 수 있는 곳이에요.",
@@ -334,7 +334,7 @@ window.REGIONS = [
     topics: [
       { title: "한산모시", icon: "v12_cloth_5", inGame: "1판: 베틀 리듬", fact: "서천 한산모시짜기는 2011년 유네스코 인류무형유산이 되었어요." },
       { title: "모시 만들기", icon: "v10_ramie_1", inGame: "2판: 모시 한 필의 여행", fact: "한산모시는 모시째기, 모시삼기, 모시날기, 모시매기를 거쳐 베틀로 짜요." },
-      { title: "세모시", icon: "books", inGame: "3판: 글자 모으기", fact: "아주 가늘고 고운 모시를 세모시라고 해요." }
+      { title: "금강하구 철새", icon: "v10_fp_goose_1", inGame: "3판: 쉿! 철새 관찰단", fact: "서천 금강하구에는 겨울 철새가 많이 찾아와요." }
     ],
     oh: "서천 한산모시짜기는 2011년 유네스코 인류무형유산이 되었어요.",
     more: [
@@ -348,13 +348,13 @@ window.REGIONS = [
   {
     id: "taean",
     name: "태안",
-    active: false,
+    active: true,
     color: "#D9B36A",
     gameName: "태안 바닷가 탐험",
     intro: "태안은 꽃지 바다에 할미·할아비 바위가 서 있고, 신두리에 큰 모래 언덕이 있는 고장이에요!",
     topics: [
       { title: "신두리 해안사구", icon: "v10_fx_dust", inGame: "1판: 모래바람 대소동", fact: "신두리 해안사구는 바람에 날린 모래가 쌓여 만들어진 모래언덕이에요." },
-      { title: "천일염", icon: "boat", inGame: "2판: 꽃지 바다 지키기", fact: "천일염은 바닷물을 햇볕에 말려 만드는 소금이에요." },
+      { title: "천일염", icon: "v10_wj_gem", inGame: "2판: 소금 결정 데굴데굴", fact: "천일염은 바닷물을 햇볕에 말려 만드는 소금이에요." },
       { title: "할미·할아비 바위", icon: "v10_sea_sailboat", inGame: "3판: 꽃지의 비밀 사진첩", fact: "태안 꽃지에는 할미바위와 할아비바위가 있어요." }
     ],
     oh: "태안 꽃지해수욕장에는 길이가 3km나 되는 넓은 모래밭이 있어요.",

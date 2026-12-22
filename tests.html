@@ -70,6 +70,11 @@
 <script src="js/lab/hidden.js"></script>
 <script src="js/lab/mosi.js"></script>
 <script src="js/lab/picnic.js"></script>
+<script src="js/lab/fishing.js"></script>
+<script src="js/lab/tilt.js"></script>
+<script src="js/lab/memory.js"></script>
+<script src="js/lab/jigsaw.js"></script>
+<script src="js/lab/birdwatch.js"></script>
 <script src="js/lab/garlicfarm.js"></script>
 <script src="js/lab/loom.js"></script>
 <script src="js/lab/birds.js"></script>
@@ -181,7 +186,8 @@
   [["seosan", 2, "garlicfarm"], ["seosan", 3, "birds"],
    ["boryeong", 1, "mudthrow"], ["boryeong", 2, "dive"], ["taean", 1, "sandwind"], ["taean", 3, "hidden"],
    ["gongju", 2, "chestnut"], ["gongju", 3, "picnic"], ["seocheon", 2, "mosi"],
-   ["geumsan", 1, "kart"], ["geumsan", 2, "escape"], ["geumsan", 3, "sokoban"], ["dangjin", 1, "ricesort"], ["dangjin", 3, "harvest"]].forEach(function (spec) {
+   ["geumsan", 1, "kart"], ["geumsan", 2, "escape"], ["geumsan", 3, "sokoban"], ["dangjin", 1, "ricesort"], ["dangjin", 3, "harvest"],
+   ["dangjin", 2, "fishing"], ["taean", 2, "tilt"], ["boryeong", 3, "memory"], ["gongju", 1, "jigsaw"], ["seocheon", 3, "birdwatch"]].forEach(function (spec) {
     var id = spec[0], n = spec[1], key = "lab_" + spec[2], ms = MISSIONS[id];
     var rd = ms && ms.rounds[n - 1];
     add("지역 연결", id + " " + n + "판 " + key,
@@ -418,7 +424,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 10곳(2026-12-19 금산 다시 엶)", act === "asan,boryeong,buyeo,cheonan,geumsan,gongju,hongseong,seocheon,seosan,yesan", act);
+  add("regions.js", "활성 12곳(2026-12-22 당진·태안 다시 엶)", act === "asan,boryeong,buyeo,cheonan,dangjin,geumsan,gongju,hongseong,seocheon,seosan,taean,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");
