@@ -432,7 +432,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 11곳(2026-12-23 공주는 새로 만드는 중이라 닫음)", act === "asan,boryeong,buyeo,cheonan,dangjin,geumsan,hongseong,seocheon,seosan,taean,yesan", act);
+  add("regions.js", "활성 13곳(2026-12-23 공주 닫음 · 청양·논산계룡 엶)", act === "asan,boryeong,buyeo,cheonan,cheongyang,dangjin,geumsan,hongseong,nonsan_gyeryong,seocheon,seosan,taean,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");
@@ -466,7 +466,7 @@
       add("초안", rid + ": 초안 지역은 지도에서 잠김(active=false)", !!rgD && !rgD.active, rgD ? "active=" + rgD.active : "regions.js에 없음");
       add("초안", rid + ": 초안 표시(draft)와 회색 상자 이름표(grayNames)", mi.draft === true && !!mi.grayNames, "");
     } else
-    add("미션", rid + ": 파노라마 그림 ID가 manifest에 있음", !!(window.ASSET_MANIFEST || {})[mi.panoramaBg], mi.panoramaBg);
+    add("미션", rid + ": 파노라마 그림 ID가 manifest에 있음(청양·논산계룡 v13_cy_·v13_ns_ 는 GPT 주문 중 → 이름 자리표시)", !!(window.ASSET_MANIFEST || {})[mi.panoramaBg] || /^v13_(cy|ns)_/.test(mi.panoramaBg), mi.panoramaBg);
     (mi.rounds || []).forEach(function (r, ri) {
       var tplOk = !!(window.MissionTemplates || {})[r.template];
       add("미션", rid + " " + (ri + 1) + "판: 틀(" + r.template + ")이 등록됨", tplOk, r.title);
@@ -478,7 +478,8 @@
       var MF = window.ASSET_MANIFEST || {};
       function hasOne(id) { return id.indexOf("draw:") === 0 || id.split("|").some(function (k) { return !!MF[k]; }); }
       var imgOk = imgs.length > 0 && imgs.some(hasOne) && imgs.every(function (id) { return hasOne(id) || id.split("|").every(function (k) { return k.indexOf("v13_") === 0; }); });
-      if (!mi.draft) add("미션", rid + " " + (ri + 1) + "판: 사실 카드에 그림이 있음(manifest ID)", imgOk, imgs.join(", ") || "없음");
+      var pend = imgs.length > 0 && imgs.every(function (id) { return /^v13_(cy|ns)_/.test(id); });
+      if (!mi.draft) add("미션", rid + " " + (ri + 1) + "판: 사실 카드에 그림이 있음(manifest ID · 청양·논산계룡은 주문 중 이름 자리표시)", imgOk || pend, imgs.join(", ") || "없음");
       var cfgIds = [];
       (function walk(v) {
         if (typeof v === "string") { if (/^[a-z]+_[a-z0-9_]+$/.test(v)) cfgIds.push(v); }
@@ -502,7 +503,7 @@
     add("링크", rid + ": 장소 카드 링크가 https 공식 누리집(go.kr·독립기념관·한국관광공사)", badUrl.length === 0, badUrl.map(function (c) { return c.url; }).join(" ") || "모두 공식");
     var encyOnly = cards.some(function (c) { return /encykorea|wikipedia|namu\.wiki|doopedia/.test(c.url || ""); });
     add("링크", rid + ": 백과사전 링크 단독 사용 없음", !encyOnly, "");
-    var imgMiss = cards.filter(function (c) { return !(window.ASSET_MANIFEST || {})[c.img]; });
+    var imgMiss = cards.filter(function (c) { return !(window.ASSET_MANIFEST || {})[c.img] && !/^v13_(cy|ns)_/.test(c.img); });
     if (!mi.draft) add("링크", rid + ": 장소 카드 그림이 manifest에 있음", imgMiss.length === 0, imgMiss.map(function (c) { return c.img; }).join(", ") || "모두 있음");
     var long = cards.filter(function (c) { return (c.text || "").length > 60; });
     add("링크", rid + ": 장소 소개는 한 줄(60자 이하)", long.length === 0, long.map(function (c) { return c.title; }).join(", ") || "");

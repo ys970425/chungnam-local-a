@@ -40,7 +40,10 @@
     seocheon: [8, "#ffce64", "v12_cloth_5", -4, 0],
     seosan: [9, "#a6da68", "v12_gar_garlic", 14, -4],
     taean: [10, "#f4a3a0", "v12_mud_shells", -16, 6],
-    yesan: [11, "#fda5b2", "v9_icon_apple", 9, -8]
+    yesan: [11, "#fda5b2", "v9_icon_apple", 9, -8],
+    // 12-23 청양·논산계룡: towns.webp 에 칸이 없음(-1) → 6번째 값의 작은 그림(v13 GPT 주문 중, 오기 전엔 이름 자리표시)
+    cheongyang: [-1, "#f39a7f", "v13_cy_pepper", 0, -6, "v13_cy_mini"],
+    nonsan_gyeryong: [-1, "#f7a9c4", "v13_ns_strawberry", 0, -6, "v13_ns_mini"]
   };
   var svg = svgEl("svg", { viewBox: MAP.viewBox, class: "map-svg", "aria-hidden": "true", focusable: "false" });
   var defs = svgEl("defs");
@@ -117,8 +120,8 @@
       "aria-label":r.name + (r.active ? " 탐험하기" : " 준비 중")});
     var card = null;
     if (r.active) {
-      var mini = a ? el("span", {class:"town-mini", style:"background-position:" +
-        (a[0] % 4 * 100 / 3) + "% " + (Math.floor(a[0] / 4) * 50) + "%"}) : U.img("mini_" + id,"","town-mini");
+      var mini = a && a[0] >= 0 ? el("span", {class:"town-mini", style:"background-position:" +
+        (a[0] % 4 * 100 / 3) + "% " + (Math.floor(a[0] / 4) * 50) + "%"}) : U.img((a && a[5]) || "mini_" + id,"","town-mini");
       btn.appendChild(mini);
       btn.appendChild(el("span", {class:"town-name",text:r.name}));
       card = el("button", {type:"button", class:"open-btn", "data-region":id, style:"--accent:"+color},

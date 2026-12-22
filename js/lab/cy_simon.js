@@ -100,7 +100,7 @@
         if (on || glow) V.panel(v, b.x - 10, b.y - 10, b.w + 20, b.h + 20, on ? "rgba(255,240,170,.75)" : "rgba(255,120,90,.6)", null, 0, 26);
         V.panel(v, b.x, b.y + 6, b.w, b.h, "rgba(20,12,6,.45)", null, 0, 22);
         V.panel(v, b.x, b.y + (on ? 4 : 0), b.w, b.h, on ? pd.hi : pd.col, "#2A1A0C", 4, 22);
-        var s = Math.min(b.h * 0.6, b.w * 0.45), cy = b.y + (on ? 4 : 0) + b.h * 0.42;
+        var s = Math.min(b.h * 0.5, b.w * 0.4), cy = b.y + (on ? 4 : 0) + b.h * 0.38;
         V.pic(v, pd.id, b.x + b.w / 2, cy, s, s, pd.name + " 그림");
         V.text(v, pd.name, b.x + b.w / 2, b.y + (on ? 4 : 0) + b.h - 24 * z, 26 * z, on ? "#3A2410" : "#FFFDF4");
       });

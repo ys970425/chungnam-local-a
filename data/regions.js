@@ -344,7 +344,26 @@ window.REGIONS = [
     links: [{ label: "서천군 문화관광", url: "https://www.seocheon.go.kr/tour/sub01_04_01_03.do" }],
     caution: "헬피 검증에서 출처를 못 찾은 신성리 갈대밭·마량리 동백나무 숲·한산모시관은 쓰지 않음."
   },
-  { id: "cheongyang",      name: "청양",     active: false },
+  {
+    id: "cheongyang",
+    name: "청양",
+    active: true,   // 12-23 열림(새 게임 3개: js/lab/cy_*.js, 그림 v13_cy_* 는 GPT 주문 중 → 오기 전엔 이름만 적힌 자리표시)
+    color: "#E0604A",
+    gameName: "청양 고추 장터 이야기",
+    intro: "청양은 청양고추와 구기자로 이름난 고장이에요. 천장호에는 황룡과 호랑이 이야기가 전해지는 출렁다리가 있어요!",
+    topics: [
+      { title: "청양 구기자", icon: "v13_cy_gugija", inGame: "1판: 특산물 그림자 맞추기", fact: "청양은 전국에서 구기자를 가장 많이 생산하는 곳이에요." },
+      { title: "천장호 출렁다리", icon: "v13_cy_snd_bridge", inGame: "2판: 천장호 소리 기억", fact: "천장호 출렁다리에는 황룡과 호랑이 이야기가 전해져요." },
+      { title: "청양고추", icon: "v13_cy_pepper", inGame: "3판: 장터 무게 저울", fact: "청양고추는 칠갑산 주변 산간계곡과 일교차가 큰 기후에서 잘 자라요." }
+    ],
+    oh: "칠갑산은 높이 561m의 도립공원이에요.",
+    more: [
+      { title: "고운식물원", text: "8,600여 종의 식물을 기르는 큰 식물원" },
+      { title: "우산성", text: "백제 때 쌓은 성" }
+    ],
+    links: [{ label: "청양군 문화관광 · 특산품", url: "https://www.cheongyang.go.kr/tour/sub05_07.do" }],
+    caution: "출렁다리 길이 숫자는 자료마다 달라 쓰지 않음. 사실은 헬피 7차 소재_청양에서 '확인'된 것만."
+  },
   {
     id: "taean",
     name: "태안",
@@ -366,7 +385,26 @@ window.REGIONS = [
     links: [{ label: "태안군청 오감관광", url: "https://taean.go.kr/prog/tursmCn/tour/sub02_03/view.do?cntno=33&contentTypeCode=TC002" }],
     caution: "모래 언덕(천연기념물) 위를 밟고 달리는 모습으로 만들지 말 것."
   },
-  { id: "nonsan_gyeryong", name: "논산계룡", active: false }  // 논산시 + 계룡시를 한 칸으로
+  {
+    id: "nonsan_gyeryong",   // 논산시 + 계룡시를 한 칸으로
+    name: "논산계룡",
+    active: true,   // 12-23 열림(새 게임 3개: js/lab/ns_*.js, 그림 v13_ns_* 는 GPT 주문 중 → 오기 전엔 이름만 적힌 자리표시)
+    color: "#E8708E",
+    gameName: "논산 탑정호 딸기 이야기",
+    intro: "논산은 전국에서 딸기를 가장 많이 기르는 고장이에요. 탑정호에는 호수 위를 걷는 긴 출렁다리가 있어요!",
+    topics: [
+      { title: "탑정호", icon: "v13_ns_path_curve", inGame: "1판: 탑정호 산책길 잇기", fact: "탑정호에는 호수 위를 걷는 긴 출렁다리와 데크 산책로가 있어요." },
+      { title: "논산 5품", icon: "v13_ns_jeotgal", inGame: "2판: 논산 5품 맞추기", fact: "논산 5품은 논산딸기, 강경젓갈, 상월고구마, 양촌곶감, 연산대추예요." },
+      { title: "논산딸기", icon: "v13_ns_strawberry", inGame: "3판: 딸기 하우스 햇빛 열기", fact: "논산은 전국 최대 딸기 주산지예요." }
+    ],
+    oh: "논산에는 강경포구와 근대역사거리가 있어요.",
+    more: [
+      { title: "탑정호 수변데크", text: "물가를 따라 걷는 데크 산책로" },
+      { title: "강경포구와 근대역사거리", text: "논산 강경에 있는 옛 포구와 거리" }
+    ],
+    links: [{ label: "논산시 문화관광 · 탑정호와 출렁다리", url: "https://www.nonsan.go.kr/tour/html/sub02/020203.html" }],
+    caution: "계룡 사계고택·김장생은 헬피 7차에서 출처 문장을 못 찾아 쓰지 않음(계룡 사실은 확인된 것이 아직 없음). 관촉사(절)·황산벌(전쟁)은 다루지 않음."
+  }
 
 ];
 

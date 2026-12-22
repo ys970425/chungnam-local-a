@@ -277,3 +277,12 @@ a { color: var(--sea); }
 }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .muted { color: var(--gray-ink); }
+
+/* 12-23 청양·논산계룡: 새 그림(v13_cy_*·v13_ns_*)이 오기 전 자리표시 = 점선 상자 + 그림 이름 글자만(다른 그림으로 대신하지 않음) */
+.asset-missing[data-asset*="v13_cy_"], .asset-missing[data-asset*="v13_ns_"] {
+  display: inline-flex !important; align-items: center; justify-content: center; box-sizing: border-box;
+  color: #6B4A2A !important; font-size: clamp(10px, 1.1vw, 15px) !important; font-weight: 800; line-height: 1.2; text-align: center;
+  background: rgba(255, 246, 224, .92); border: 2px dashed #A9825A; border-radius: 10px; overflow: hidden; word-break: break-all; padding: 4px;
+}
+.asset-missing[data-asset*="v13_cy_"]::after, .asset-missing[data-asset*="v13_ns_"]::after { content: attr(data-asset); }
+.open-btn .asset-missing[data-asset*="v13_"] { font-size: 8px !important; padding: 1px; border-width: 1px; }
