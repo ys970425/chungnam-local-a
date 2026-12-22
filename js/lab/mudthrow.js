@@ -1,15 +1,79 @@
-/* 보령. 손을 원점으로 각도와 거리를 정하고, 착지 순간의 위치로 판정한다. */
-(function () {
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  var K = MissionKit, L = LabKit, end = 70;
-  var goods = [
-    ["김","김 · 대천김","v12_mud_gim_bundle"],
-    ["키조개","키조개 · 오천항이 전국 생산량의 60%","v12_mud_tgt_kijogae"],
-    ["꽃게","꽃게","v12_mud_tgt_crab"],
-    ["굴","굴 · 천북굴","tgt_drum"],
-    ["주꾸미","주꾸미","tgt_drum"],
-    ["황금 풍선","","balloon_gold"]
-  ];
+  const card={
+  "extraGame": false,
+  "soft": "boryeong",
+  "title": "진흙 던지기",
+  "rule": "이동하는 과녁을 골고루 맞혀요!",
+  "how": "좌우 또는 드래그 / 누른 만큼 멀리 / 같은 과녁 연속은 감점",
+  "fact": "",
+  "icon": "v13_mud_tgt_gim",
+  "steps": [
+    [
+      "tap",
+      "좌우 또는 드래그"
+    ],
+    [
+      "tap",
+      "누른 만큼 멀리"
+    ],
+    [
+      "tap",
+      "같은 과녁 연속은 감점"
+    ]
+  ],
+  "items": [
+    [
+      "v13_mud_tgt_gim",
+      "김"
+    ],
+    [
+      "v13_mud_tgt_kijogae",
+      "키조개"
+    ],
+    [
+      "v13_mud_tgt_crab",
+      "꽃게"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"mud_bg":[1,"축제"],"mud_tgt_gim":[1,"김"],"mud_tgt_kijogae":[1,"키조개"],"mud_tgt_crab":[1,"꽃게"],"mud_tgt_oyster":[1,"굴"],"mud_tgt_octopus":[1,"주꾸미"],"mud_bonus":[1,"풍선"],"mud_arrow":[1,"촉"],"mud_ball":[3,"진흙"],"mud_hand":[3,"손"],"mud_splat":[4,"철퍽"],"mud_star":[1,"별"],"mud_ring":[1,"착지"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("mudthrow",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const end=70,scores=[52,36,78,38,55,95];
+    const names=["김 · 대천김","키조개 · 오천항이 전국 생산량의 60%","꽃게","굴 · 천북굴","주꾸미","풍선"];
+    const ids=Object.keys(sheets).slice(1,7);
   function ground(a,d) {
     var r = 0.2 + 0.51*d;
     return { x:0.5 + 0.82*r*Math.sin(a), y:0.89 - r*Math.cos(a) };
@@ -26,7 +90,7 @@
       g.targets.push({ base:a, d:[0.7,0.3,0.6,0.3,0.7,1][i], phase:rnd()*6.28, id:i, until:0 });
     });
     function angle(o,t) {
-      return o.base + Math.sin(t*speed+o.phase)*(o.id===5 ? 0.52 : D.drift[lv]);
+      return o.base + Math.sin(t*speed+o.phase)*(o.id===5 ? 0.49 : o.id===2 ? .32+lv*.05 : D.drift[lv]);
     }
     g.start=function () {
       if (!g.ball && !g.held && g.t<end) { g.held=true; g.d=0; }
@@ -63,6 +127,7 @@
           b.hint=Math.abs(b.d-o.d)>Math.abs(b.a-o.a)*0.65 ?
             (b.d<o.d?"조금 더 길게!":"조금 더 짧게!") : (b.a<o.a?"오른쪽으로!":"왼쪽으로!");
         }
+        if(o.id===2)dist/=.62;
         if (dist<best) { best=dist; b.hit=o; }
       });
       g.ball=null; g.splash=b; b.when=g.t;
@@ -74,122 +139,90 @@
           g.bag[b.hit.id]=true;
           b.complete=Object.keys(g.bag).length===5;
         }
-        b.pt=b.hit.id===5 ? 90 : 40;
+        b.pt=scores[b.hit.id];
         if(b.complete)b.pt+=50;
         if(g.chain%3===0)b.pt+=10;
-        g.points+=b.pt; g.hits++;
+        if(g.last===b.hit.id)b.pt=Math.ceil(b.pt*.42);
+        g.last=b.hit.id;g.points+=b.pt; g.hits++;
       } else g.chain=0;
       return b;
     };
     g.done=function(){ return g.t>=end && !g.ball; };
     return g;
   }
-  L.checks.mudthrow=function(noise,seed) {
-    return [0,1,2].map(function(lv){
-      var g=sim(lv,seed||7);
-      while(!g.done()){ g.bot(noise||0); g.step(1/60); }
-      return {lv:lv,points:g.points,ok:g.points>=g.need};
-    });
-  };
-  function run(api,cfg) {
-    L.begin();
-    var g=sim(L.lv(cfg),L.seed()),bot=L.bot(),fx=K.fx6(),over=false;
-    var s=K.stage6(api,{aspect:0.62,aspectPhone:1.35,flex:1,flexPhone:1.3});
-    var I=L.imgs("mud_festival_bg v12_mt_mud_1 v12_mt_mud_2 v12_mt_mud_3 v12_mt_arrow_s v12_mt_arrow_l v12_mt_splat_1 v12_mt_splat_2 v12_mt_splat_3 v12_mt_splat_4 v12_mt_drops gi_star ring_yellow hand_hold hand_wind hand_throw hand_release "+goods.map(function(q){return q[2];}).join(" "));
-    s.hudDefs([{id:"pts",icon:"v10_gi_star",text:"0"},{id:"clock",icon:"v10_gi_hourglass",text:"70초"},{id:"bag",icon:"v10_gi_basket",text:"0/5"}]);
-    var turn=0,drag=null;
-    function input(id,on) {
-      if (K.paused || over) { turn=0; g.held=false; return; }
-      if (id==="fire") { if(on) g.start(); else g.release(); }
-      else turn=on ? (id==="l"?-1:1) : 0;
-    }
-    api.cleanup(K.keys({_hold:true,ArrowLeft:function(v){input("l",v);},ArrowRight:function(v){input("r",v);}," ":function(v){input("fire",v);}}));
-    K.holdButtons(s.controls,[{id:"l",label:"◀"},{id:"fire",label:"던지기",cls:"wide"},{id:"r",label:"▶"}],input);
-    function steer(e) {
-      if (drag!==e.pointerId || K.paused) return;
-      var p=s.toLocal(e);
-      g.a=L.clamp(Math.atan2((p.x/s.W-0.5)/0.82,Math.max(0.09,0.89-p.y/s.H)),-1,1);
-    }
-    s.canvas.style.touchAction="none";
-    s.canvas.onpointerdown=function(e){
-      if (drag!==null || g.ball || K.paused) return;
-      drag=e.pointerId; s.canvas.setPointerCapture(drag); steer(e); g.start();
+    const m=sim(lv,Math.floor(rng()*1e7));
+    g.step=function(dt,k){
+      g.t+=dt;
+      if(!k.auto){
+        if(held && k.target&&!m.ball)m.a=clamp(Math.atan2((k.target.x/900-.5)/.82,Math.max(.09,.89-k.target.y/H)),-1,1);
+        else m.a=clamp(m.a+k.x*dt*1.25,-1,1);
+        if(held||keys.has("Space")||k.click){
+          if(!m.held&&!m.ball)sound("tap");
+          m.start();
+        }else if(m.held){m.release();sound("whoosh");}
+      }
+      const hit=m.step(dt);
+      if(hit)sound(hit.hit?"splash":"miss");
+      if(m.done())finish(m.points>=m.need,m.points/m.need,m.points+"점\n"+Object.keys(m.bag).map(i=>names[i]).join("\n"));
     };
-    s.canvas.onpointermove=steer;
-    s.canvas.onpointerup=function(e){ if(drag===e.pointerId){ steer(e); drag=null; input("fire",false); } };
-    s.canvas.onpointercancel=function(){ drag=null; g.held=false; };
-    function update(dt) {
-      fx.update(dt);
-      if(over) return;
-      if(bot) g.bot(0);
-      g.a=L.clamp(g.a+turn*dt*1.25,-1,1);
-      var b=g.step(dt);
-      if(b){
-        var p=ground(b.a,b.d);
-        fx.judge(s.W/2,s.H*0.13,b.hit ? b.perfect?"perfect":"great":"miss",b.hit?(b.complete?"다섯 가지 완성!":g.chain>=2?g.chain+"연속!":""):b.hint);
-        if(b.hit) fx.pop(L.clamp(p.x,0.13,0.87)*s.W,p.y*s.H,"+"+b.pt,"#FFF296");
+    g.bot=noise=>{m.bot(noise);return {auto:true};};
+    g.draw=function(v){
+      const b=m.ball;
+      art(v,"mud_bg",450,H/2,900,H);
+      for(const o of m.targets){
+        const p=ground(o.a,o.d),size=o.id===2?68:87;
+        const x=900*p.x,y=H*p.y,age=1.25+m.t-o.until;
+        if(age>.33 && age<1.1)continue;
+        art(v,ids[o.id],x+(age<.33?8*Math.sin(40*age):0),y,size,size);
+        v.label(o.d*10+"m · "+(m.last===o.id?Math.ceil(scores[o.id]*.42):scores[o.id]),x,y+size*.55,19);
       }
-      s.hudSet("pts",g.points+"/"+g.need);
-      s.hudSet("clock",Math.max(0,Math.ceil(end-g.t))+"초");
-      s.hudSet("bag",Object.keys(g.bag).length+"/5");
-      if(g.done()){
-        over=true; fx.judge(s.W/2,s.H*0.4,g.points>=g.need?"clear":"good");
-        api.later(function(){
-          api.finish(Math.min(1000,Math.round(700*g.points/g.need)));
-          var box=document.querySelector(".lab-done .bubble");
-          if(!box) return;
-          box.style.cssText="white-space:pre-line;font-size:clamp(12px,2vmin,20px);padding-inline:5px";
-          box.textContent=Object.keys(g.bag).map(function(i){return goods[i][1];}).join("\n") || "과녁에 거리를 맞춰 봐요!";
-        },1300);
-      }
-    }
-    function draw(){
-      var c=s.ctx,w=s.W,h=s.H,u=Math.min(w,h),im=I("mud_festival_bg"),b=g.ball;
-      var kick=b?Math.max(0,1-b.t/0.18):0, pull=g.held?1-Math.pow(1-g.d,3):0;
-      c.save(); c.translate(0,-h*0.008*Math.sin(kick*Math.PI));
-      if(im.ok) {
-        var crop=Math.min(im.width-8,(im.height-8)*w/h);
-        L.bg(c,im,(im.width-crop)/2,4,crop,im.height-8,0,0,w,h+8);
-      }
-      c.imageSmoothingEnabled=false;
-      g.targets.forEach(function(o){
-        var q=goods[o.id],p=ground(o.a,o.d),age=1.25+g.t-o.until;
-        var size=Math.min(w*0.138,h*0.158)*(1.18-o.d*0.36);
-        if(age>0.35 && age<1.05) return;
-        var k=age<0.35?1-age/0.35:L.clamp((age-1.05)*5,0,1);
-        L.put(c,I(q[2]),w*p.x,h*p.y+size*0.42,size*k,null,{rot:age<0.35?Math.sin(age*45)*k*0.32:0});
-        if(k>0.9) L.text(c,(o.id===5?"":q[0]+" ")+Math.round(o.d*10)+"m",w*p.x,h*p.y+size*0.55,Math.max(12,u*0.029));
-      });
-      var d=g.held?g.d:0.7;
-      if(!b && !over){
-        for(var i=1;i<15;i++){
-          var a=arc(g.a,d,i/15);
-          L.put(c,I("gi_star"),a.x*w,a.y*h,Math.max(7,u*0.02));
+      if(!b){
+        const d=m.held?m.d:.7,p=ground(m.a,d);
+        for(let i=1;i<14;i++){
+          const q=arc(m.a,d,i/14);
+          art(v,"mud_star",q.x*900,q.y*H,13,13);
         }
-        var land=ground(g.a,d),tip=arc(g.a,Math.max(0.32,d),0.29);
-        var arrow=Math.atan2((tip.y-0.89)*h,(tip.x-0.5)*w);
-        L.put(c,I(g.held?"v12_mt_arrow_l":"v12_mt_arrow_s"),tip.x*w,tip.y*h+u*0.018,u*0.076,null,{rot:arrow});
-        L.put(c,I("ring_yellow"),land.x*w,land.y*h+u*0.025,u*0.078,u*0.05);
-        if(g.held) L.text(c,(10*d).toFixed(1)+"m",w*0.68,h*0.82,u*0.044,"#FFEF68");
+        art(v,"mud_ring",p.x*900,p.y*H,59,38,0,.49);
+        const t=arc(m.a,d,.20),c=v.c;
+        c.save();c.translate(t.x*900,t.y*H);c.rotate(Math.atan2((t.y-.89)*H,(t.x-.5)*900));
+        art(v,"mud_arrow",0,0,60,32);c.restore();
+        v.label((10*d).toFixed(1)+"m",623,H*.87,34,"#fff892");
+      }else{
+        const r=clamp((b.t-.05)/(b.life-.05)),p=arc(b.a,b.d,r);
+        art(v,"mud_ball",p.x*900,p.y*H,114-56*r,114-56*r,Math.min(2,Math.floor(r*3)));
       }
-      if(b){
-        var t=Math.max(0,(b.t-0.055)/(b.life-0.055)),pt=arc(b.a,b.d,t);
-        var heading=Math.atan2((ground(b.a,b.d).y-0.89-0.72*(1-2*t))*h,(pt.x-0.5)*w/Math.max(t,0.001));
-        L.put(c,I("v12_mt_mud_"+(1+Math.min(2,Math.floor(t*3)))),pt.x*w,pt.y*h+u*0.04,u*(0.19-0.09*t),null,{rot:heading});
+      const f=m.splash;
+      if(f&&m.t-f.when<.66){
+        const p=ground(f.a,f.d),r=(m.t-f.when)/.66;
+        art(v,"mud_splat",p.x*900,p.y*H,154,120,Math.floor(4*r),1-r);
+        v.label(f.hit?"+"+f.pt:f.hint,clamp(p.x*900,100,800),p.y*H-60*r,28,"#fff3a7");
       }
-      if(g.splash){
-        var f=g.splash,age=(g.t-f.when)/0.53,loc=ground(f.a,f.d);
-        if(age<0.45) L.put(c,I("v12_mt_drops"),loc.x*w,loc.y*h,u*age*0.7,null,{alpha:1-age});
-        if(age<1) L.put(c,I("v12_mt_splat_"+(1+Math.floor(age*4))),loc.x*w,loc.y*h+u*0.08,u*0.31*(1-Math.pow(1-age,5)),null,{alpha:1-age});
-      }
-      var hand=g.held?"hand_wind":kick?"hand_throw":b?"hand_release":"hand_hold";
-      L.put(c,I(hand),w*0.5+u*0.05,h+u*(0.06*pull-0.055*kick),u*0.23,null,{rot:g.a*0.24+pull*0.18});
-      c.restore(); fx.draw(c);
+      art(v,"mud_hand",450,H-78+22*(m.held?m.d:0),126,104,m.held?1:b?2:0);
+      v.hud(m.points+" / "+m.need+"점    ·    "+Object.keys(m.bag).length+"/5종    ·    "+Math.ceil(end-m.t)+"초");
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_mudthrow;
+  MissionTemplates.lab_mudthrow=function(api,cfg){
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
     }
-    if(K.ff()) K.fastForward(update,K.ff());
-    var loop=K.loop(function(dt){update(dt);draw();});
-    api.cleanup(function(){loop.stop();});
-    api.say("점선을 움직이고, 거리가 맞으면 놓아요!","point");
-  }
-  (window.MissionTemplates=window.MissionTemplates||{}).lab_mudthrow=run;
-})();
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    }
+    api.cleanup(reset);
+  };
+})(LabKit,MissionKit);
