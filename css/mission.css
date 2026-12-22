@@ -908,3 +908,14 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
     font-size: clamp(13px, 2.3vh, 18px); display: inline-flex; align-items: center; justify-content: center;
   }
 }
+/* 12-22 밤 [1-2]: 퀴즈 설명 글·"다음" 단추는 처음부터 자리를 차지하고 보이지만 않음(누른 뒤 보기가 밀리지 않게) */
+.quiz-result.wait, .quiz-next.wait { visibility: hidden; }
+/* 12-22 밤 [1-2]: 폰(≤420)에서 보기 4개가 한 줄씩 서서 판이 길어 "다음" 단추가 화면 아래로 잘림 → 2×2, 옆 테두리·글자 조금 작게 */
+@media (max-width: 420px) {
+  .quiz-card .choice-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .quiz-card .choice-row .choice { min-height: 58px; font-size: 15px; border-left-width: .6em; border-right-width: .6em; border-image-width: .8em 1.2em 1.1em 1.2em; padding-left: 2px; padding-right: 2px; }
+  .win10.v7-quiz .quiz-result { font-size: 14px; line-height: 1.45; }
+}
+@media (max-width: 420px) {
+  .v7-quiz .quiz-board { border-width: 16px 20px 24px 20px; border-image-width: 16px 20px 24px 20px; }
+}

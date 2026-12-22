@@ -605,9 +605,11 @@
       }
       var q = pool[qi];
       clear(); scr("quiz");
-      var resultP = el("p", { class: "quiz-result" });
+      // 12-22 밤 [1-2]: 보기를 누르면 설명 글·"다음" 단추가 새로 생겨 판이 다시 가운데 정렬되며 보기가 밀리고 작아졌음
+      //  → 설명 글(더 긴 쪽 문장)과 "다음" 단추 자리를 처음부터 잡아 두고 보이지만 않게 함
+      var resultP = el("p", { class: "quiz-result wait", text: "다음에 맞혀 봐요 — " + q.explain, "aria-hidden": "true" });
       var row = el("div", { class: "choice-row" });
-      var nextBtn = el("button", { class: "btn primary big", type: "button", text: "다음", hidden: true });
+      var nextBtn = el("button", { class: "btn primary big quiz-next wait", type: "button", text: "다음", tabindex: "-1", "aria-hidden": "true" });
       var answered = false;
 
       // 보기 순서는 매번 섞음(자료의 answer 는 원래 순서의 번호)
@@ -636,10 +638,12 @@
             rb.appendChild(sp);
           }
           if (!correct) { b.classList.remove("shake-x"); void b.offsetWidth; b.classList.add("shake-x"); }
+          resultP.style.minHeight = resultP.offsetHeight + "px";   // 정답 문장이 더 짧아도 높이 그대로
           resultP.textContent = (correct ? "정답! +100점 — " : "다음에 맞혀 봐요 — ") + q.explain;
           resultP.className = "quiz-result " + (correct ? "ok" : "no");
-          nextBtn.hidden = false;
-          nextBtn.focus();
+          resultP.removeAttribute("aria-hidden");
+          nextBtn.classList.remove("wait"); nextBtn.removeAttribute("tabindex"); nextBtn.removeAttribute("aria-hidden");
+          try { nextBtn.focus({ preventScroll: true }); } catch (e) { nextBtn.focus(); }
         });
         row.appendChild(b);
       });
@@ -662,7 +666,7 @@
         var last = (i === mission.rounds.length - 1);
         if (last) showEnding(); else showRoundIntro(i + 1);
       }
-      nextBtn.addEventListener("click", goNext);
+      nextBtn.addEventListener("click", function () { if (answered) goNext(); });
       if (!mission.lab) stage.appendChild(demoButton(i));
       seen("quiz" + (i + 1));
       // 스크린샷용(test 모드): #m=quizN&pick=K → 원래 순서 K번 보기를 누른 화면
