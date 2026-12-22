@@ -2,7 +2,7 @@
 (function(L,K){
   "use strict";
   const card={
-  "extraGame": true,
+  "extraGame": false,
   "soft": "boryeong",
   "title": "오천항 키조개 잠수",
   "rule": "두 개를 담으면 숨이 다하기 전에 수면으로!",
