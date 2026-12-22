@@ -1,49 +1,78 @@
-/* 궁남지 꽃잎의 춤 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  var card={
+  const card={
   "extraGame": true,
-  "pendingFact": "궁남지에서는 여름에 연꽃축제가 열려요.",
   "soft": "buyeo",
   "title": "궁남지 꽃잎의 춤",
-  "icon": "v10_cr_lotus",
-  "rule": "꽃잎과 물결을 피해 6단계를 버텨요!",
-  "how": "상자 안에서 방향키나 손가락으로 움직여요. 반짝이는 예고선을 보고 틈으로 빠져나가요.",
+  "rule": "꽃잎과 물결 사이로 움직여 6단계를 버텨요!",
+  "how": "방향키로 이동 / 화면에서 끌기 / 꽃잎 틈으로 피하기",
+  "fact": "부여 궁남지에는 서동과 선화공주 이야기가 전해져요.",
+  "icon": "v13_petals_drop",
   "steps": [
     [
-      "arrows",
-      "네 방향 이동"
-    ],
-    [
-      "drag",
-      "상자 안에서 끌기"
+      "tap",
+      "방향키로 이동"
     ],
     [
       "tap",
-      "빈 곳으로 피하기"
+      "화면에서 끌기"
+    ],
+    [
+      "tap",
+      "꽃잎 틈으로 피하기"
     ]
   ],
   "items": [
     [
-      "v10_cr_lotus",
-      "꽃잎 피하기"
+      "v13_petals_drop",
+      "꽃잎"
     ],
     [
-      "v12_irr_drop",
-      "물결 피하기"
-    ],
-    [
-      "v9_heart",
-      "남은 기회"
+      "v13_petals_rabbit",
+      "토끼"
     ]
   ]
 };
-  LabKit.playfield("petals",card,"gate_buyeo v12_cr_water v10_cr_lotus v12_irr_drop v10_fx_sparkle_big v10_cr_rabbit_down v9_heart",function(lv,rng){
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"petals_bg":[1,"궁남지"],"petals_drop":[3,"꽃잎"],"petals_rabbit":[1,"토끼"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("petals",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
     var tau=Math.PI*2, speed=[0.19,0.25,0.33][lv],gap=[1.23,0.94,0.72][lv];
     var warning=[1.65,1.05,0.55][lv],size=[1,0.93,1.04,0.89,0.96,0.87];
     var names=["꽃비","휘어지는 바람","활짝 핀 꽃","번지는 물결","나선 춤","빛의 교차"];
     var light=["#24164e66","#49255a77","#862e5166","#042d5788","#002d3d77","#693b5966"];
-    var g={t:0,x:0,y:0.28,hp:lv?3:5},phase=-1,start=0,next=0,inv=0,shots=[],field;
+    Object.assign(g,{x:0,y:.28,hp:lv?3:5});
+    var phase=-1,start=0,next=0,inv=0,shots=[],field;
     var tip=0,move={x:0,y:0},burst=0;
     function add(x,y,vx,vy,kind,bend){
       shots.push({x:x,y:y,vx:vx,vy:vy,kind:kind,bend:bend||0,age:0});
@@ -79,7 +108,7 @@
     g.step=function(dt,input){
       var stage=Math.min(5,Math.floor(g.t/10));
       if(stage!==phase){
-        phase=stage;shots=[];start=g.t;next=start+warning;burst=0;
+        sound("level");phase=stage;shots=[];start=g.t;next=start+warning;burst=0;
       }
       g.t+=dt;inv-=dt;
       if(g.t>=next)emit();
@@ -93,12 +122,12 @@
       shots=shots.filter(function(p){
         p.age+=dt;p.x+=dt*(p.vx+p.bend*Math.cos(4*p.age));p.y+=dt*p.vy;
         if(inv<=0 && Math.hypot(p.x-g.x,p.y-g.y)<0.047){
-          g.hp--;inv=1.55;return false;
+          sound("miss");g.hp--;inv=1.55;return false;
         }
         return Math.abs(p.x)<0.54 && Math.abs(p.y)<0.54;
       });
       if(!g.hp || g.t>=60){
-        g.done=true;g.win=g.hp>0;g.points=g.win?900+20*g.hp:Math.floor(700*g.t/60);
+        sound(g.hp?"win":"lose");g.done=true;g.win=g.hp>0;g.points=g.win?900+20*g.hp:Math.floor(700*g.t/60);
         g.result=(g.win?"여섯 단계 성공!":(phase+1)+"단계 도전!")+" 부여 궁남지에는 서동과 선화공주 이야기가 전해져요.";
       }
     };
@@ -123,34 +152,22 @@
       return move;
     };
     g.draw=function(v){
-      var c=v.c,h=v.h,s=Math.max(0,phase),x=450,y=h*0.55;
-      var w=Math.min(730,h*0.68)*size[s],left=x-w/2,top=y-w/2;
-      field={x:x,y:y,w:w};
-      v.back("gate_buyeo");v.box(0,0,900,h,light[s]);
-      v.box(left-5,top-5,w+10,w+10,"#fff2bc");
-      v.box(left,top,w,w,"#142543");
-      v.pic("v12_cr_water",x,y,w,w,0.24);
-      c.save();c.beginPath();c.rect(left,top,w,w);c.clip();
-      if(g.t-start<warning){
-        c.strokeStyle="#ffea94";c.lineWidth=3;c.setLineDash([9,9]);
-        c.beginPath();
-        for(var i=0;i<8;i++){
-          var a=i*tau/8,z=left+(i+0.5)*w/8;
-          if(s<2 || s===5){
-            c.moveTo(z,top);c.lineTo(z,top+w);
-            if(s===5){c.moveTo(left,top+z-left);c.lineTo(left+w,top+z-left);}
-          }else{c.moveTo(x,y);c.lineTo(x+w*Math.cos(a),y+w*Math.sin(a));}
-        }
-        c.stroke();
-      }
-      shots.forEach(function(p){
-        v.pic(["v10_cr_lotus","v12_irr_drop","v10_fx_sparkle_big"][p.kind],x+w*p.x,y+w*p.y,w*0.072);
-      });
-      v.pic("v10_cr_rabbit_down",x+w*g.x,y+w*g.y,w*0.083,null,inv>0&&Math.floor(inv*9)%2?0.32:1);
+      const s=Math.max(0,phase),h=H,c=v.c,y=(h+70)/2,x=450;
+      const w=Math.min(868,h-96)*Math.min(1,size[s]*1.06);
+      field={x,y,w};
+      art(v,"petals_bg",x,h/2,900,h);
+      v.box(0,0,900,h,light[s]);
+      v.box(x-w/2-4,y-w/2-4,w+8,w+8,"#ffdfa3");
+      v.box(x-w/2,y-w/2,w,w,"#13273cdc");
+      c.save();c.beginPath();c.rect(x-w/2,y-w/2,w,w);c.clip();
+      shots.forEach(p=>art(v,"petals_drop",x+w*p.x,y+w*p.y,w*.067,w*.067,p.kind));
+      art(v,"petals_rabbit",x+w*g.x,y+w*g.y,w*.086,w*.086,0,inv>0&&Math.floor(inv*9)%2?.34:1);
       c.restore();
-      v.hud((s+1)+" / 6    "+names[s]+"    ·    "+Math.ceil(60-g.t)+"초",g.hp);
-      if(g.t-start<warning)v.label("예고  ·  "+names[s],450,y,w*0.065,"#fff0a1");
+      v.hud((s+1)+"단계   "+names[s]+"    ·    기회 "+g.hp+"    ·    "+Math.ceil(60-g.t)+"초");
+      if(g.t-start<warning)v.label((s+1)+"단계",450,y-w*.28,42,"#ffe397");
     };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-})();
+})(LabKit,MissionKit);
