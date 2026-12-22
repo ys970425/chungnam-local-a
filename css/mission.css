@@ -1008,3 +1008,12 @@ body.v10 .win10.mission-intro .panorama-img { image-rendering: auto; object-fit:
 body.v10 .win10.result .btn-row { flex-wrap: wrap; justify-content: center; row-gap: .5vh; }
 body.v10 .win10.result .btn-row .btn { flex: 0 0 auto; white-space: nowrap; padding-left: .45em; padding-right: .45em;
   border-left-width: .6em; border-right-width: .6em; border-image-width: .8em 1.2em 1.1em 1.2em; }
+
+/* 12-23 세로 태블릿(820×1180 등): 그림 있는 퀴즈가 그림 옆에 보기 2×2 를 좁게 넣어 글자가 넘침 → 그림 위, 보기 아래로 */
+@media (min-width: 720px) and (orientation: portrait) {
+  .win10 .quiz-inner, .win10 .quiz-inner.has-pic { flex-direction: column; gap: 1.6vh; }
+  .win10 .quiz-inner.has-pic .quiz-main { max-width: 100%; width: 100%; }
+  .win10 .quiz-pic canvas, .win10 .quiz-pic img, .win10 .quiz-pic canvas.old-flag { height: 14vh; }
+  .win10.quiz-card .choice-row .choice, .win10 .quiz-inner.has-pic .choice-row .choice { font-size: max(19px, 2.4vw); min-height: 56px; }
+  .win10.v7-quiz .quiz-scroll h2 { font-size: max(21px, 2.8vw); }
+}
