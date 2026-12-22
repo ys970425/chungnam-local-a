@@ -467,7 +467,10 @@
       var factLenOk = r.fact && r.fact.length >= 5 && r.fact.length <= 120;
       add("미션", rid + " " + (ri + 1) + "판: 사실 카드 글자 수 5~120자", !!factLenOk, r.fact ? r.fact.length + "자" : "없음");
       var imgs = r.factImgs || [];
-      var imgOk = imgs.length > 0 && imgs.every(function (id) { return id.indexOf("draw:") === 0 || !!(window.ASSET_MANIFEST || {})[id]; });
+      // 12-23 [1-7]: "새그림|임시그림" 은 있는 것 하나면 됨. 아직 안 온 v13_ 그림만 있는 칸은 비어도 되지만, 카드에 보이는 그림이 1장은 있어야 함
+      var MF = window.ASSET_MANIFEST || {};
+      function hasOne(id) { return id.indexOf("draw:") === 0 || id.split("|").some(function (k) { return !!MF[k]; }); }
+      var imgOk = imgs.length > 0 && imgs.some(hasOne) && imgs.every(function (id) { return hasOne(id) || id.split("|").every(function (k) { return k.indexOf("v13_") === 0; }); });
       if (!mi.draft) add("미션", rid + " " + (ri + 1) + "판: 사실 카드에 그림이 있음(manifest ID)", imgOk, imgs.join(", ") || "없음");
       var cfgIds = [];
       (function walk(v) {

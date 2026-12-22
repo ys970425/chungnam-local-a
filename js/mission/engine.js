@@ -580,7 +580,9 @@
           window.MissionKit.drawFlag(c.getContext("2d"), 0, 0, 360);
           pics.appendChild(c);
         } else {
-          pics.appendChild(U.img(id, "", "fact-pic"));
+          // 12-23 [1-7]: "새그림|임시그림" = 있는 것 중 앞의 것(v13 그림을 manifest 에 올리면 저절로 바뀜). 하나도 없으면 칸을 비움
+          var pick = id.split("|").filter(function (k) { return (window.ASSET_MANIFEST || {})[k]; })[0];
+          if (pick) pics.appendChild(U.img(pick, "", "fact-pic"));
         }
       });
       stage.appendChild(win("center fact-card", "실제 " + region.name + "에서는?", [
