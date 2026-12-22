@@ -1,148 +1,185 @@
-/* 금산 · 인삼 장터 배송왕 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  const keyboard={undo:false};
-  const card = {
+  const card={
   "extraGame": true,
   "soft": "geumsan",
   "title": "인삼 장터 배송왕",
-  "icon": "v12_rg_crate_1",
-  "rule": "인삼 상자를 주문 칸까지 밀어요!",
-  "how": "상자는 한 번에 하나씩 밀어요. Z로 한 수 되돌려요. 중급부터는 번호와 색을 맞춰요.",
-  "fact": "금산에는 인삼·약초가 거래되는 시장이 있어요.",
-  "pending": {},
+  "rule": "번호가 같은 주문 칸으로 상자를 밀어요!",
+  "how": "화살표로 밀기 / Z로 한 수 되돌리기 / 막히면 이 판 다시",
+  "fact": "금산에는 인삼 시장이 있어요.",
+  "icon": "v13_soko_floor",
   "steps": [
     [
-      "arrows",
-      "한 칸씩 이동"
+      "tap",
+      "화살표로 밀기"
     ],
     [
       "tap",
-      "화살표 눌러 밀기"
+      "Z로 한 수 되돌리기"
     ],
     [
-      "Z",
-      "한 수 되돌리기"
+      "tap",
+      "막히면 이 판 다시"
     ]
   ],
   "items": [
     [
-      "v12_rg_crate_1",
-      "인삼 상자"
+      "v13_soko_floor",
+      "바닥"
     ],
     [
-      "v12_gf_tile_rock",
-      "막힌 곳"
+      "v13_soko_box",
+      "상자"
     ],
     [
-      "v12_gf_rabbit_down",
-      "배달원"
+      "v13_soko_goal",
+      "주문"
     ]
   ]
 };
-  LabKit.playfield("sokoban",card,"v12_rg_crate_1 v12_gf_tile_rock v12_gf_rabbit_down bg_cheonan_bakery v12_rg_crate_2 v12_rg_crate_3 v12_rg_crate_4",function(lv,rng){
-    let targets=[];
-    function button(v,id,x,y,w,h,label,active=false,size=26){
-      const c=v.c;
-      c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,14);
-      c.fillStyle=active?"#9c501d":"#192846ed";c.fill();
-      c.lineWidth=active?5:3;c.strokeStyle=active?"#fff588":"#edc885";c.stroke();
-      if(label)v.label(label,x,y,size,active?"#fff39a":"#fff8ec");
-      targets.push({id,x,y,w,h});
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"soko_floor":[2,"바닥"],"soko_box":[4,"상자"],"soko_goal":[4,"주문"],"soko_player":[4,"배달원"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":name==="soko_goal"?"#182230":name==="soko_floor"?"#714937":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      if(name==="soko_goal"||name==="soko_box")return c.restore();
+      const text=name==="soko_floor"?"벽":label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
     }
-    function hit(p){
-      if(!p)return null;
-      const b=targets.find(b=>Math.abs(p.x-b.x)<=b.w/2 && Math.abs(p.y-b.y)<=b.h/2);
-      return b?b.id:null;
+    c.restore();
+  }
+  L.playfield("sokoban",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
     }
-    const levels=[["..A..","..a..",".#.#.","@.b.B","....."],["..A.#..",".#..#.B","..a..b.","...#...",".c.##..","...@...","C......"],["#.A.#.B","##..#..",".#a..b.","#..@...","..c#d#.",".....##","C.#.D.#"]];
-    // 직접 설계한 판을 검증하는 방향키 입력 기록. 순간 이동이나 상자 당기기는 쓰지 않는다.
-    const solution=["RRUUDDR","LUUUURDRRDRULLLLDDLULDD","LUURDRRDRUULDLLLDDURRDDLLLULD"][lv];
-    const rows=levels[lv],n=rows.length,board=rows.join(""),offset=[-1,1,-n,n];
-    const goal=Array.from({length:lv+2},(_,i)=>board.indexOf("ABCD"[i]));
-    const colors=["#ff9273","#69d6ff","#ffdf58","#bc9bff"];
-    const g={t:0},history=[];
-    let player,boxes,from,repeat=0,turn=0,anim=0,botTime=1,botIndex=0,previous=-1;
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    // 판 문자와 검사용 방향 입력. A~D는 목적지, a~d는 상자.
+    const levels=[
+      ["....@A..ab#...B..........","DLLLRDL"],
+      ["..#..#.....@A...ba#.....B","DLDRRUDR"],
+      ["........bA#....#..Ba....@","UULLLUURRLRLRDDL"],
+      ["B.#........a#...b@.#.A.#.","LRDLLUUURDDRLRRUULRURL"],
+      ["C..c.A..b#........##B.#a...#.@....#.","UUULULLLRDDLU"],
+      ["...@aA...#b##C.c....#....#...#.B...#","RDDRDLULLRDDRDLLR"],
+      [".##.........B...b.#c...#..@aA..C.#..","RURURUDUULDRDLLLLDDLDUD"],
+      ["@..#.#c##B.#....#.....#...#b..C.aA..","DDDDRDUDUUUDDURLDUDDRRURRDLULUUDLLU"],
+      ["A..#....#B.b@#a.#d.c...#..C.#.......#D......#.#..","DRDLUUDULLDDDURDDLUUDRLLLRLUUDUDDUDULUUDR"],
+      ["####...B.b....A.#.##@.....ac..d..#..D....C..##...","DDULLLLLDLURRRUDUULLDDRDRDLURDRUURRLLLLDURRLLRU"],
+      ["..#.#.#C...#.A...a@...c.##...bD.d.##B.....####...","LLDLDLUURRRRRURLDDRUDLDURLDLLRDLRDRLRUUDDRUDLRLRUD"],
+      [".......acC#.....D.d..A..B.b@.#####.##..#...#..#..","LLLURDRRULLLLUUDULLRLRLRRLRLLRLRLRRLLRLRLDDRLURDDUDUDR"]
+    ];
+    const goal=[3,4,6][lv],limit=180;
+    let done=0,n,map,solution,boxes,targets,player,history,stage,anim=0,stepNo=0,rest=.4,prev=-1,repeat=0,delay=0;
     function reset(){
-      player=board.indexOf("@");boxes=goal.map((_,i)=>board.indexOf("abcd"[i]));
-      history.length=0;anim=0;
+      stage=(lv*2+done)%levels.length;
+      [map,solution]=levels[stage];n=Math.sqrt(map.length);
+      boxes=[];targets=[];history=[];stepNo=0;
+      player=map.indexOf("@");
+      for(const c of "abcd")if(map.includes(c)){
+        boxes.push(map.indexOf(c));targets.push(map.indexOf(c.toUpperCase()));
+      }
+      anim=0;
     }
     reset();
-    function valid(a,b){
-      return b>=0 && b<n*n && board[b]!=="#" && Math.abs(a%n-b%n)<=1;
-    }
-    function move(k){
-      if(k===5){reset();return;}
-      if(k===4){
-        const old=history.pop();
-        if(old){player=old.p;boxes=old.b;anim=0;}
+    function move(i){
+      if(i===5){reset();return;}
+      if(i===4){
+        if(history.length){[player,boxes]=history.pop();sound("tap");anim=0;}
         return;
       }
-      const d=offset[k],p=player+d,i=boxes.indexOf(p);
-      if(!valid(player,p) || (i>=0 && (!valid(p,p+d)||boxes.includes(p+d))))return;
-      from={p:player,b:boxes.slice()};history.push(from);
-      if(i>=0)boxes[i]+=d;
-      player=p;anim=1;turn++;
+      const d=[-1,1,-n,n][i],p=player+d,j=boxes.indexOf(p);
+      function valid(a,b){return map[b] && map[b]!=="#" && Math.abs(a%n-b%n)<=1;}
+      if(!valid(player,p)||j>=0&&(!valid(p,p+d)||boxes.includes(p+d)))return;
+      history.push([player,boxes.slice()]);
+      if(j>=0){boxes[j]+=d;sound(boxes[j]===targets[j]?"coin":"hit");}
+      player=p;anim=1;
     }
-    function placed(x,i){return lv?x===goal[i]:goal.includes(x);}
-    g.step=function(dt,key){
-      g.t+=dt;anim=Math.max(0,anim-dt*8);
-      const dir=key.x<0?0:key.x>0?1:key.y<0?2:key.y>0?3:-1;
-      let k=key.action??hit(key.click);
-      if(keyboard.undo){keyboard.undo=false;k=4;}
-      if(k===null && dir>=0 && (dir!==previous||g.t>=repeat)){
-        k=dir;repeat=g.t+(previous===dir?0.165:0.28);
-      }
-      previous=dir;
-      if(k!==null)move(k);
-      if(boxes.every(placed)){
-        g.win=g.done=true;g.points=Math.max(500,1000-4*Math.max(0,turn-solution.length));
-        g.result="배송 완료! "+history.length+"수 · "+card.fact;
+    g.step=function(dt,k){
+      g.t+=dt;anim=clamp(anim-dt*9);
+      if(g.t>=limit)return finish(done>=goal,done/goal,done+"판 배송 완료!");
+      if((delay-=dt)>0)return;
+      const dir=k.x<0?0:k.x>0?1:k.y<0?2:k.y>0?3:-1;
+      let i=k.action;
+      if(k.click?.y>H*.84)i=Math.min(5,Math.floor(k.click.x/150));
+      if(pulse.delete("KeyZ"))i=4;
+      if(dir>=0&&(dir!==prev||g.t>=repeat)){i=dir;repeat=g.t+(prev===dir?.15:.27);}
+      prev=dir;
+      if(i!==undefined)move(i);
+      if(boxes.every((p,j)=>p===targets[j])){
+        done++;sound("level");reset();delay=.85;
       }
     };
     g.bot=function(noise){
-      if(g.t<botTime || botIndex>=solution.length)return {};
-      botTime=g.t+0.45;
-      let k="LRUD".indexOf(solution[botIndex++]);
-      if(noise && rng()<0.055)k=(k+1)%4;
-      return {action:k};
+      if(delay>0||(rest-=1/60)>0)return {};
+      rest=noise?.36+rng()*.92:.27;
+      if(noise&&rng()<.16)return {};
+      return {action:"LRUD".indexOf(solution[stepNo++])};
     };
     g.draw=function(v){
-      targets=[];
-      const h=v.h,phone=h>920,u=Math.min((h*0.71)/n,810/n);
-      v.back("bg_cheonan_bakery");v.box(0,0,900,h,"#21172285");
-      v.hud("배송 "+boxes.filter(placed).length+" / "+boxes.length+"     "+history.length+"수     "+(lv?"번호와 색 맞추기":"주문 칸에 밀기"),0);
-      const X=i=>450+(i%n-(n-1)/2)*u,Y=i=>h*0.485+(Math.floor(i/n)-(n-1)/2)*u;
+      v.box(0,0,900,H,"#253642");
+      const u=Math.min(856,H*.697)/n,X=i=>450+((i%n)-(n-1)/2)*u,Y=i=>H*.47+(Math.floor(i/n)-(n-1)/2)*u;
       for(let i=0;i<n*n;i++){
-        const x=X(i),y=Y(i),j=goal.indexOf(i);
-        v.box(x-u/2,y-u/2,u-2,u-2,j>=0?(lv?colors[j]:"#ffd55c"):"#edd7ac");
-        if(board[i]==="#")v.pic("v12_gf_tile_rock",x,y,u,u);
-        if(j>=0)v.label(lv?String(j+1):"주문",x,y,u*0.31);
+        const j=targets.indexOf(i);
+        if(j>=0){
+          art(v,"soko_goal",X(i),Y(i),u-2,u-2,j);
+          v.label("주문 "+(j+1),X(i),Y(i),Math.min(25,u*.3));
+        }else if(map[i]==="#")art(v,"soko_floor",X(i),Y(i),u-2,u-2,1);
+        else v.box(X(i)-u/2+1,Y(i)-u/2+1,u-2,u-2,"#365061");
       }
-      function pos(f,a,b){return f(b)+(f(a)-f(b))*anim*anim;}
-      boxes.forEach((b,i)=>{
-        const x=pos(X,anim?from.b[i]:b,b),y=pos(Y,anim?from.b[i]:b,b);
-        v.pic("v12_rg_crate_"+(i+1),x,y,0.92*u,0.92*u);
-        v.label(placed(b,i)?"✓":lv?String(i+1):"삼",x,y,u*0.39,lv?colors[i]:"#fff");
-      });
-      v.pic("v12_gf_rabbit_down",pos(X,anim?from.p:player,player),pos(Y,anim?from.p:player,player),u*0.83);
-      const z=phone?110:Math.min(68,h*0.112);
-      ["←","→","↑","↓"].forEach((s,i)=>button(v,i,88+126*i,h*0.92,115,z,s,false,40));
-      button(v,4,615,h*0.92,190,z,"되돌리기",false,phone?33:24);
-      button(v,5,802,h*0.92,164,z,"다시 시작",false,phone?30:23);
+      function piece(name,i,j,old){
+        const t=anim*anim,x=X(i)*(1-t)+X(old)*t,y=Y(i)*(1-t)+Y(old)*t;
+        art(v,name,x,y,u*.87,u*.87,j);
+        if(name==="soko_box")v.label(targets[j]===i?"✓ "+(j+1):String(j+1),x,y,26,"#fff986");
+      }
+      const last=history.at(-1);
+      boxes.forEach((p,i)=>piece("soko_box",p,i,last?.[1][i]??p));
+      piece("soko_player",player,Math.floor(g.t*6)%4,last?.[0]??player);
+      v.hud((stage+1)+"단계   ·   완료 "+done+"/"+goal+"    ·    "+Math.ceil(limit-g.t)+"초");
+      ["←","→","↑","↓","되돌리기","이 판 다시"].forEach((s,i)=>button(v,i*150+75,H*.92,141,H*.123,s,i===4));
+      if(delay>0)button(v,450,H*.45,415,87,"배송 성공!",true);
     };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  const run=MissionTemplates.lab_sokoban;
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_sokoban;
   MissionTemplates.lab_sokoban=function(api,cfg){
-    keyboard.undo=false;
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
     function key(e){
-      if(e.code==="KeyZ" && !e.repeat && !MissionKit.paused && !e.ctrlKey && !e.metaKey){
-        e.preventDefault();keyboard.undo=true;
-      }
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
     }
-    document.addEventListener("keydown",key);
-    api.cleanup(()=>document.removeEventListener("keydown",key));
-    run(api,cfg);
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    }
+    api.cleanup(reset);
   };
-})();
+})(LabKit,MissionKit);
