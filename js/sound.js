@@ -20,8 +20,13 @@
   var ALIAS = { click: "tap", ok: "win", correct: "level", wrong: "miss", clear: "win", item: "pop", gold: "coin", bad: "miss",
     fall: "lose", bow: "whoosh", ink: "splash", turn: "tick", swap: "pop", boost: "jump", throw: "whoosh", fail: "lose", good: "coin", great: "level", perfect: "level" };
 
+  /* 12-23: 사용자가 화면을 누르기 전에는 소리 장치를 만들지 않음(브라우저 경고 "AudioContext was not allowed to start" 가 콘솔에 남지 않게).
+     배경음은 첫 누름에 시작(wake) */
+  var woke = false;
+  function allowed() { return woke || !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
   function ac() {
     if (!C) return null;
+    if (!ctx && !allowed()) return null;
     if (!ctx) {
       try { ctx = new C(); } catch (e) { C = null; return null; }
       master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
@@ -31,7 +36,7 @@
     if (ctx.state === "suspended" && !hidden) { try { ctx.resume(); } catch (e) { /* */ } }
     return ctx;
   }
-  function wake() { ac(); if (want && !timer) startBgm(); }
+  function wake() { woke = true; ac(); if (want && !timer) startBgm(); }
   ["pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, wake, { capture: true, passive: true }); });
   document.addEventListener("visibilitychange", function () {
     hidden = document.hidden;
