@@ -1,136 +1,164 @@
-/* 태안 · 꽃지의 비밀 사진첩 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  const card = {
+  const card={
   "extraGame": true,
   "soft": "taean",
   "title": "꽃지의 비밀 사진첩",
-  "icon": "v12_mud_shells",
-  "rule": "사진 속 숨은 물건을 찾아요!",
-  "how": "목록의 물건을 사진에서 눌러요. 확대경을 켜고 보고 싶은 곳을 누르면 두 배로 보여요. 틀리면 3초 동안 확대경을 못 써요.",
+  "rule": "목록 속 물건을 확대경으로 찾아 세 장을 완성해요!",
+  "how": "풍경을 눌러 확대 / 확대한 물건 누르기 / 빈 곳은 시간 차감",
   "fact": "태안 꽃지에는 할미바위와 할아비바위가 있어요.",
-  "pending": {},
+  "icon": "v13_hidden_scene1",
   "steps": [
     [
       "tap",
-      "목록 확인"
+      "풍경을 눌러 확대"
     ],
     [
       "tap",
-      "확대경 켜기"
+      "확대한 물건 누르기"
     ],
     [
       "tap",
-      "숨은 물건 선택"
+      "빈 곳은 시간 차감"
     ]
   ],
   "items": [
     [
-      "v10_sea_gull_1",
-      "갈매기"
+      "v13_hidden_scene1",
+      "꽃지아침"
     ],
     [
-      "v12_mud_shells",
-      "조개껍데기"
+      "v13_hidden_scene2",
+      "꽃지한낮"
     ],
     [
-      "v10_sea_sailboat",
-      "돛단배"
+      "v13_hidden_scene3",
+      "꽃지노을"
     ]
   ]
 };
-  LabKit.playfield("hidden",card,"v12_mud_shells v10_sea_gull_1 v10_sea_sailboat gate_taean v12_mud_crab v10_gi_basket v10_bird_magpie_1 v10_cr_ducks v10_balloon_red v10_cr_key v10_gi_coin v10_fx_sparkle_gold",function(lv,rng){
-    const g={t:0},total=6+lv*2,limit=[105,90,75][lv],found=new Set();
-    // 꽃지 입구 원화의 하늘, 바위, 해안, 울타리, 풀숲에 맞춘 위치.
-    const objects=[
-      ["v10_sea_gull_1",0.44,0.137],["v12_mud_shells",0.16,0.87],
-      ["v10_sea_sailboat",0.75,0.358],["v12_mud_crab",0.84,0.79],
-      ["v10_gi_basket",0.327,0.514],["v10_bird_magpie_1",0.139,0.236],
-      ["v10_cr_ducks",0.405,0.405],["v10_balloon_red",0.928,0.21],
-      ["v10_cr_key",0.59,0.515],["v10_gi_coin",0.056,0.56]
-    ].slice(0,total);
-    let lens=false,zoom=null,lock=0,next=2,h=660,flash=0,last=-1;
-    function layout(){return {top:(h-506)*0.58,height:506};}
-    function select(i){
-      lens=false;zoom=null;
-      if(i<0||found.has(i)){lock=3;return;}
-      found.add(i);last=i;flash=0.65;
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"hidden_scene1":[1,"꽃지아침"],"hidden_scene2":[1,"꽃지한낮"],"hidden_scene3":[1,"꽃지노을"],"hidden_items":[10,"물건"],"hidden_lens":[1,"확대경"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
     }
-    g.step=function(dt,key){
-      g.t+=dt;lock=Math.max(0,lock-dt);flash=Math.max(0,flash-dt);
-      const p=key.click,area=layout();
-      
-      if(p){
-        if(p.y>h-(h>900?142:59)){
-          if(!lock){lens=!lens;zoom=null;}
-        }else if(p.y>=area.top && p.y<area.top+area.height){
-          const x=p.x,y=p.y-area.top;
-          if(lens&&!zoom)zoom={x:Math.max(225,Math.min(675,x)),y:Math.max(126.5,Math.min(379.5,y))};
-          else{
-            const u=zoom?zoom.x+(x-450)/2:x,v=zoom?zoom.y+(y-253)/2:y;
-            select(objects.findIndex((o,i)=>!found.has(i)&&Math.hypot(u-o[1]*900,v-o[2]*506)<[50,43,37][lv]));
-          }
+    c.restore();
+  }
+  L.playfield("hidden",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const limit=[164,149,128][lv],penalty=2+lv,positions=[
+      [[124,268],[335,291],[521,377],[736,315],[405,146],[175,428],[276,207],[651,226],[808,401],[525,231]],
+      [[270,349],[77,209],[592,151],[755,239],[491,353],[848,351],[381,429],[157,147],[274,107],[635,427]],
+      [[355,401],[624,288],[427,173],[170,251],[702,390],[236,369],[805,215],[90,406],[456,307],[579,94]]
+    ];
+    let round=0,objects,lens=null,wait=0,think=0,miss=0,found=0;
+    const scale=()=>clamp((H-140)/506,1,1.52);
+    const top=()=>H/2-253*scale();
+    const remaining=()=>objects.filter(o=>!o.done);
+    function setup(){
+      const n=4+lv*2+round,offset=Math.floor(10*rng());
+      objects=positions[round].slice(0,n).map(([x,y],i)=>({x:x+rng()*30-15,y:y+rng()*24-12,id:(i+offset)%10}));
+      lens=null;
+    }
+    setup();
+    const zoom=2.9;
+    function screen(o){
+      return lens?{x:450+zoom*(o.x-lens.x),y:H/2+zoom*(o.y-lens.y)*scale()}:{x:o.x,y:top()+o.y*scale()};
+    }
+    g.step=function(dt,k){
+      g.t+=dt;miss-=dt;
+      if(g.t>=limit)return finish(false,round/3,found+"개를 찾았어요.");
+      if((wait-=dt)>0||!k.click)return;
+      const p=k.click;
+      if(p.y>=H-75){lens=null;sound("tap");return;}
+      if(p.y<top()||p.y>top()+506*scale())return;
+      if(!lens){
+        lens={x:clamp(p.x,450/zoom,900-450/zoom),y:clamp((p.y-top())/scale(),253/zoom,506-253/zoom)};
+        sound("whoosh");return;
+      }
+      const item=remaining().find(o=>{
+        const a=screen(o);return Math.hypot(a.x-p.x,a.y-p.y)<54-7*lv;
+      });
+      if(item){
+        item.done=true;found++;sound("coin");
+        if(!remaining().length){
+          if(++round===3)return finish(true,1,"세 장 완성! "+found+"개를 찾았어요.");
+          sound("level");setup();wait=1;
         }
-      }
-      if(found.size===total||g.t>=limit){
-        g.done=true;g.win=found.size===total;g.points=Math.round(found.size/total*1000);
-        g.result=found.size+"개 발견! "+card.fact;
-      }
+      }else{g.t+=penalty;miss=1;sound("miss");}
+      lens=null;
     };
     g.bot=function(noise){
-      if(g.t<next)return {};
-      next=g.t+(noise?4+4*rng():4);
-      const i=objects.findIndex((_,i)=>!found.has(i));
-      const o=objects[i];
-      return {click:{x:o[1]*900+(noise&&rng()<0.22?74:0),y:layout().top+o[2]*506}};
+      if(wait>0||(think-=1/60)>0)return {};
+      think=noise?1.05+rng()*1.34:.75;
+      const p=screen(remaining()[0]),error=noise&&lens?39:0;
+      return {click:{x:p.x+error*(rng()*2-1),y:p.y+error*(rng()*2-1)}};
     };
-    // 원본의 투명도만 이용해 목록용 실루엣을 한 번씩 만든다.
-    const silhouettes=new Map();
-    function silhouette(id){
-      if(!silhouettes.has(id)){
-        const im=MissionKit.image(id);
-        if(!im.ok)return null;
-        const canvas=document.createElement("canvas");
-        canvas.width=canvas.height=112;
-        const ctx=canvas.getContext("2d");
-        ctx.drawImage(im,0,0,112,112);
-        ctx.globalCompositeOperation="source-in";
-        ctx.fillStyle="#20233b";ctx.fillRect(0,0,112,112);
-        silhouettes.set(id,canvas);
+    const shadow=[];
+    function icon(v,id,x,y,d){
+      const im=window.ASSET_MANIFEST.v13_hidden_items&&K.image("v13_hidden_items");
+      if(lv<2)return art(v,"hidden_items",x,y,d,d,id);
+      if(!im?.ok){v.box(x-d/2,y-d/2,d,d,"#122239");v.label("물건"+(id+1),x,y,17);return;}
+      if(!shadow[id]){
+        const c=document.createElement("canvas");c.width=c.height=128;
+        const ctx=c.getContext("2d"),w=im.width/10;
+        ctx.drawImage(im,w*id,0,w,im.height,0,0,128,128);
+        ctx.globalCompositeOperation="source-in";ctx.fillStyle="#14283a";ctx.fillRect(0,0,128,128);shadow[id]=c;
       }
-      return silhouettes.get(id);
+      v.c.drawImage(shadow[id],x-d/2,y-d/2,d,d);
     }
     g.draw=function(v){
-      h=v.h;const area=layout(),t=area.top,c=v.c,phone=h>900;
-      v.back("gate_taean");v.box(0,0,900,h,"#0d2443eb");
-      c.save();c.beginPath();c.rect(0,t,900,506);c.clip();
-      if(zoom){c.translate(450,t+253);c.scale(2,2);c.translate(-zoom.x,-t-zoom.y);}
-      v.pic("gate_taean",450,t+253,900,506);
-      objects.forEach(([id,x,y],i)=>{
-        if(!found.has(i))v.pic(id,x*900,t+y*506,[65,52,41][lv],null,[1,0.94,0.84][lv]);
-        else if(last===i&&flash)v.pic("v10_fx_sparkle_gold",x*900,t+y*506,110-80*flash,null,flash/0.65);
-      });
+      v.box(0,0,900,H,"#132941");
+      const c=v.c,scene="hidden_scene"+(round+1);
+      c.save();c.beginPath();c.rect(0,top(),900,506*scale());c.clip();
+      const b=screen({x:450,y:253}),z=lens?zoom:1;
+      art(v,scene,b.x,b.y,900*z,506*z*scale());
+      for(const o of remaining()){
+        const p=screen(o),d=(36-7*lv)*z*Math.sqrt(scale());
+        art(v,"hidden_items",p.x,p.y,d,d,o.id,lens?1:.82);
+      }
       c.restore();
-      const rows=phone?2:1,cols=Math.ceil(total/rows);
-      objects.forEach(([id],i)=>{
-        const x=450+(i%cols-(cols-1)/2)*Math.min(146,842/cols);
-        const y=t-(phone?75+114*Math.floor(i/cols):31);
-        if(found.has(i))v.label("✓",x,y,phone?52:30,"#83f6ab");
+      const h=Math.min(80,top()-6);
+      v.label((round+1)+" / 3장",85,top()-h/2,26);
+      v.label(Math.ceil(limit-g.t)+"초",823,top()-h/2,26);
+      objects.forEach((o,i)=>{
+        const x=450+(i-(objects.length-1)/2)*59;
+        if(o.done)v.label("✓",x,top()-h/2,31,"#8dffbf");
         else{
-          if(lv===2){
-            const box=phone?100:48,im=silhouette(id);
-            v.box(x-box/2,y-box/2,box,box,"#fff1ce");
-            if(im)c.drawImage(im,x-box/2,y-box/2,box,box);
-          }else v.pic(id,x,y,phone?92:46,phone?88:44);
+          v.box(x-27,top()-h/2-27,54,54,"#fff0c3");icon(v,o.id,x,top()-h/2,51);
         }
       });
-      const z=phone?1.45:1;
-      v.label("꽃지 사진첩     "+found.size+" / "+total+"     "+Math.max(0,Math.ceil(limit-g.t))+"초",450,Math.max(16,(t-(phone?218:56))/2),22*z,"#fff1b4");
-      const by=h-(phone?82:34);
-      if(phone)v.label("그림에서 위 물건을 찾아보세요",450,(by+t+506)/2,30);
-      v.box(165,by-24*z,570,48*z,lock?"#663945":"#166768");
-      v.label(lock?"확대경 대기 "+Math.ceil(lock)+"초":zoom?"확대 끝내기":lens?"확대할 곳을 눌러요":"확대경  ×2",450,by,23*z);
+      button(v,450,H-40,736,63,miss>0?"다시 살펴봐요  −"+penalty+"초":lens?"물건을 누르세요 · 여기를 누르면 축소":"풍경을 눌러 확대하세요",!!lens);
+      art(v,"hidden_lens",125,H-40,54,54);
+      if(wait>0)button(v,450,H/2,390,80,"다음 사진!",true);
     };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-})();
+})(LabKit,MissionKit);
