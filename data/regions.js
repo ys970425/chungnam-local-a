@@ -202,7 +202,7 @@ window.REGIONS = [
   {
     id: "gongju",
     name: "공주",
-    active: true,
+    active: false,   // 12-23 [3]: 세 판을 코덱스가 새로 만드는 중 → 지도에서 "준비 중"(자료는 그대로 둠)
     color: "#B5793A",
     gameName: "공주 고마나루 알밤 이야기",
     intro: "공주는 백제의 왕성 공산성이 있고, 알밤으로 유명한 고장이에요. 고마나루에는 곰 이야기가 전해져요!",
