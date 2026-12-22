@@ -203,11 +203,13 @@
   soundBtn.addEventListener("click", function (e) {
     e.stopPropagation();
     soundOn = !soundOn;
-    U.save("a_sound", soundOn);
+    if (window.Snd) Snd.set(soundOn); else U.save("a_sound", soundOn);
     soundIcon();
     started = true;
     if (soundOn) tryBgm(); else stopBgm();
   });
+  /* 12-22 밤 [1-5]: 첫 화면 배경음(js/sound.js 가 합성). 첫 손가락 뒤에 소리가 남 */
+  if (window.Snd) Snd.bgm("home");
   document.addEventListener("pointerdown", function () {
     if (started) return;
     started = true;

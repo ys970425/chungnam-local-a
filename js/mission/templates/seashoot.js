@@ -88,8 +88,8 @@
             w.dead = true;
             o.hp--;
             if (K2.jelly) {
-              if (o.hp <= 0) { o.leave = o.x < 0.5 ? -1 : 1; score += K2.pts; cleaned++; fx.judge(px, py - 24, "good", "+" + K2.pts); }
-              else { o.push = 0.35; fx.burst(px, py, 3); }
+              if (o.hp <= 0) { o.leave = o.x < 0.5 ? -1 : 1; score += K2.pts; cleaned++; fx.judge(px, py - 24, "good", "+" + K2.pts); K.sfx("coin"); }
+              else { o.push = 0.35; fx.burst(px, py, 3); K.sfx("pop"); }
             } else if (o.hp <= 0) {
               o.dead = true; score += K2.pts; cleaned++;
               fx.burst(px, py, 7); fx.judge(px, py - 24, "good", "+" + K2.pts); K.sfx("coin");

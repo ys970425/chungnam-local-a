@@ -96,6 +96,7 @@
       cells(cur).forEach(function (c) { if (c[1] >= 0) grid[c[1]][c[0]] = JAR[cur.t]; });
       var full = [];
       for (var y = 0; y < ROWS; y++) if (grid[y].every(Boolean)) full.push(y);
+      if (!full.length) K.sfx("tick");
       if (full.length) {
         var add = [0, 100, 250, 450, 700][full.length];
         score += add; lines += full.length;

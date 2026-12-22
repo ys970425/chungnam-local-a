@@ -144,6 +144,7 @@
     if (L._over) return;
     L._over = true;
     if (kind !== "none") fx.judge(s.W / 2, s.H * 0.42, kind || "clear");
+    if (window.Snd) Snd.sfx(/miss|fail|over|lose|bad/.test(kind || "") ? "lose" : "win");   // [1-5] 판 끝 소리
     if (text) api.say(text, "cheer");
     api.later(function () { api.finish(L.clamp(Math.round(points), 0, 1000)); }, ms || 1500);
   };
@@ -158,13 +159,15 @@
     function close() { clearTimeout(t); document.removeEventListener("keydown", key, true); if (host.parentNode) host.parentNode.removeChild(host); }
     function pick(b, o) {
       if (o.ok) { b.classList.add("right"); row.querySelectorAll("button").forEach(function (e) { e.disabled = true; }); res.textContent = "맞았어요! " + q.ex; api.freeze(false); K.sfx("ok"); api.freeze(true); t = setTimeout(function () { close(); api.freeze(false); ok(); }, 2200); }
-      else { b.disabled = true; b.classList.add("wrong"); res.textContent = "아쉬워요. 다시 골라 봐요!"; }
+      else { if (window.Snd) Snd.sfx("miss"); b.disabled = true; b.classList.add("wrong"); res.textContent = "아쉬워요. 다시 골라 봐요!"; }
     }
     function key(e) { var i = "1234".indexOf(e.key); if (e.key && e.key.length === 1 && i >= 0) { e.preventDefault(); e.stopPropagation(); var b = row.children[i]; if (b && !b.disabled) b.click(); } }
     list.forEach(function (o, i) { var b = document.createElement("button"); b.type = "button"; b.className = "btn choice"; b.textContent = (i + 1) + ". " + o.t; b.onclick = function () { pick(b, o); }; row.appendChild(b); });
     document.body.appendChild(host); document.addEventListener("keydown", key, true); api.freeze(true); api.cleanup(close); row.children[0].focus();
   };
   L.begin = function () { L._over = false; L.result(null); };
+  /* 12-22 밤 [1-5]: 효과음. 이름 = tap hit miss coin jump splash win lose tick whoosh pop level (js/sound.js 가 합성) */
+  L.sfx = function (name) { if (window.MissionKit && MissionKit.paused) return; if (window.Snd) Snd.sfx(name); };
   /* 12차: 게임 파일이 자기 설명 카드·결과 글을 직접 줄 수 있음(화면을 뒤져 고치지 않아도 됨)
      - L.card("mud", { rule, how, steps, items, icon, title }) : 파일을 읽을 때 한 번. lab.js 의 기본 글을 덮음(적은 것만)
        steps = [["lr", "설명"], …]  items = [["v12_mud_crab", "꽃게"], …](그림 이름은 앞말까지)

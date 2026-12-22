@@ -504,7 +504,9 @@
   var sfxDead = {}, sfxCache = {};
   K.audios = function () { return Object.keys(sfxCache).map(function (k) { return sfxCache[k]; }); };   // 8차: 일시정지 때 멈출 소리
   K.sfx = function (name) {
-    if (K.SFX.indexOf(name) < 0 || sfxDead[name] || !window.Audio || K.paused) return;
+    if (K.paused) return;
+    if (window.Snd) { Snd.sfx(name); return; }   // 12-22 밤 [1-5]: js/sound.js 가 직접 합성(파일 없음)
+    if (K.SFX.indexOf(name) < 0 || sfxDead[name] || !window.Audio) return;
     if (U.load("a_sound", true) === false) return;
     try {
       var a = sfxCache[name];

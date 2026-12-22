@@ -983,3 +983,18 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
   .win10.result .end-col > p.muted:empty { display: none; }
 }
 @media (min-width: 720px) { .win10.result .result-top .bubble { flex: 0 1 auto; } }
+/* 12-22 밤 [1-5]: 소리 켜기/끄기(전체화면 단추 왼쪽). "다음 게임으로"는 한 칸 더 왼쪽 */
+.snd-btn {
+  position: fixed; top: 6px; right: 62px; z-index: 60; width: 48px; height: 48px; padding: 0; border: 0; cursor: pointer;
+  background: url("../assets/img/v10/btn_round.png") center / contain no-repeat; image-rendering: pixelated;
+  display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;
+}
+.snd-btn img { width: 60%; height: 60%; object-fit: contain; image-rendering: pixelated; }
+.snd-btn:focus-visible { outline: 3px solid #FFD95A; outline-offset: 2px; border-radius: 50%; }
+.demo-next { right: 118px; }
+@media (max-width: 719px) {
+  .snd-btn { width: 40px; height: 40px; top: 4px; right: 48px; }
+  body.v10.v6-playing .snd-btn { right: 4px; }
+  .demo-next { right: 92px; }
+  body.v10.v6-playing .panel.play .play-top { padding-right: 48px; }   /* 오른쪽 끝 소리 단추 자리 */
+}

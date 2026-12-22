@@ -123,8 +123,10 @@
       var x = G.p.x * ts(), y = sy(G.p.y + 0.6);
       if (e === "coin" || e === "gem") { fx.pop(x, y - 20, e === "gem" ? "보석 +30" : "+9", e === "gem" ? "#A8F0B0" : "#FFE066"); fx.burst(x, y, 4, "gold"); K.sfx("coin"); }
       if (e === "jump" || e === "wall" || e === "land") dust.push({ x: G.p.x, y: G.p.y, t: 0 });
-      if (e === "cp") { fx.judge(s.W / 2, s.H * 0.35, "great", (G.cp + 1) + "번째 구간!"); api.say("여기서부터 다시 할 수 있어요!", "cheer"); }
-      if (e === "hurt") { fx.shake(0.6); fx.judge(x, y - 30, "miss"); }
+      if (e === "jump" || e === "wall") K.sfx("jump");
+      if (e === "gem") K.sfx("level");
+      if (e === "cp") { K.sfx("win"); fx.judge(s.W / 2, s.H * 0.35, "great", (G.cp + 1) + "번째 구간!"); api.say("여기서부터 다시 할 수 있어요!", "cheer"); }
+      if (e === "hurt") { K.sfx("hit"); fx.shake(0.6); fx.judge(x, y - 30, "miss"); }
       if (e === "win") { over = true; L.end(api, fx, s, G.score(left), "꼭대기에 올랐어요! 동전 " + G.coins + "개, 보석 " + G.gems + "개", "clear"); }
     }
     function update(dt) {

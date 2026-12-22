@@ -127,6 +127,7 @@
       n++;
       genStairs(n + 30);
       gauge = Math.min(C.GAUGE_MAX, gauge + C.GAUGE_PER_STEP);
+      K.sfx("tick");
       var st = stairs[n];
       var gotAll = false;
       if (st.letter >= 0) {

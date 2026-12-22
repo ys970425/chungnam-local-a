@@ -91,7 +91,7 @@
       var x = (n.lane + 0.5) * s.W / 4, y = hitY();
       if (kind === "miss") {
         combo = 0;
-        fx.judge(x, y - 44, "miss");
+        fx.judge(x, y - 44, "miss"); K.sfx("miss");
       } else {
         var v = kind === "perfect" ? 1 : 0.6;
         earned += v; hits++; combo++; best = Math.max(best, combo);

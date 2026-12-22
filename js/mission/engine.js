@@ -27,6 +27,8 @@
        grayNames 로 틀의 그림 ID를 그 지역 그림 이름으로 바꿔 보여 줌. 점수는 저장하지 않음 */
     if (window.MissionKit) MissionKit.GRAY = mission.draft ? (mission.grayNames || {}) : null;
     if (mission.draft) document.body.classList.add("draft-on");
+    /* 12-22 밤 [1-5]: 소리(js/sound.js) — 지역 배경음 + 오른쪽 위 소리 켜기/끄기 */
+    if (window.Snd) { Snd.button(); Snd.bgm(mission.lab ? "lab" : regionId); }
 
     /* 6차: 강제 진행(시연용) 단추. body.force-on 일 때만 보임(css/mission.css). 한 번이라도 쓰면 점수 저장 안 함 */
     function forceBtn(label, fn, cls) {
@@ -141,8 +143,8 @@
     var pauseCheck = null;
     /* 7차 [2]: 효과음 자리 — assets/sfx/<이름>.mp3 가 있으면 소리, 없으면 조용히 넘어감(MissionKit.sfx: 소리 끔 설정·일시정지도 따름).
        correct(퀴즈 정답) · wrong(퀴즈 오답) · clear(판 클리어) · click(단추) */
-    // (확인 모드에서는 부르지 않음: 헤드리스 Chrome 의 가상 시간이 없는 소리 파일 불러오기를 기다리느라 멈춤)
-    function sfx(name) { if (Store.testMode) return; try { if (window.MissionKit && MissionKit.sfx) MissionKit.sfx(name); } catch (e) { /* 소리 없음 */ } }
+    // (12-22 밤: 소리 파일 대신 js/sound.js 가 직접 합성하므로 확인 모드에서도 불러도 멈추지 않음)
+    function sfx(name) { try { if (window.Snd) Snd.sfx(name); } catch (e) { /* 소리 없음 */ } }
     document.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("button.btn, a.btn") : null;
       if (b && !b.classList.contains("choice")) sfx("click");
@@ -418,7 +420,7 @@
         if (finished || paused || frozen) return;
         paused = true;
         if (window.MissionKit) MissionKit.paused = true;
-        pauseAudio();
+        pauseAudio(); if (window.Snd) Snd.pause(true);
         pauseBox = el("div", { class: "pause-veil", role: "dialog", "aria-modal": "true", "aria-label": "일시정지" }, [
           el("div", { class: "pause-panel" }, [
             el("h2", { text: "잠깐 멈췄어요" }),
@@ -443,7 +445,7 @@
       function resume() {
         if (!paused) return;
         closePause(true);
-        resumeAudio();
+        resumeAudio(); if (window.Snd) Snd.pause(false);
       }
       function onKey(e) {
         if (finished) return;
