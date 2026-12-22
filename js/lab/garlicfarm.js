@@ -1,23 +1,92 @@
-/* 서산 6쪽마늘. 한 칸씩 움직이고, 망에 들어온 동물은 직접 데려간다. */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  var K=MissionKit,L=LabKit,W=9,H=7,END=75;
-  // 가로 이랑 3줄에 8칸씩. 가운데 세로 통로는 시작 위치와 연결된다.
+  const card={
+  "extraGame": false,
+  "soft": "seosan",
+  "title": "마늘밭 동물 잡기",
+  "rule": "구멍에 망을 펼치고 갇힌 동물을 데려가요!",
+  "how": "밭 누르기 또는 방향키 / Space 또는 그물 놓기 / 갇힌 동물에게 가기",
+  "fact": "서산에서는 6쪽마늘 축제가 열려요.",
+  "icon": "v13_gf_tiles",
+  "steps": [
+    [
+      "tap",
+      "밭 누르기 또는 방향키"
+    ],
+    [
+      "tap",
+      "Space 또는 그물 놓기"
+    ],
+    [
+      "tap",
+      "갇힌 동물에게 가기"
+    ]
+  ],
+  "items": [
+    [
+      "v13_gf_tiles",
+      "밭"
+    ],
+    [
+      "v13_gf_rabbit",
+      "토끼"
+    ],
+    [
+      "v13_gf_bomb",
+      "그물"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"gf_tiles":[6,"밭"],"gf_rabbit":[8,"토끼"],"gf_bomb":[3,"그물"],"gf_blast":[3,"펼침"],"gf_animals":[4,"동물"],"gf_items":[3,"도구"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":name==="gf_blast"?"#f7c745":name==="gf_rabbit"?"#db5192":name==="gf_animals"?"#962843":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=({gf_tiles:['흙','마늘','구멍','돌','더미','빈칸'],gf_animals:['두더지','멧돼지','구조!','구조!']})[name]?.[index] || label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("garlicfarm",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const W=9;
   var holes=[1,4,7,18,26,36,44,55,58,61];
-  var icons=["v12_gf_item_roll","v12_gf_item_boots","v12_gf_item_nets"];
+
   var dirs={left:-1,right:1,up:-W,down:W},steps=Object.values(dirs);
   function x(i){return i%W;}
   function y(i){return Math.floor(i/W);}
   function dist(a,b){return Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b));}
-  function valid(a,b){return b>=0 && b<W*H && dist(a,b)===1;}
+  function valid(a,b){return b>=0 && b<W*7 && dist(a,b)===1;}
   var D=L.D.garlicfarm;
   function sim(lv,seed){
     var rng=L.rng(seed),spawn=1,think=0;
     var rocks=new Set([20,42,24,38,3,59].slice(0,D.rocks[lv]));
-    var shrubs=new Set([19,25,37,43,2,6,56,60,13,49]);
+    var shrubs=new Set([2,6,56,60]);
     var crop=new Set();
-    for(var i=0;i<W*H;i++) if(y(i)%2 && x(i)!==4) crop.add(i);
-    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:1,pace:0.18,
+    for(var i=0;i<W*7;i++) if(y(i)%2 && x(i)!==4) crop.add(i);
+    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:2,max:2,pace:0.155,
       rocks:rocks,shrubs:shrubs,crop:crop,hold:D.hold[lv],streak:0,
       cool:0,rest:0,saved:crop.size,rescued:0,goal:D.goal[lv]};
     function planted(p){return g.nets.find(function(n){return !n.fired && n.p===p;});}
@@ -57,7 +126,7 @@
     };
     g.place=function(){
       if(g.rest>0 || planted(g.p) || g.nets.filter(function(n){return !n.fired;}).length>=g.max) return;
-      g.nets.push({p:g.p,range:g.range,open:g.t+0.72});
+      sound("tap");g.nets.push({p:g.p,range:g.range,open:g.t+0.72});
     };
     function spread(){
       var queue=g.nets.filter(function(n){return !n.fired && g.t>=n.open;});
@@ -67,14 +136,14 @@
       for(var k=0;k<queue.length;k++){
         var n=queue[k];
         if(n.fired) continue;
-        n.fired=true;n.open=g.t;n.cells=g.reach(n.p,n.range);
+        sound("pop");n.fired=true;n.open=g.t;n.cells=g.reach(n.p,n.range);
         n.cells.forEach(function(p){
           if(shrubs.has(p)) broken.add(p);
           var next=planted(p);
           if(next) queue.push(next);
           if(g.p===p) g.rest=0.32;
           g.animals.forEach(function(a){
-            if(a.p!==p || a.caught || a.leaving) return;
+            if(a.p!==p || a.caught) return;
             a.caught=true;a.until=g.t+g.hold;a.from=a.p;
           });
         });
@@ -90,46 +159,21 @@
       });
       if(!free.length || !crop.size) return;
       var p=free[Math.floor(rng()*free.length)],kind=rng()<D.boar[lv]?1:0;
-      var near=Array.from(crop).filter(function(j){return dist(p,j)>=2 && dist(p,j)<=4;});
-      var a={p:p,from:p,home:p,kind:kind,born:g.t,next:g.t+0.65,
-        pace:D.walk[lv]*(kind?0.68:1),target:near[Math.floor(rng()*near.length)]};
-      g.animals.push(a);
-    }
-    function flee(a){
-      a.caught=false;a.leaving=true;a.next=g.t+0.26;a.pace*=0.65;
+      g.animals.push({p,kind,born:g.t});
     }
     function animalStep(a){
-      if(a.caught){
-        if(g.p===a.p){
-          g.rescued++;g.streak++;g.leave={p:a.p,kind:a.kind,t:g.t};g.message="밭 밖으로!";
-          return false;
-        }
-        if(g.t>=a.until){g.streak=0;flee(a);}
-        return true;
+      if(a.caught && g.p===a.p){
+        g.rescued++;g.streak++;sound("coin");return false;
       }
-      if(g.t<a.next) return true;
-      if(a.hide) return false;
-      var route;
-      if(a.leaving){
-        route=path(a.p,function(p){return p!==a.home && holes.includes(p);});
-        if(route && !route.length){a.hide=true;a.next=g.t+0.24;return true;}
-      }else{
-        if(crop.has(a.target)) route=path(a.p,function(p){return p===a.target;});
-        if(!route) route=path(a.p,function(p){return crop.has(p);});
-        if(!route && !crop.size){flee(a);return true;}
-        if(route && !route.length){
-          if(!a.eating){a.eating=true;a.next=g.t+D.bite[lv];return true;}
-          crop.delete(a.p);g.saved=crop.size;g.message="마늘 −1";g.streak=0;
-          flee(a);return true;
-        }
-      }
-      if(!route){a.next=g.t+0.15;return true;}
-      a.eating=false;a.from=a.p;a.p=route[0];a.moved=g.t;a.next=g.t+a.pace;
-      return true;
+      if(a.caught)return g.t<a.until;
+      if(g.t-a.born<[8,6,4.9][lv]-(a.kind?.6:0))return true;
+      const target=Array.from(crop).sort((i,j)=>dist(a.p,i)-dist(a.p,j))[0];
+      crop.delete(target);g.saved=crop.size;g.streak=0;sound("miss");
+      return false;
     }
     g.step=function(dt,dir){
       g.t+=dt;g.cool-=dt;g.rest-=dt;
-      if(g.t>=spawn){spawnAnimal();spawn+=D.interval[lv];}
+      if(g.t>=spawn){spawnAnimal();spawn+=D.interval[lv]+.78;}
       if(g.cool<=0 && g.rest<=0 && dirs[dir]){
         var next=g.p+dirs[dir];
         if(valid(g.p,next)&&!blocked(next)){
@@ -151,7 +195,7 @@
     g.bot=function(noise){
       if(g.t<think || g.cool>0 || g.rest>0) return;
       think=g.t+0.08;
-      if(noise && rng()<0.22){think=g.t+0.52;return;}
+      if(noise && rng()<0.25){think=g.t+0.66;return;}
       var a=g.animals.find(function(o){return o.caught;}) || g.animals.find(function(o){return !o.leaving;});
       if(!a) return g.items.length?g.toward(g.items[0].p):undefined;
       if(!a.caught && !g.nets.length && g.reach(g.p,g.range).includes(a.p))g.place();
@@ -159,143 +203,67 @@
     };
     return g;
   }
-  L.checks.garlicfarm=function(noise,seed){
-    return [0,1,2].map(function(lv){
-      var g=sim(lv,seed||7);
-      while(g.t<END) g.step(1/60,g.bot(noise));
-      return {lv:lv,saved:g.saved,rescued:g.rescued,ok:g.saved>=g.goal};
-    });
-  };
-  function run(api,cfg){
-    L.begin();
-    var g=sim(L.lv(cfg),L.seed()),bot=L.bot(),s=K.stage6(api,{aspect:0.72,aspectPhone:1.23,flex:1,flexPhone:1.25});
-    var I=L.imgs("v12_cr_grass v12_gar_weed "+icons.join(" ")+" "+
-      "tile_soil tile_rock tile_garlic tile_ruined tile_hole net net_cross net_h net_v mole_peek mole_out mole_caught mole_hide boar_peek boar_out boar_caught boar_hide rabbit_up rabbit_down rabbit_right rabbit_left".split(" ").map(function(id){return "v12_gf_"+id;}).join(" "));
-    var fx=K.fx6(),lo=L.low(s,444),target=null,held="",queue="",over=false;
-    s.onResize=lo.fit;
-    s.hudDefs([{id:"n",icon:"v12_gar_garlic",text:"24"},{id:"time",icon:"v10_gi_hourglass",text:"75초"},{id:"gear",icon:"v12_gf_item_nets",text:""}]);
-    function key(id,on){
-      if(id==="net"){if(on&&!K.paused)g.place();return;}
-      if(on){held=queue=id; target=null;}
-      else if(held===id)held="";
-    }
-    var keys={_hold:true," ":function(on,e){if(!e.repeat)key("net",on);}};
-    Object.keys(dirs).forEach(function(id){keys["Arrow"+id[0].toUpperCase()+id.slice(1)]=function(on){key(id,on);};});
-    api.cleanup(K.keys(keys));
-    K.holdButtons(s.controls,[{id:"net",label:"포획망 놓기",cls:"wide"}],key);
-    function unit(){return Math.min(lo.W/W,lo.H/(H+1));}
-    s.canvas.style.touchAction="none";
-    s.canvas.onpointerdown=function(e){
-      if(K.paused) return;
-      var p=s.toLocal(e),u=unit();
-      var i=Math.floor((p.x/s.W-0.5)*lo.W/u+W/2),j=Math.floor((p.y/s.H-0.5)*lo.H/u+H/2);
-      if(i>=0 && i<W && j>=0 && j<H){
-        target=j*W+i;
-        if(target===g.p)g.place();
+    const f=sim(lv,Math.floor(rng()*1e7));
+    let target=null;
+    const size=()=>Math.min(98,H*.107);
+    g.step=function(dt,k){
+      g.t+=dt;
+      let dir=k.dir||(k.x?(k.x<0?"left":"right"):k.y?(k.y<0?"up":"down"):null);
+      const p=k.click,u=size();
+      if(dir)target=null;
+      if(p){
+        const a=Math.floor((p.x-450)/u+4.5),b=Math.floor((p.y-H*.478)/u+3.5);
+        if(a>=0&&a<9&&b>=0&&b<7)target=a+b*9;
       }
+      if(p?.y>H*.86||pulse.delete("Space"))f.place();
+      if(f.p===target)target=null;
+      f.step(dt,dir||(target!==null?f.toward(target):null));
+      if(g.t>=75)finish(f.saved>=f.goal,f.saved/24,"지킨 마늘 "+f.saved+"개 · 데려간 동물 "+f.rescued+"마리");
     };
-    // 같은 입력이면 프레임 속도나 검사 배속과 관계없이 같은 칸에서 만난다.
-    var elapsed=0;
-    function tick(){
-      if(target===g.p)target=null;
-      var dir=target!==null?(g.cool<=0?g.toward(target):null):queue||held;
-      if(target!==null && g.cool<=0 && !dir)target=null;
-      g.step(1/60,bot?g.bot(0):dir);
-      if(g.cool<=0 || g.cool===g.pace)queue="";
+    g.bot=noise=>({dir:f.bot(noise)});
+    g.draw=function(v){
+      v.box(0,0,900,H,"#233d37");
+      const u=size(),X=i=>450+(x(i)-4)*u,Y=i=>H*.478+(y(i)-3)*u;
+      function put(id,i,j,w=1){art(v,id,X(i),Y(i),u*w,u*w,j);}
+      for(let i=0;i<63;i++)put("gf_tiles",i,holes.includes(i)?2:f.rocks.has(i)?3:f.shrubs.has(i)?4:f.crop.has(i)?1:0,.985);
+      f.items.forEach(o=>put("gf_items",o.p,o.kind,.73));
+      f.nets.forEach(n=>{
+        if(!n.fired)put("gf_bomb",n.p,2-Math.floor((n.open-g.t)*3),.91);
+        else n.cells.forEach(i=>put("gf_blast",i,i===n.p?0:x(i)===x(n.p)?2:1));
+      });
+      f.animals.forEach(a=>{
+        put("gf_animals",a.p,a.kind+(a.caught?2:0),.91);
+        if(a.caught)v.box(X(a.p)-u*.45,Y(a.p)-u*.48,u*.9*(a.until-g.t)/f.hold,7,"#fff377");
+      });
+      const k=clamp(f.cool/f.pace),a=f.from??f.p;
+      art(v,"gf_rabbit",X(f.p)*(1-k)+X(a)*k,Y(f.p)*(1-k)+Y(a)*k,u*.91,u*.91,
+        Object.keys(dirs).indexOf(f.face)*2+(k>.5?1:0));
+      v.hud("마늘 "+f.saved+" / 목표 "+f.goal+"    ·    구조 "+f.rescued+"    ·    "+Math.ceil(75-g.t)+"초");
+      button(v,450,H*.926,666,H*.107,"그물 놓기   ·   길이 "+f.range+"   /   최대 "+f.max,true);
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_garlicfarm;
+  MissionTemplates.lab_garlicfarm=function(api,cfg){
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
     }
-    function update(dt){
-      fx.update(dt);
-      if(over)return;
-      elapsed+=dt*60;
-      while(elapsed>=1 && g.t<END){tick();elapsed--;}
-      if(g.message){
-        if(g.message==="밭 밖으로!")fx.judge(s.W/2,s.H*0.18,g.streak%3?"great":"perfect",g.streak+"연속 구조");
-        else fx.pop(s.W/2,s.H*0.28,g.message,"#FFEB75");
-        g.message="";
-      }
-      s.hudSet("n",g.saved+"/"+g.goal+"개");
-      s.hudSet("time",Math.max(0,Math.ceil(END-g.t))+"초");
-      s.hudSet("gear",g.range+"칸 · "+g.max+"개");
-      if(g.t>=END){
-        over=true; L.end(api,fx,s,g.saved*1000/24,"마늘 "+g.saved+"개를 지켰어요!",g.saved>=g.goal?"clear":"good");
-      }
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
     }
-    // 바닥은 크기 또는 망가진 칸이 바뀔 때만 다시 합성한다.
-    var field=document.createElement("canvas"),fieldKey="";
-    function draw(){
-      var u=unit(),w=lo.W,h=lo.H,c=lo.ctx;
-      function px(i){return w/2+(x(i)-4)*u;}
-      function py(i){return h/2+(y(i)-3)*u;}
-      function put(id,i,size,dy,alpha){
-        L.put(c,I(id),px(i),py(i)+(size/2+(dy||0))*u,size*u,size*u,{alpha:alpha});
-      }
-      var key=[w,h,g.saved,g.shrubs.size].join();
-      if(fieldKey!==key && !K.waiting){
-        field.width=w; field.height=h;
-        c=field.getContext("2d");
-        c.imageSmoothingEnabled=false;
-        for(var a=0;a<w+u;a+=u)for(var b=0;b<h;b+=u)L.put(c,I("v12_cr_grass"),a,b+u,u+1,u+1);
-        for(var i=0;i<W*H;i++){
-          var tile=holes.includes(i)?"hole":y(i)%2 && x(i)!==4?(g.crop.has(i)?"garlic":"ruined"):"soil";
-          put("v12_gf_tile_"+tile,i,1.02);
-          if(g.rocks.has(i))put("v12_gf_tile_rock",i,1.01);
-          if(g.shrubs.has(i))put("v12_gar_weed",i,0.94);
-        }
-        fieldKey=key;
-        c=lo.ctx;
-      }
-      c.drawImage(field,0,0);
-      if(g.nets.length<g.max)g.reach(g.p,g.range).slice(1).forEach(function(cell){
-        put(y(cell)===y(g.p)?"v12_gf_net_h":"v12_gf_net_v",cell,0.92,0,0.33);
-      });
-      g.items.forEach(function(o){put(icons[o.kind],o.p,0.78,Math.sin(g.t*5)*0.06);});
-      g.nets.forEach(function(n){
-        (n.cells||g.reach(n.p,n.range)).forEach(function(j){
-          var part=j===n.p?(n.fired?"net_cross":"net"):(y(j)===y(n.p)?"net_h":"net_v");
-          put("v12_gf_"+part,j,n.fired?1:0.82,0,n.fired||j===n.p?1:0.38);
-        });
-      });
-      function animal(kind){return kind?"v12_gf_boar_":"v12_gf_mole_";}
-      var sharing=g.animals.some(function(o){return o.p===g.p;});
-      g.animals.forEach(function(o){
-        var state=o.caught?"caught":g.t-o.born<0.42?"peek":o.hide?"hide":"out";
-        var k=o.moved?Math.max(0,1-(g.t-o.moved)/o.pace):0;
-        var ax=px(o.p)+(px(o.from)-px(o.p))*k;
-        var ay=py(o.p)+(py(o.from)-py(o.p))*k;
-        var hop=o.eating?0.06*Math.sin(16*g.t):-0.09*Math.sin(k*Math.PI);
-        var together=o.p===g.p;
-        L.put(c,I(animal(o.kind)+state),ax+(together?0.23*u:0),ay+u*(0.36+hop),u*(together?0.66:0.9),null,{alpha:o.leaving?0.72:1});
-      });
-      if(g.leave && g.t-g.leave.t<0.5){
-        var v=(g.t-g.leave.t)*2;
-        L.put(c,I(animal(g.leave.kind)+"out"),px(g.leave.p),py(g.leave.p)-h*v,u*0.78,null,{alpha:1-v});
-      }
-      var k=Math.max(0,g.cool/g.pace),from=g.from===undefined?g.p:g.from;
-      var rx=px(g.p)+(px(from)-px(g.p))*k*k;
-      var ry=py(g.p)+(py(from)-py(g.p))*k*k;
-      L.put(c,I("v12_gf_rabbit_"+g.face),rx-(sharing?0.24*u:0),ry+u*(0.45-0.12*Math.sin(k*Math.PI)),u*(sharing?0.78:1.07),null,{alpha:g.rest>0?0.55:1});
-      lo.show(s.ctx);
-      g.animals.forEach(function(o){
-        if(!o.caught)return;
-        // 남은 시간은 글자 대신 작은 원형 진행 표시로만 보여 준다.
-        var ctx=s.ctx,r=Math.max(6,u*s.W/w*0.14),cx=px(o.p)*s.W/w,cy=(py(o.p)-0.42*u)*s.H/h;
-        ctx.save();
-        ctx.lineWidth=r*0.62;ctx.strokeStyle="#272138";
-        ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.stroke();
-        ctx.lineWidth=r*0.37;ctx.strokeStyle="#73fffe";
-        ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,2*Math.PI*(o.until-g.t)/g.hold-Math.PI/2);ctx.stroke();
-        ctx.restore();
-      });
-      if(h>w) {
-        L.text(s.ctx,"덤불에 망을 펼쳐 아이템 찾기",s.W/2,s.H*0.16,s.W*0.046);
-        L.text(s.ctx,"고리가 사라지기 전에 데려가기",s.W/2,s.H*0.84,s.W*0.046,"#ACF4FF");
-      }
-      fx.draw(s.ctx);
-    }
-    if(K.ff())K.fastForward(update,K.ff());
-    var loop=K.loop(function(dt){update(dt);draw();});
-    api.cleanup(function(){loop.stop();});
-    api.say("마늘 "+g.goal+"개 지키기! 망에 갇히면 다가가요.","point");
-  }
-  (window.MissionTemplates=window.MissionTemplates||{}).lab_garlicfarm=run;
-})();
+    api.cleanup(reset);
+  };
+})(LabKit,MissionKit);
