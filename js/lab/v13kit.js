@@ -47,6 +47,11 @@
     c.lineWidth = Math.max(3, size / 6); c.strokeStyle = "rgba(30,18,8,.75)"; c.lineJoin = "round"; c.strokeText(t, x, y);
     c.fillStyle = color || "#FFF7E2"; c.fillText(t, x, y); c.restore();
   };
+  /* 밝은 판 위 글자(테두리 없음) */
+  V.label = function (v, t, x, y, size, color, weight, align) {
+    var c = v.c; c.save(); c.font = (weight || 800) + " " + size + "px Pretendard, sans-serif"; c.textAlign = align || "center"; c.textBaseline = "middle";
+    c.fillStyle = color || "#4A2C12"; c.fillText(t, x, y); c.restore();
+  };
   /* 단추: 상자 {x,y,w,h} + 글자. on = 눌린 듯(밝게), off = 흐리게 */
   V.button = function (v, b, label, o) {
     o = o || {};
