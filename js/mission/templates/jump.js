@@ -14,6 +14,11 @@
    - 뛰기는 발판·땅에 닿은 순간에만(허공에서 뛰지 않음)
    - 새 발판은 바로 아래 발판에서 닿을 수 있는 거리(점프 높이·좌우 속도로 계산, run.reachable)에만, 다른 발판과 겹치지 않게
    - 토끼 발밑 그림자, 착지 때 발판이 살짝 눌림
+   12-23 [2-1] 아이템(두들 점프 방식: 발판 위에 떠 있고, 닿으면 바로):
+   - 보호막: 3초 동안 떨어지지 않음(화면 아래 끝에 닿으면 다시 튀어 오름). 토끼 둘레에 금빛 막
+   - 높이뛰기(날개 신): 바로 보통 점프의 1.85배로 솟구침
+   - 온천 발판(v13_asan_onsen 그림이 manifest 에 있을 때만): 김 발판 사이에 섞여 나옴
+   cfg.itemEvery: 발판 몇 개마다 아이템 하나(기본 6, 초급 4, 고급 9)
    ========================================================= */
 (function () {
   "use strict";
@@ -41,6 +46,7 @@
     return adx <= VX * tAir * 0.8;                     // 여유 20%
   }
 
+  function pk(p) { return p.on ? "v13_asan_onsen" : p.big ? "steam_big" : "steam_small"; }
   function run(api, cfg) {
     var DUR = cfg.durationSec || 60;
     var RIM = cfg.rim ? { steam_big: cfg.rim, steam_small: cfg.rim } : run.RIM;   // 13차: 다른 그림(구름)을 발판으로 쓸 때 밟는 높이
@@ -51,7 +57,12 @@
       { id: "fall", icon: "hero_12", text: "떨어짐 0" },
       { id: "score", icon: "ui_coin", text: "0점" }
     ]);
-    var SP = K.sprites(["bg_asan_steam", "steam_big", "steam_small", "hotspring", "hero_12", "sparkle_s"].concat(K.heroIds()));
+    var MF = window.ASSET_MANIFEST || {};
+    function first(ids) { return ids.filter(function (k) { return MF[k]; })[0] || null; }
+    // 새 그림(v13)이 오면 그걸, 아니면 지금 있는 그림(임시)
+    var IT = { shield: first(["v13_asan_shield", "v12_fort_shield"]), wing: first(["v13_asan_wing", "v12_gf_item_boots"]) };
+    var ONSEN = first(["v13_asan_onsen"]);
+    var SP = K.sprites(["bg_asan_steam", "steam_big", "steam_small", "hotspring", "hero_12", "sparkle_s"].concat(K.heroIds(), [IT.shield, IT.wing, ONSEN].filter(Boolean)));
     var fx = K.fx6();
     var keys = { l: 0, r: 0 };
     function hk(k) { return function (on) { keys[k] = on ? 1 : 0; }; }
@@ -62,10 +73,12 @@
 
     /* 세계 좌표: y 는 위로 갈수록 + (화면 높이 = 1). x 는 0~1 */
     var plats = [], hero, T = 0, camY = 0, best = 0, falls = 0, over = false, topY = 0, lastP = null;
+    var items = [], nPlat = 0, EVERY = cfg.itemEvery || 6, got = { shield: 0, wing: 0 };
+    if (ONSEN) RIM.v13_asan_onsen = cfg.onsenRim || { split: 0, top: 0.3, half: 0.44 };   // 그림이 오면 tools/sprite_rim.py 로 재서 고침
     var AR = s.W / s.H;   // 가로/세로(발판 크기를 화면 높이 단위로 바꿀 때)
     /* 발판이 화면에 그려지는 상자(세계 좌표, 화면 높이 단위 y·화면 폭 단위 x) */
     function box(p) {
-      var r = RIM[p.big ? "steam_big" : "steam_small"], ih = p.big ? 263 / 274 : 195 / 184;
+      var r = RIM[pk(p)], ih = p.on && SP[ONSEN] && SP[ONSEN].ok ? SP[ONSEN].height / SP[ONSEN].width : p.big ? 263 / 274 : 195 / 184;
       var hW = p.w * AR * ih;                       // 그림 높이(화면 높이 단위)
       return { x0: p.x - p.w / 2, x1: p.x + p.w / 2, y1: p.y + (r.top - r.split) * hW, y0: p.y - (1 - r.top) * hW };
     }
@@ -91,7 +104,11 @@
       }
       if (!p) p = { x: lastP.ground ? 0.5 : U.clamp(lastP.x + (Math.random() - 0.5) * 0.3, 0.1, 0.9), y: topY + 0.14, w: w, big: big, mv: false, vx: 0, sq: 0, ground: false };
       genLog.push({ dy: p.y - lastP.y, dx: lastP.ground ? 0 : p.x - lastP.x, ok: lastP.ground || reachable(p.y - lastP.y, p.x - lastP.x) });
+      if (ONSEN && Math.random() < 0.35) p.on = true;
       plats.push(p); topY = p.y; lastP = p;
+      // 아이템: 발판 EVERY 개마다 하나, 처음 4초 뒤부터. 보호막과 높이뛰기를 번갈아(높이뛰기가 조금 더 자주)
+      nPlat++;
+      if (T > 4 && nPlat % EVERY === 0) items.push({ k: (nPlat / EVERY) % 3 === 1 ? "shield" : "wing", x: p.x + (p.mv ? 0 : (Math.random() - 0.5) * p.w * 0.4), y: p.y + 0.07, p: p, ph: Math.random() * 6 });
       run.last = { gen: genLog };
     }
     function fill() { while (topY < camY + 1.4) addPlat(); }
@@ -100,7 +117,7 @@
       addPlat(0.05, true);
       genLog.length = 0;
       fill();
-      hero = { x: 0.5, y: 0.1, vy: 0, face: 1, lastPlat: plats[0] };
+      hero = { x: 0.5, y: 0.1, vy: 0, face: 1, lastPlat: plats[0], shield: 0, boost: 0 };
     }
     var genLog = [];
     function update(dt) {
@@ -116,7 +133,7 @@
       plats.forEach(function (p) {
         if (p.mv) { p.x += p.vx * dt; if (p.x < p.w / 2 || p.x > 1 - p.w / 2) { p.vx = -p.vx; p.x = U.clamp(p.x, p.w / 2, 1 - p.w / 2); } }
         // 떨어지며 윗면을 지날 때만, 발이 윗면 폭 안일 때만 착지 → 그 순간에만 튀어 오름
-        var half = p.ground ? 0.5 : p.w * RIM[p.big ? "steam_big" : "steam_small"].half;
+        var half = p.ground ? 0.5 : p.w * RIM[pk(p)].half;
         if (hero.vy < 0 && oldY >= p.y && hero.y <= p.y && Math.abs(hero.x - p.x) < half + 0.012) {
           hero.y = p.y; hero.vy = JUMP; hero.lastPlat = p; hero.land = 1;
           p.sq = 1;   // 발판 눌림
@@ -127,12 +144,28 @@
       });
       if (hero.land > 0) hero.land = Math.max(0, hero.land - dt * 6);
       if (hero.hurt > 0) hero.hurt = Math.max(0, hero.hurt - dt);   // 9차 [0]: 떨어진 뒤 잠깐 아픔 그림
+      if (hero.shield > 0) hero.shield = Math.max(0, hero.shield - dt);
+      if (hero.boost > 0) { hero.boost = Math.max(0, hero.boost - dt); if (Math.random() < dt * 30) fx.burst(hero.x * s.W, sy(hero.y) + 10, 1, "gold"); }
+      // 아이템 줍기(움직이는 발판 위 아이템은 발판과 같이 움직임)
+      items.forEach(function (it) {
+        if (it.p && it.p.mv) it.x = it.p.x;
+        if (it.dead || Math.abs(it.x - hero.x) > 0.07 || Math.abs(it.y - (hero.y + 0.05)) > 0.075) return;
+        it.dead = true; got[it.k]++;
+        if (it.k === "shield") { hero.shield = 3; fx.ring(hero.x * s.W, sy(hero.y) - s.H * 0.05, Math.min(s.W, s.H) * 0.16); fx.judge(hero.x * s.W, sy(hero.y) - 70, "perfect", "보호막 3초!"); K.sfx("level"); }
+        else { hero.vy = JUMP * 1.85; hero.boost = 1.1; fx.burst(hero.x * s.W, sy(hero.y), 10, "gold"); fx.judge(hero.x * s.W, sy(hero.y) - 70, "great", "높이뛰기!"); K.sfx("whoosh"); }
+      });
+      items = items.filter(function (it) { return !it.dead && it.y > camY - 0.2; });
       if (hero.y > best) {
         var m0 = Math.floor(best * 10), m1 = Math.floor(hero.y * 10);
         best = hero.y;
         if (Math.floor(m1 / 25) > Math.floor(m0 / 25)) { fx.judge(hero.x * s.W, sy(hero.y) - 60, "great", (Math.floor(m1 / 25) * 25) + "m"); fx.burst(hero.x * s.W, sy(hero.y), 6, "gold"); }
       }
       camY = Math.max(camY, hero.y - 0.45);
+      // 보호막: 화면 아래 끝에 닿으면 떨어지지 않고 다시 튀어 오름
+      if (hero.shield > 0 && hero.vy < 0 && hero.y < camY + 0.03) {
+        hero.y = camY + 0.03; hero.vy = JUMP; hero.land = 1;
+        fx.burst(hero.x * s.W, sy(hero.y), 6, "gold"); K.sfx("pop");
+      }
       // 떨어짐: 화면 아래로 사라지면 아래쪽 발판에서 다시
       if (hero.y < camY - 0.08) {
         falls++;
@@ -149,6 +182,7 @@
       plats = plats.filter(function (p) { return p.y > camY - 0.2; });
       fill();
       fx.update(dt);
+      run.state = { hero: hero, items: items, got: got, falls: falls, best: best, T: T, cam: camY, step: update };   // 확인용
       s.hudSet("h", Math.floor(best * 10) + "m");
       s.hudSet("fall", "떨어짐 " + falls);
       s.hudSet("score", score() + "점");
@@ -163,7 +197,7 @@
       K.tileY(ctx, SP.bg_asan_steam, W, H, camY * H * 0.4);
       // 1) 김 기둥(발판 뒤, 작고 흐리게)
       plats.forEach(function (p) {
-        if (p.ground || cfg.rim) return;
+        if (p.ground || cfg.rim || p.on) return;
         var y = sy(p.y), im = p.big ? SP.steam_big : SP.steam_small;
         if (y < -80 || y > H + 80 || !im || !im.ok) return;
         var r = RIM[p.big ? "steam_big" : "steam_small"], w = p.w * W * 0.6, h = w * im.height / im.width;
@@ -175,7 +209,7 @@
       // 2) 토끼 그림자: 바로 아래(밟을) 발판 윗면에. 높을수록 작고 옅게
       var under = null;
       plats.forEach(function (p) {
-        var half = p.ground ? 0.5 : p.w * RIM[p.big ? "steam_big" : "steam_small"].half;
+        var half = p.ground ? 0.5 : p.w * RIM[pk(p)].half;
         if (p.y <= hero.y + 0.001 && Math.abs(hero.x - p.x) < half + 0.012 && (!under || p.y > under.y)) under = p;
       });
       if (under) {
@@ -189,6 +223,11 @@
         var y = sy(p.y);
         if (y < -60 || y > H + 80) return;
         if (p.ground) { K.spr(ctx, SP.hotspring, W / 2, y + H * 0.02, W * 0.5, null, { anchor: "bottom", name: "hotspring" }); return; }
+        if (p.on && SP[ONSEN] && SP[ONSEN].ok) {   // 온천 발판: 그림 한 장 통째로(김 기둥 없음)
+          var io = SP[ONSEN], ow = p.w * W * 1.1, oh = ow * io.height / io.width, ro = RIM.v13_asan_onsen, oq = 1 - 0.12 * Math.sin(p.sq * Math.PI);
+          ctx.save(); ctx.translate(p.x * W, y); ctx.scale(1 + (1 - oq) * 0.5, oq); ctx.drawImage(io, -ow / 2, -ro.top * oh, ow, oh); ctx.restore();
+          return;
+        }
         var im = p.big ? SP.steam_big : SP.steam_small;
         if (!im || !im.ok) return;
         var r = RIM[p.big ? "steam_big" : "steam_small"], w = p.w * W, h = w * im.height / im.width;
@@ -199,6 +238,14 @@
         ctx.scale(1 + (1 - sq) * 0.5, sq);
         ctx.drawImage(im, 0, sy0, im.width, im.height - sy0, -w / 2, -(r.top - r.split) * h, w, (1 - r.split) * h);
         ctx.restore();
+      });
+      // 4) 아이템(둥실둥실)
+      items.forEach(function (it) {
+        var im = SP[IT[it.k]], y = sy(it.y) + Math.sin(T * 3 + it.ph) * 5, z = Math.min(W, H) * 0.085;
+        if (!im || !im.ok || y < -60 || y > H + 60) return;
+        ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(T * 5 + it.ph); ctx.fillStyle = "#FFF3B0";
+        ctx.beginPath(); ctx.arc(it.x * W, y, z * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        K.spr(ctx, im, it.x * W, y, K.wAt(im, z), z, { name: IT[it.k] });
       });
       var hh = Math.min(W, H) * 0.16;
       // 9차 [6]: 옆 동작 = 착지·뛰어오름·가장 높은 곳·떨어짐(K.heroSide). 바라보는 방향은 마지막으로 누른 쪽
@@ -212,9 +259,19 @@
         var ls = Math.sin((hero.land || 0) * Math.PI) * 0.12;   // 착지 찌부
         K.spr(ctx, im2, x, sy(hero.y) - hh * (1 - ls) / 2, K.wAt(im2, hh) * (1 + ls), hh * (1 - ls), { flip: pz.flip, name: id });
       });
+      // 보호막: 토끼 둘레 금빛 막(끝나기 1초 전부터 깜빡임)
+      if (hero.shield > 0 && (hero.shield > 1 || Math.floor(hero.shield * 8) % 2)) {
+        var cx0 = hero.x * W, cy0 = sy(hero.y) - hh * 0.5, rr = hh * (0.68 + 0.04 * Math.sin(T * 10));
+        ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = "#FFE27A"; ctx.beginPath(); ctx.arc(cx0, cy0, rr, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(3, hh * 0.05); ctx.strokeStyle = "#FFD23F"; ctx.stroke();
+        ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1.5, hh * 0.02); ctx.strokeStyle = "#FFFBE0"; ctx.beginPath(); ctx.arc(cx0, cy0, rr * 0.86, -2.4, -1.2); ctx.stroke();
+        ctx.restore();
+        K.text(ctx, "보호막 " + Math.ceil(hero.shield) + "초", cx0, cy0 - rr - 14, Math.round(Math.max(13, W / 34)), { color: "#FFE27A" });
+      }
       fx.draw(ctx);
       ctx.restore();
       if (T < 3) K.text(ctx, "김 구름을 밟고 높이높이!", W / 2, H * 0.1, Math.round(Math.max(16, W / 18)));
+      if (T >= 4 && T < 7 && got.shield + got.wing === 0 && items.length) K.text(ctx, "반짝이는 아이템을 잡아 봐요!", W / 2, H * 0.1, Math.round(Math.max(15, W / 22)), { color: "#FFF3B0" });
       if (K.at(T, 10)) K.text(ctx, "김 구름이 작아지고 움직여요!", W / 2, H * 0.1, Math.round(Math.max(15, W / 22)), { color: "#FFB4A8" });
     }
 

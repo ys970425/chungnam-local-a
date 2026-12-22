@@ -131,16 +131,16 @@ window.MISSIONS.asan = {
   rounds: [
     {
       title: "온천 김 점프",
-      howto: "토끼가 김 구름을 밟으면 저절로 튀어 올라요. ◀ ▶ 로 움직여 높이높이! 10초 뒤부터 김 구름이 작아지고 움직여요.",
+      howto: "토끼가 김 구름을 밟으면 저절로 튀어 올라요. ◀ ▶ 로 움직여 높이높이! 방패를 잡으면 3초 동안 떨어지지 않고, 날개 신을 잡으면 높이 솟구쳐요. 10초 뒤부터 김 구름이 작아지고 움직여요.",
       template: "jump",
       guide: { rule: "김 구름을 밟고 높이높이 올라가요!", steps: [{ ctl: ["lr"], t: "왼쪽·오른쪽 움직이기" }, { ctl: ["tap"], t: "누른 쪽으로 가기" }, { ctl: ["lr"], t: "구름 위에 내리면 저절로 점프" }],
-        items: [{ img: "steam_big", t: "큰 김 구름" }, { img: "steam_small", t: "작은 김 구름" }, { img: "hotspring", t: "온천" }] },
+        items: [{ img: "steam_big", t: "김 구름 발판" }, { img: "v12_fort_shield", t: "보호막 3초" }, { img: "v12_gf_item_boots", t: "높이뛰기" }] },   // 12-23 [2-1]: 아이템 그림은 v13 이 오면 바꿈
       factImgs: ["hotspring", "steam_big", "steam_small"],
-      config: { durationSec: 40 },   // 8차: 시간 3분의 2
+      config: { durationSec: 40, itemEvery: 6 },   // 8차: 시간 3분의 2
       levels: {   // 8차: 난이도(초급·중급·고급). start·cap = 어려움 곡선의 시작·끝(0~1, 1 넘으면 더 어려움), easyMul = 처음 쉬운 시간 배수
-        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 40 },
-        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40 },
-        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 40 }
+        beginner: { start: 0, cap: 0.5, easyMul: 1.5, durationSec: 40, itemEvery: 4 },
+        normal: { start: 0, cap: 1, easyMul: 1, durationSec: 40, itemEvery: 6 },
+        hard: { start: 0.3, cap: 1.15, easyMul: 0.5, durationSec: 40, itemEvery: 9 }
       },
       fact: "세종 등 조선의 임금들이 온양온천에 행차했고, 그곳에 온양행궁이 있었어요.",
       quiz: {
