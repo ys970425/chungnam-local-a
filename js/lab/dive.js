@@ -1,7 +1,78 @@
-/* 보령 2판 · 화면 비율은 지역 판과 동일. 자동 검사도 같은 입력과 물리를 사용한다. */
-(function () {
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  var K=MissionKit, L=LabKit, END=75, STEP=1/60;
+  const card={
+  "extraGame": false,
+  "soft": "boryeong",
+  "title": "오천항 키조개 잠수",
+  "rule": "두 개를 담으면 숨이 다하기 전에 수면으로!",
+  "how": "방향키 또는 터치 / 바닥에서 잠깐 멈추기 / 수면으로 올라오기",
+  "fact": "키조개는 오천항이 전국 생산량의 60%예요.",
+  "icon": "v13_dive_life",
+  "steps": [
+    [
+      "tap",
+      "방향키 또는 터치"
+    ],
+    [
+      "tap",
+      "바닥에서 잠깐 멈추기"
+    ],
+    [
+      "tap",
+      "수면으로 올라오기"
+    ]
+  ],
+  "items": [
+    [
+      "v13_dive_life",
+      "생물"
+    ],
+    [
+      "v13_dive_net",
+      "그물"
+    ],
+    [
+      "v13_dive_ray",
+      "햇살"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"dive_bg_surface":[1,"수면"],"dive_bg_mid":[1,"물속"],"dive_bg_deep":[1,"바닥"],"dive_life":[3,"생물"],"dive_net":[1,"그물"],"dive_ray":[1,"햇살"],"dive_wave":[1,"물결"],"dive_swim":[4,"잠수부"],"dive_boat":[1,"배"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=name==='dive_life'?['키조개','해파리','물고기 떼'][index]:label+(count>1?Math.floor(index+1):"");
+      if(name==="dive_bg_surface")return c.restore();
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("dive",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const END=75;
   var D={air:[12,9,7.2], hazards:[2,3,4],speed:[0.65,0.92,1.2],goal:[12,18,23]};
   var top=0.2, bottom=0.89;
   function game(lv,seed,noise){
@@ -58,97 +129,68 @@
     };
     return a;
   }
-  L.checks.dive=function(noise,seed){
-    return [0,1,2].map(function(lv){
-      var a=game(lv,seed||7,noise);
-      while(a.t<END) a.step(STEP,true);
-      return {lv:lv,count:a.count,goal:a.goal,ok:a.count>=a.goal};
-    });
+    let a,flash=0;
+    const seed=Math.floor(rng()*1e7);
+    g.bot=noise=>({auto:true,noise});
+    g.step=function(dt,k){
+      if(!a)a=game(lv,seed,k.noise);
+      g.t+=dt;flash-=dt;
+      a.keys={ArrowRight:k.x>0,ArrowLeft:k.x<0,ArrowUp:k.y<0,ArrowDown:k.y>0};
+      if(k.target)a.target={x:k.target.x/900,y:k.target.y/H};
+      else if(!k.auto)a.target=null;
+      const n=a.bag,score=a.count,cool=a.cool;
+      a.step(dt,k.auto);
+      if(n!==a.bag||score!==a.count||cool<a.cool){
+        sound(a.count>score?"coin":a.bag>n?"splash":"miss");flash=.72;
+      }
+      if(g.t>=END)finish(a.count>=a.goal,a.count/a.goal,"배로 가져온 키조개 "+a.count+"개");
+    };
+    g.draw=function(v){
+      if(!a)a=game(lv,seed,false);
+      const t=g.t,y=a.y;
+      art(v,"dive_bg_mid",450,H*.5,900,H);
+      art(v,"dive_bg_deep",450,H*(.89-.02*y),900,H*.32);
+      art(v,"dive_ray",365+44*Math.sin(t*.48),H*.432,610,H*.61,0,.31);
+      art(v,"dive_life",1060-(t*83)%1250,H*(.42+.09*Math.cos(t)),240,91,2,.59);
+      art(v,"dive_bg_surface",450,H*.097,900,H*.20);
+      art(v,"dive_boat",434,H*.163+4*Math.cos(t*3),168,H*.135);
+      art(v,"dive_wave",450+17*Math.sin(t*2),H*.237,945,36,0,.87);
+      a.shells.forEach(o=>{
+        if(o.ready<=t)art(v,"dive_life",o.x*900,bottom*H,81,69,0);
+        if(o.progress)v.box(o.x*900-35,bottom*H+36,70*o.progress/.24,7,"#ffe4a0");
+      });
+      a.hazards.forEach(o=>{
+        if(o.net)art(v,"dive_net",o.x*900,o.y*H,163,64);
+        else art(v,"dive_life",o.x*900,o.y*H,89,82+7*Math.sin(t*4),1);
+      });
+      art(v,"dive_swim",a.x*900,y*H,96,83,Math.floor(t*7)%4,a.cool>0?.67:1);
+      v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");
+      v.box(0,H>950?85:63,900*a.air/D.air[lv],10,a.air<2.6?"#fe9664":"#7ae2e2");
+      if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.71,29,"#ffed89");
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_dive;
+  MissionTemplates.lab_dive=function(api,cfg){
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
+    }
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    }
+    api.cleanup(reset);
   };
-  function run(api,cfg){
-    L.begin();
-    var s=K.stage6(api,{aspect:1.25,aspectPhone:1.5,vh:0.76}), fx=K.fx6(), lo=L.low(s,480);
-    var a=game(L.lv(cfg),L.seed(),0), bot=L.bot(), acc=0, done=false;
-    s.canvas.style.touchAction="none";
-    s.onResize=lo.fit;
-    var I=K.sprites(["jellyfish","v12_gf_net","v12_mud_kijogae","v10_sea_deep","v10_sea_shallow",
-      "v10_sea_fishboat","v10_sea_fish","v10_cr_rabbit_down","v10_cr_rabbit_up","v10_cr_rabbit_left",
-      "v10_cr_rabbit_right","v10_px_sea_foamband","v12_rg_bg_boryeong_run","v12_cr_dirt","v12_irr_drop"]);
-    s.hudDefs([{id:"count",icon:"v12_mud_kijogae",text:""},{id:"air",icon:"v12_irr_drop",text:""},
-      {id:"bag",icon:"v10_gi_basket",text:""},{id:"time",icon:"v10_gi_hourglass",text:"75초"}]);
-    function hud(){
-      s.hudSet("air","숨 "+Math.ceil(a.air)+"초",a.air<3?"warn":"");
-      s.hudSet("bag",a.bag+"/2");
-    }
-    function key(on,e){a.keys[e.key]=on;if(on)a.target=null;}
-    api.cleanup(K.keys({_hold:true,ArrowLeft:key,ArrowRight:key,ArrowUp:key,ArrowDown:key}));
-    function aim(e){
-      if(K.paused || done)return;
-      var p=s.toLocal(e);
-      a.target={x:p.x/s.W,y:L.clamp(p.y/s.H,top,bottom)};
-    }
-    s.canvas.onpointerdown=function(e){s.canvas.setPointerCapture(e.pointerId);aim(e);};
-    s.canvas.onpointermove=function(e){if(s.canvas.hasPointerCapture(e.pointerId))aim(e);};
-    K.holdButtons(s.controls,[{id:"up",label:"수면으로",cls:"wide"}],function(id,on){
-      if(on&&!K.paused)a.target={x:a.x,y:top};
-    });
-    api.say("두 개까지 담고 물 위로! 목표 "+a.goal+"개","point");
-    var scene=document.createElement("canvas"); scene.width=0;
-    function update(dt){
-      fx.update(dt);
-      if(done || K.paused)return;
-      acc+=dt;
-      while(acc>=STEP && a.t<END){
-        a.step(STEP,bot); acc-=STEP;
-        if(a.msg){
-          fx.judge(s.W/2,s.H*0.28,a.grade||"great",a.msg);
-          a.msg=""; a.grade="";
-        }
-      }
-      hud();
-      s.hudSet("time",Math.max(0,Math.ceil(END-a.t))+"초");
-      s.hudSet("count",a.count+"/"+a.goal);
-      if(a.t>=END){
-        done=true;
-        L.result("키조개는 오천항이 전국 생산량의 60%예요.");
-        L.end(api,fx,s,a.count*700/a.goal,"키조개 "+a.count+"개를 배에 담았어요!",a.count>=a.goal?"clear":"good");
-      }
-    }
-    function draw(){
-      var c=lo.ctx,w=lo.W,h=lo.H,u=Math.min(w,h);
-      if(!K.waiting && (scene.width!==w || scene.height!==h)){
-        scene.width=w; scene.height=h;
-        var ctx=scene.getContext("2d"),sky=I.v12_rg_bg_boryeong_run;
-        if(sky.ok)ctx.drawImage(sky,0,0,sky.width*0.795,sky.height*0.32,0,0,w,h*0.21);
-        L.put(ctx,I.v10_sea_shallow,w/2,h*0.51,w,h*0.31);
-        L.put(ctx,I.v10_sea_deep,w/2,h,w,h*0.5);
-        L.put(ctx,I.v12_cr_dirt,w/2,h*1.1,w,h*0.19);
-        L.put(ctx,I.v10_px_sea_foamband,w/2,h*0.22,w,h*0.045);
-      }
-      if(!scene.width)return;
-      c.drawImage(scene,0,0);
-      L.put(c,I.v10_sea_fishboat,w*0.5,h*0.21+Math.sin(a.t*2)*2,u*0.21);
-      for(var i=0;i<4;i++)L.put(c,I.v10_sea_fish,((i*0.31+a.t*0.045)%1.15-0.08)*w,h*(0.39+i*0.121),u*0.085,null,{alpha:0.52});
-      a.shells.forEach(function(o){
-        var z=L.clamp((a.t-o.ready)*5,0,1);
-        L.put(c,I.v12_mud_kijogae,o.x*w,h*0.936,u*(0.137+o.progress*0.09)*z);
-      });
-      a.hazards.forEach(function(o){
-        L.put(c,I[o.net?"v12_gf_net":"jellyfish"],o.x*w,o.y*h+u*0.068,u*(o.net?0.19:0.136),u*0.138);
-      });
-      var face=Math.abs(a.vx)>Math.abs(a.vy)?(a.vx<0?"left":"right"):(a.vy<0?"up":"down");
-      if(a.y>top+0.045)for(i=0;i<3;i++){
-        var t=(a.t+i/3)%1;
-        L.put(c,I.v12_irr_drop,a.x*w+u*(0.053+0.016*Math.sin(t*6)),a.y*h-t*u*0.2,u*0.026,null,{alpha:1-t});
-      }
-      L.put(c,I["v10_cr_rabbit_"+face],a.x*w,a.y*h+u*0.066,u*0.127,null,{rot:a.vx*0.55,alpha:a.slow>0?0.65:1});
-      lo.show(s.ctx);
-      if(a.air<3 || a.bag===2)L.text(s.ctx,"↑ 수면으로",s.W/2,s.H*0.145,Math.max(16,s.W*0.044),"#FFEF84");
-      fx.draw(s.ctx);
-    }
-    if(K.ff()) K.fastForward(update,K.ff());
-    var loop=K.loop(function(dt){update(dt); draw();});
-    api.cleanup(function(){loop.stop();});
-  }
-  (window.MissionTemplates=window.MissionTemplates||{}).lab_dive=run;
-})();
+})(LabKit,MissionKit);
