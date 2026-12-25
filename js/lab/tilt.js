@@ -79,25 +79,35 @@
       v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
       v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
-    const limit=126-lv*8,goal=5+lv*2;
+    const limit=126-lv*8,goal=[5,6,5][lv];   // 12-25 [19]: 뒤 단계가 어려워져 단계 수는 줄임(5·7·9 → 5·6·5, 고급은 통 3개)
     const names=["칸막이","물웅덩이","오른쪽 경사","미끄러운 갯벌","움직이는 칸막이"];
     let stage=0,x,y,vx,vy,ax=0,ay=0,angle=0,flash=0,think=0,dir={},route,bins,kind,notice,mirror;
+    /* 12-25 [19] 뒤 단계(4단계부터)는 어려워짐: 웅덩이·칸막이 더, 끝까지 미끄러지는 칸, 번호 통을 순서대로, 기울이기 횟수 제한 */
+    let late=false,moves=0,lastDir="",lastMove=-9;
+    const MOVES=[18,16,14][lv];g.dbg={pool:0,moves:0,wrong:0,most:0,stageAt:[]};   // 통 하나에 쓸 수 있는 기울이기 횟수(뒤 단계만)
+    const slide=()=>late?[110,318,330,122]:null;   // [x,y,w,h] 미끄럼 칸: 한 번 미끄러지면 벽에 닿을 때까지 멈추지 않음
+    const inSlide=()=>{const r=slide();return r&&x>r[0]&&x<r[0]+r[2]&&y>r[1]&&y<r[1]+r[3];};
     function start(){
-      x=65;y=72;vx=vy=ax=ay=0;
+      x=65;y=72;vx=vy=ax=ay=0;moves=0;lastDir="";
       const bin=bins.find(b=>!b.done);
-      route=[[177,365],[401,365],[408,72],[720,72],[720,bin.y]];
+      route=[[177,365],[401,365],[408,72],[bin.x,72],[bin.x,bin.y]];
     }
     function loadStage(){
-      kind=stage%5;mirror=stage%2?-1:1;
-      bins=lv===2&&stage%2?[{y:68},{y:348}]:[{y:[335,237,116,328,261][kind]}];
+      kind=stage%5;mirror=stage%2?-1:1;late=stage>=3;
+      const y0=[335,237,116,328,261][kind];
+      // 뒤 단계: 1번 통부터 차례로(오른쪽 끝 → 안쪽). 고급은 통 3개
+      bins=late?(lv===2?[{x:720,y:y0,n:1},{x:630,y:190,n:2},{x:630,y:385,n:3}]:[{x:720,y:y0,n:1},{x:630,y:190,n:2}])
+        :lv===2&&stage%2?[{x:720,y:68,n:1},{x:720,y:348,n:2}]:[{x:720,y:y0,n:1}];
       start();
     }
     loadStage();
     function walls(){
       const move=kind===4?77*Math.sin(g.t*2.1):0;
-      return [[233,0,49,[224,260,204,245,222][kind]+move],[506,[162,217,170,192,215][kind]-move,53,450]];
+      const w=[[233,0,49,[224,260,204,245,222][kind]+move],[506,[162,217,170,192,215][kind]-move,53,450]];
+      if(late)w.push([150,120,60,30]);   // 뒤 단계: 왼쪽 길에 칸막이 하나 더
+      return w;
     }
-    const pools=()=>kind?[[61,241],[336,186],[633,273]]:[];
+    const pools=()=>(kind?[[61,241],[336,186],[633,273]]:[]).concat(late?[[470,250],[52,415]]:[]).filter(p=>!(late&&p[0]===633));
     function integrate(horizontal,dt){
       if(horizontal)x+=vx*dt;else y+=vy*dt;
       for(const [a,b,w,h] of walls()){
@@ -114,19 +124,29 @@
       if(g.t>limit)return finish(stage>=goal,stage/goal,stage+"판을 채웠어요!");
       if((flash-=dt)>0)return;
       const drag=held&&k.target;
-      const tx=mirror*(drag?clamp((drag.x-450)/190,-1,1):k.x),ty=drag?clamp((drag.y-H/2)/157,-1,1):k.y;
+      let tx=mirror*(drag?clamp((drag.x-450)/190,-1,1):k.x),ty=drag?clamp((drag.y-H/2)/157,-1,1):k.y;
+      // 기울이기 횟수: 새 방향으로 기울일 때 1번(0.3초 안에 바뀐 것은 한 번으로)
+      const d=(Math.abs(tx)>.3?Math.sign(tx):0)+","+(Math.abs(ty)>.3?Math.sign(ty):0);
+      if(late&&d!=="0,0"&&d!==lastDir){if(g.t-lastMove>.3)moves++;lastMove=g.t;g.dbg.most=Math.max(g.dbg.most,moves);}
+      if(d!=="0,0")lastDir=d;
+      if(late&&moves>MOVES){g.dbg.moves++;start();flash=.9;notice="기울이기를 다 썼어요 · 다시 출발";sound("lose");return;}
+      const sliding=inSlide()&&Math.hypot(vx,vy)>40;   // 미끄럼 칸에서 움직이는 중이면 기울여도 안 바뀌고, 느려지지도 않음
+      if(sliding){tx=0;ty=0;}
       ax+=(tx-ax)*dt*10;ay+=(ty-ay)*dt*10;
-      const dragFactor=kind===3&&y>286?1.68:3.2,power=694+lv*110;
-      vx+=dt*(ax*power-vx*dragFactor+(kind===2?mirror*163:0));
-      vy+=dt*(ay*power-vy*dragFactor);
+      const dragFactor=sliding?0:kind===3&&y>286?1.68:3.2,power=694+lv*110;
+      vx+=dt*((sliding?0:ax*power)-vx*dragFactor+(kind===2&&!sliding?mirror*163:0));
+      vy+=dt*((sliding?0:ay*power)-vy*dragFactor);
       integrate(true,dt);integrate(false,dt);angle+=dt*(vx+.55*vy)/24;
       if(pools().some(([a,b])=>Math.hypot(x-a,y-b)<41)){
-        start();flash=.8;notice="물에 닿았어요 · 다시 출발";sound("splash");return;
+        g.dbg.pool++;start();flash=.8;notice="물에 닿았어요 · 다시 출발";sound("splash");return;
       }
-      const bin=bins.find(o=>!o.done&&Math.hypot(720-x,o.y-y)<47);
-      if(bin){
+      const bin=bins.find(o=>!o.done&&Math.hypot(o.x-x,o.y-y)<47);
+      if(bin&&bin!==bins.find(o=>!o.done)){   // 순서가 아닌 통: 튕겨 나옴
+        const a=Math.atan2(y-bin.y,x-bin.x);x=bin.x+Math.cos(a)*49;y=bin.y+Math.sin(a)*49;vx=Math.cos(a)*120;vy=Math.sin(a)*120;
+        if(flash<-.5){flash=.5;notice=bins.find(o=>!o.done).n+"번 통부터 채워요!";sound("miss");}
+      }else if(bin){
         bin.done=true;flash=.84;
-        if(bins.every(o=>o.done)){stage++;sound("level");notice="성공! 다음 판";loadStage();}
+        if(bins.every(o=>o.done)){stage++;g.dbg.stageAt.push(Math.round(g.t));sound("level");notice="성공! 다음 판";loadStage();}
         else{sound("coin");notice="한 통 더!";start();}
       }
     };
@@ -152,6 +172,14 @@
         if(window.ASSET_MANIFEST.v13_salt_tiles)art(v,"salt_tiles",i*80+40,j*88+44,81,89,frame);
         else v.box(i*80,j*88,80,88,frame?"#74503a":"#497a83");
       }
+      const sr=slide();
+      if(sr){   // 미끄럼 칸: 밝은 하늘빛 + 반짝이는 줄무늬(코드로 칠한 표시)
+        const sx=mirror>0?sr[0]:800-sr[0]-sr[2];
+        c.fillStyle="rgba(190,235,255,.55)";c.fillRect(sx,sr[1],sr[2],sr[3]);
+        c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;c.strokeRect(sx+1.5,sr[1]+1.5,sr[2]-3,sr[3]-3);
+        c.fillStyle="rgba(255,255,255,.5)";for(let i=0;i<6;i++){const q=(i*57+g.t*40)%sr[2];c.fillRect(sx+q,sr[1]+8,8,sr[3]-16);}
+        v.label("미끄럼 칸",sx+sr[2]/2,sr[1]+sr[3]/2,24,"#0d3a5c");
+      }
       for(const [a,b,w,h] of walls()){
         const d=Math.min(h,440-b);
         // Tile the fence across its collision area instead of stretching one sprite.
@@ -162,13 +190,20 @@
         c.restore();
       }
       pools().forEach(([a,b])=>art(v,"salt_tiles",px(a),b,91,80,2));
-      bins.forEach(o=>art(v,"salt_tiles",px(720),o.y,98,94,4,o.done?.28:1));
+      const next=bins.find(o=>!o.done);
+      bins.forEach(o=>{
+        art(v,"salt_tiles",px(o.x),o.y,98,94,4,o.done?.28:1);
+        if(bins.length>1){   // 번호표: 다음 통은 노란색
+          const on=o===next;c.fillStyle=o.done?"rgba(80,80,80,.7)":on?"#ffd84a":"#ffffff";c.strokeStyle="#3a2a10";c.lineWidth=3;
+          c.beginPath();c.arc(px(o.x)+30,o.y-34,17,0,Math.PI*2);c.fill();c.stroke();v.label(o.done?"✓":String(o.n),px(o.x)+30,o.y-34,22,"#3a2a10");
+        }
+      });
       if(window.ASSET_MANIFEST.v13_salt_crystal){
         c.save();c.translate(px(x),y);c.rotate(angle*mirror);c.shadowColor="#173b65";c.shadowBlur=10;c.shadowOffsetY=2;art(v,"salt_crystal",0,0,58,38);c.restore();
       }else{v.box(px(x)-26,y-20,52,40,"#fff");v.label("소금",px(x),y,21);}
       c.restore();
-      v.hud((stage+1)+"단계    ·    완료 "+stage+" / "+goal+"    ·    "+Math.ceil(limit-g.t)+"초");
-      button(v,450,H-43,810,68,flash>0?notice:names[kind]+"  ·  남은 통 "+bins.filter(o=>!o.done).length);
+      v.hud((stage+1)+"단계    ·    완료 "+stage+" / "+goal+(late?"    ·    남은 기울이기 "+Math.max(0,MOVES-moves):"")+"    ·    "+Math.ceil(limit-g.t)+"초");
+      button(v,450,H-43,810,68,flash>0?notice:(late?(next?next.n+"번 통 차례 · 미끄럼 칸 조심":""):names[kind])+"  ·  남은 통 "+bins.filter(o=>!o.done).length);
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};

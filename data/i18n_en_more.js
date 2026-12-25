@@ -121,6 +121,13 @@
   add("wj.n7", "밤송이 가시 조심", "Watch for chestnut burrs");
   add("wj.fall", "떨어졌어요! 이 구간 처음부터 다시", "You fell! Restart this section");
   add("wj.crack", "받침이 무너졌어요! 받침에 서면 바로 뛰어요", "The ledge crumbled! Jump as soon as you land");
+  // 태안 2판 소금 데굴데굴(12-25 [19])
+  add("tilt.howto", "방향키나 판 가운데에서 끌기로 기울여요. 손을 떼면 천천히 멈춰요. 물웅덩이를 피하고 통에 넣어요. 4단계부터는 번호 통을 1번부터 차례로 채우고, 통 하나에 기울이기 횟수가 정해져 있어요. 하늘빛 미끄럼 칸에서는 벽에 닿을 때까지 멈추지 않아요.", "Tilt with the arrow keys or by dragging from the middle of the board. Let go to slow down. Avoid puddles and get the salt into the barrel. From stage 4, fill the numbered barrels in order starting with 1, and each barrel has a tilt limit. On the light-blue slide tiles, you keep sliding until you hit a wall.");
+  add("tilt.slide", "미끄럼 칸", "Slide tiles");
+  add("tilt.next", "번 통 차례 · 미끄럼 칸 조심", " barrel next · Watch the slide tiles");
+  add("tilt.order", "번 통부터 채워요!", " barrel first!");
+  add("tilt.moves", "남은 기울이기 ", "Tilts left ");
+  add("tilt.out", "기울이기를 다 썼어요 · 다시 출발", "Out of tilts · Start again");
   // 보령 2판 잠수(12-25 [18])
   add("dive.school", "물고기 떼! 잠깐 느려져요", "School of fish! Slowed briefly");
   add("dive.bonus1", "배로 가져온 키조개 ", "Pen shells brought aboard ");

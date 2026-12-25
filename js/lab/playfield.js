@@ -7,7 +7,7 @@
       return [0,1,2].map(function(lv){
         var g=create(lv,L.rng(seed||7)),tick=0;
         while(!g.done && tick++<60*210)g.step(1/60,g.bot(noise));
-        return {lv:lv,ok:!!g.win,points:g.points,seconds:Math.round(g.t)};
+        var r={lv:lv,ok:!!g.win,points:g.points,seconds:Math.round(g.t)};if(g.dbg)r.dbg=g.dbg;return r;   // 12-25: 게임이 g.dbg 를 주면 확인 결과에 같이 적음
       });
     };
     (window.MissionTemplates=window.MissionTemplates||{})["lab_"+id]=function(api,cfg){
