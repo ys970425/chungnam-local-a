@@ -34,7 +34,7 @@
     for (i = 30; i < n - 40; i += 5) if (Math.abs(S[i].curve) > 1.2) S[i].sp.push({ id: "road_flags", x: -Math.sign(S[i].curve) * 1.16, w: 0.24 });   // 굽이 바깥쪽에 깃발을 촘촘히 — 어느 쪽으로 굽는지 멀리서 보임
     var gates = [Math.round(n / 3), Math.round(n * 2 / 3), n - 30];
     function nearGate(i) { return gates.some(function (g) { return Math.abs(g - i) < 12; }); }
-    for (i = 560; i < n - 80; i += D.gap[lv][0] + Math.floor(rnd() * D.gap[lv][1])) {
+    for (i = Math.ceil(PACE[lv] * 10 + PZ); i < n - 80; i += D.gap[lv][0] + Math.floor(rnd() * D.gap[lv][1])) {
       var lane;
       do { lane = [-0.62, 0, 0.62][Math.floor(rnd() * 3)]; } while (lane === last);
       last = lane;
@@ -64,7 +64,7 @@
       G.flung = G.flung.filter(function (o) { o.age += dt; return o.age < 0.55; });
       if (G.spin > 0) G.spin -= dt;
       var off = Math.abs(G.x) > 1.02;
-      if (off && !G.boost) top = MAX * 0.72;
+      if (off && !G.boost) top = MAX * (lv === 0 ? 0.82 : 0.72);
       G.v += G.v < top ? Math.min(top - G.v, (G.boost > 0 ? 60 : 24) * dt) : Math.max(top - G.v, (off ? -70 : -30) * dt);
       G.x += steer * 2.1 * dt * Math.min(1, sp * 1.4) - seg.curve * sp * sp * 0.105 * dt;
       G.x = L.clamp(G.x, -2.2, 2.2);
@@ -77,7 +77,7 @@
         else if (prog < r.q) tv = L.clamp(G.v + (want - gap) * 0.9, 26, Math.max(60, G.v + 12));
         else tv = D.rival[lv];
         r.v += L.clamp(tv - r.v, -60 * dt, 60 * dt); r.z += r.v * dt;
-        if (rnd() < dt * 0.5) r.tx = [-0.62, 0, 0.62][Math.floor(rnd() * 3)];
+        if (G.t >= 10 && rnd() < dt * 0.5) r.tx = [-0.62, 0, 0.62][Math.floor(rnd() * 3)];
         r.x += L.clamp(r.tx - r.x, -0.5 * dt, 0.5 * dt);
         if (!G.boost && r.z > G.z && r.z - G.z < 1.6 && Math.abs(r.x - G.x) < 0.36 && G.v > r.v) { G.v = r.v * 0.97; G.z = r.z - 1.6; G.ev.push("bump"); }
       });
@@ -143,19 +143,49 @@
     L.begin();
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), lo = L.low(s, 272), fx = K.fx6();
     var I = L.imgs("kart_rabbit kart_rabbit_a kart_rabbit_b kart_raccoon_1 kart_raccoon_2 kart_squirrel_1 kart_squirrel_2 road_arch road_finish road_flags road_ginseng_bed road_hay road_pine road_pond road_rock road_stones race_sky v12_kart_ginseng_gold v12_kart_cone v12_kart_broken_cart v12_kart_barrier v12_kart_sparkle v12_kart_flame_1 v12_kart_flame_2 v12_kart_flame_3 tex_floor tex_cobble cr_grass fx_dust");
-    var G = Sim(lv, L.seed()), steer = 0, keyL = 0, keyR = 0, touch = 0, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], hy = 0, gc = document.createElement("canvas");
+    var G = Sim(lv, L.seed()), steer = 0, keys = {}, touch = 0, pointer = null, skyX = 0, T = 0, BOT = L.bot(), img = null, buf = null, puffs = [], pts = [], hy = 0, gc = document.createElement("canvas");
+    var buttons = {}, btns = {}, ended = false;
     s.hudDefs([{ id: "rank", icon: "v10_road_flags", text: "6위" }, { id: "time", icon: "v10_gi_hourglass", text: "" }, { id: "gate", icon: "v10_road_arch", text: "0/3" }, { id: "spd", icon: "v10_kart_rabbit", text: "0" }]);
-    function left(d) { keyL = d; } function right(d) { keyR = d; }
-    api.cleanup(K.keys({ _hold: true, ArrowLeft: left, ArrowRight: right, a: left, d: right }));
+    function enabled() { return !K.paused && !document.hidden && !G.over; }
+    function key(on, e) { keys[e.key] = on && enabled(); }
+    api.cleanup(K.keys({ _hold: true, ArrowLeft: key, ArrowRight: key, a: key, d: key }));
     s.canvas.style.touchAction = "none";
-    function at(e) { touch = s.toLocal(e).x < s.W / 2 ? -1 : 1; }
-    s.canvas.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; e.preventDefault(); at(e); try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
-    s.canvas.addEventListener("pointermove", function (e) { if (touch) at(e); });
-    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { touch = 0; }); });
+    function at(e) {
+      var x = 2 * s.toLocal(e).x / s.W - 1;
+      touch = Math.sign(x) * L.clamp((Math.abs(x) - 0.08) / 0.78, 0, 1);
+    }
+    s.canvas.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" || pointer !== null || !enabled()) return;
+      e.preventDefault(); pointer = e.pointerId; at(e);
+      try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+    });
+    s.canvas.addEventListener("pointermove", function (e) { if (pointer === e.pointerId && enabled()) at(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (v) {
+      s.canvas.addEventListener(v, function (e) { if (pointer === e.pointerId) { pointer = null; touch = 0; } });
+    });
     if (navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches) {
       s.controls.classList.add("kart-steer");
-      K.holdButtons(s.controls, [{ id: "l", label: "◀", aria: "왼쪽" }, { id: "r", label: "▶", aria: "오른쪽" }], function (id, on) { if (id === "l") keyL = on; else keyR = on; });
+      btns = K.holdButtons(s.controls, [{ id: "l", label: "◀", aria: "왼쪽" }, { id: "r", label: "▶", aria: "오른쪽" }], function (id, on) {
+        buttons[id] = on && enabled();
+        if (!buttons[id]) btns[id].classList.remove("on");
+      });
     }
+    function clearInput() {
+      pointer = null; touch = steer = 0; keys = {}; buttons = {};
+      Object.keys(btns).forEach(function (id) { btns[id].classList.remove("on"); });
+    }
+    function onPauseKey(e) { if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === "ㅔ") clearInput(); }
+    function onPauseClick(e) { if (e.target.closest(".pause-btn, .pause-go")) clearInput(); }
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", clearInput);
+    document.addEventListener("keydown", onPauseKey, true);
+    document.addEventListener("click", onPauseClick, true);
+    api.cleanup(function () {
+      window.removeEventListener("blur", clearInput);
+      document.removeEventListener("visibilitychange", clearInput);
+      document.removeEventListener("keydown", onPauseKey, true);
+      document.removeEventListener("click", onPauseClick, true);
+    });
     // 저해상도 도로를 한 번 더 큰 캔버스에 복사하는 비용을 제한한다.
     s.onResize = function () {
       lo.fit();
@@ -171,18 +201,27 @@
     var got = 0, lift = 0;   // got = 방금 인삼을 먹음(구석 글자), lift = 부스터 때 카트가 조금 앞으로 나감(불꽃이 보이게)
     function update(dt) {
       T += dt; fx.update(dt); if (got > 0) got -= dt; lift += ((G.boost > 0 ? 1 : 0) - lift) * Math.min(1, dt * 9);
-      steer = BOT ? G.bot() : (keyR ? 1 : 0) - (keyL ? 1 : 0) || touch;
-      G.step(dt, steer);
+      var keyboard = Number(!!(keys.ArrowRight || keys.d)) - Number(!!(keys.ArrowLeft || keys.a));
+      var button = Number(!!buttons.r) - Number(!!buttons.l);
+      var aim = BOT ? G.bot() : keyboard || button * 0.85 || touch;
+      steer = BOT || keyboard ? aim : steer + (aim - steer) * (1 - Math.exp(-dt / (aim ? 0.065 : 0.04)));
+      if (!aim && Math.abs(steer) < 0.02) steer = 0;
+      if (dt > 0) G.step(dt, steer);
       var seg = G.S[Math.min(G.S.length - 1, Math.floor(G.z + PZ))], cx = s.W / 2, cy = s.H * 0.5;
       skyX += seg.curve * G.v * dt * 0.28;
       G.ev.forEach(function (e) {
-        if (e === "boost") { got = 0.9; K.sfx("item"); }
+        if (e === "boost") { got = 0.9; fx.judge(cx, cy, "great", "인삼!"); K.sfx("item"); }
         if (e === "hit" || e === "bump") { fx.shake(0.7); if (e === "hit") fx.judge(cx, cy, "miss"); }
         if (e === "gate") { fx.judge(cx, cy, "perfect", "시간 +" + G.limit[G.gate] + "초"); api.say(G.gate + "번째 문을 지났어요!", "cheer"); }
         if (e === "pass") fx.pop(cx, cy, G.rank() + "위로 올라갔어요!", "#FFE066");
-        if (e === "finish") L.end(api, fx, s, G.score(), G.rank() + "위로 들어왔어요! 남은 시간 " + Math.floor(G.left) + "초", "clear");
-        if (e === "time") L.end(api, fx, s, G.score(), "시간이 다 됐어요! " + Math.round(G.z / G.S.gates[2] * 100) + "% 달렸어요.", "good");
       });
+      if (G.over && !ended) {
+        ended = true;
+        G.ev.length = 0;
+        clearInput();
+        if (G.over === "finish") L.end(api, fx, s, G.score(), G.rank() + "위로 들어왔어요! 남은 시간 " + Math.floor(G.left) + "초", "clear");
+        else L.end(api, fx, s, G.score(), "시간이 다 됐어요! " + Math.round(G.z / G.S.gates[2] * 100) + "% 달렸어요.", "good");
+      }
       if (G.off && G.v > 8 && Math.random() < dt * 20) puffs.push({ x: (Math.random() - 0.5) * 0.14, t: 0 });
       puffs.forEach(function (p) { p.t += dt; });
       puffs = puffs.filter(function (p) { return p.t < 0.45; });

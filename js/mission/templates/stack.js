@@ -14,10 +14,7 @@
   var K = window.MissionKit;
   var el = window.U.el;
 
-  function grav(t) {
-    var d = K.ramp(t, { easy: 10, ramp: 50 });
-    return K.lerp(0.8, 0.18, d * Math.min(1, t / 12));
-  }
+  function grav(t) { return K.lerp(0.8, 0.18, K.ramp(t, { easy: 10, ramp: 50 })); }
 
   var SHAPES = {
     I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[1, 0], [0, 1], [1, 1], [2, 1]],
@@ -29,7 +26,7 @@
 
   function run(api, cfg) {
     var DUR = cfg.durationSec || 80;
-    var s = K.stage6(api, { aspect: 1.05, flex: 0.95, aspectPhone: 1.4, vh: 0.78 });
+    var s = K.stage6(api, { aspect: 1.05, aspectPhone: 1.4, vh: 0.78 });
     var ctx = s.ctx;
     s.hudDefs([
       { id: "lines", icon: "v10_onggi_brown", text: "0줄" },
@@ -40,16 +37,15 @@
     var fx = K.fx6();
     [["◀", function () { move(-1); }], ["▶", function () { move(1); }], ["↻", function () { rotate(1); }], ["▼", function () { soft(); }], ["⤓", function () { hard(); }], ["보관", function () { hold(); }]].forEach(function (d) {
       var b = el("button", { class: "btn kit-btn", type: "button", text: d[0] });
-      b.addEventListener("pointerdown", function (e) { e.preventDefault(); if (!K.paused) d[1](); });
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); d[1](); });
       s.controls.appendChild(b);
     });
-    function once(action) { return function (on, e) { if (!e.repeat) action(); }; }
     var unkey = K.keys({ _repeat: true,
-      ArrowLeft: function () { move(-1); }, ArrowRight: function () { move(1); }, ArrowDown: function () { soft(); }, ArrowUp: once(function () { rotate(1); }),
-      x: once(function () { rotate(1); }), X: once(function () { rotate(1); }), z: once(function () { rotate(-1); }), Z: once(function () { rotate(-1); }),
-      " ": once(hard), c: once(hold), C: once(hold), Shift: once(hold) });
+      ArrowLeft: function () { move(-1); }, ArrowRight: function () { move(1); }, ArrowDown: function () { soft(); }, ArrowUp: function () { rotate(1); },
+      x: function () { rotate(1); }, X: function () { rotate(1); }, z: function () { rotate(-1); }, Z: function () { rotate(-1); },
+      " ": function () { hard(); }, c: function () { hold(); }, C: function () { hold(); }, Shift: function () { hold(); } });
     api.cleanup(unkey);
-    K.swipe(s.canvas, function (d) { if (K.paused) return; if (d === "tap") rotate(1); else if (d === "left") move(-1); else if (d === "right") move(1); else if (d === "down") hard(); });
+    K.swipe(s.canvas, function (d) { if (d === "tap") rotate(1); else if (d === "left") move(-1); else if (d === "right") move(1); else if (d === "down") hard(); });
 
     var grid = [], bag = [], cur = null, next = null, held = null, canHold = true, T = 0, fallT = 0, lockT = 0, score = 0, lines = 0, over = false, flash = [], breaking = null, shards = [];
     for (var r = 0; r < ROWS; r++) grid.push(new Array(COLS).fill(null));
@@ -66,7 +62,6 @@
       cur = { t: t || next || draw7(), x: 3, y: -1, r: 0 };
       if (!t) next = draw7();
       canHold = true;
-      fallT = lockT = 0;
       if (!fits(cur)) topOut();
     }
     function topOut() {
@@ -98,13 +93,7 @@
       held = t; canHold = false;
     }
     function lock() {
-      var placed = cells(cur);
-      if (placed.some(function (c) { return c[1] < 0; })) {
-        topOut();
-        spawn();
-        return;
-      }
-      placed.forEach(function (c) { grid[c[1]][c[0]] = JAR[cur.t]; });
+      cells(cur).forEach(function (c) { if (c[1] >= 0) grid[c[1]][c[0]] = JAR[cur.t]; });
       var full = [];
       for (var y = 0; y < ROWS; y++) if (grid[y].every(Boolean)) full.push(y);
       if (!full.length) K.sfx("tick");
@@ -140,12 +129,10 @@
     }
     function hud() { s.hudSet("lines", lines + "줄"); s.hudSet("score", Math.min(1000, score) + "점"); }
     function layout() {
-      var bottom = s.controls.classList.contains("ctl-over") ? s.controls.offsetHeight + 18 : 0;
-      var top = K.isPhone() ? 0 : 32;
-      var c = Math.floor(Math.min((s.H - top - bottom - 16) / ROWS, (s.W * (K.isPhone() ? 0.72 : 0.68)) / COLS));
+      var c = Math.floor(Math.min((s.H - 16) / ROWS, (s.W * (K.isPhone() ? 0.72 : 0.68)) / COLS));
       var bw = c * COLS, side = Math.max(c * (K.isPhone() ? 3.1 : 4), 70);
       var x = Math.floor((s.W - bw - side - 10) / 2);
-      return { c: c, x: x, y: top + Math.floor((s.H - top - bottom - c * ROWS) / 2), sx: x + bw + 10, side: side };
+      return { c: c, x: x, y: Math.floor((s.H - c * ROWS) / 2), sx: x + bw + 10, side: side };
     }
     function update(dt) {
       if (over) return;
@@ -217,8 +204,8 @@
       K.text(ctx, "14~15℃", L.sx + L.side / 2, L.y + c * ROWS - fs * 1.1, Math.round(fs * 0.85), { color: "#C8F0A8" });
       fx.draw(ctx);
       ctx.restore();
-      if (T < 3) K.text(ctx, "한 줄을 가득 채우면 사라져요!", L.x + c * COLS / 2, L.y + c * 4, Math.round(Math.max(13, c * 0.65)));
-      if (T >= 10 && T < 11) K.text(ctx, "점점 빨라져요!", L.x + c * COLS / 2, L.y + c * 4, Math.round(Math.max(14, c * 0.9)), { color: "#FFB4A8" });
+      if (T < 3) K.text(ctx, "한 줄을 가득 채우면 사라져요!", L.x + c * COLS / 2, L.y + c * 4, Math.round(Math.max(14, c * 0.8)));
+      if (K.at(T, 10)) K.text(ctx, "점점 빨라져요!", L.x + c * COLS / 2, L.y + c * 4, Math.round(Math.max(14, c * 0.9)), { color: "#FFB4A8" });
     }
 
     next = draw7();

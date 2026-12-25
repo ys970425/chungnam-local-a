@@ -89,20 +89,51 @@
     var I = L.imgs("v12_fort_gate_1 v12_fort_gate_2 v12_fort_gate_3 v12_fort_gate_4 v12_fort_gate_5 v12_fort_shield v12_fort_compass v12_fort_coins v12_fort_boots v12_fort_snail v12_fort_fog tex_wall tex_wall_moss tex_wall_rough tex_roof_wall tex_gate tex_floor tex_cobble race_sky fp_flag_red fp_flag_blue fp_flag_yellow v12_fort_goose_walk_1 v12_fort_goose_walk_2 v12_fort_goose_chase_1 v12_fort_goose_chase_2 fp_brazier fp_well fp_chest onggi_brown onggi_dark onggi_gray road_stones road_hay road_crate road_pine obs_rock bird_magpie_1 bird_magpie_2"), WT = [null, ["tex_wall", "tex_wall", "tex_wall"], ["tex_wall_moss", "tex_wall", "tex_wall_moss"], ["tex_wall_rough", "tex_wall_rough", "tex_wall_rough"], ["tex_roof_wall", "tex_wall", "tex_wall"]];
     var P = { x: 1.5, y: 1.5, a: 0 }, FL = M.flags.map(function (c, i) { return { c: c, id: ["fp_flag_red", "fp_flag_blue", "fp_flag_yellow"][i], got: false }; }), CH = M.chest.map(function (c) { return { c: c, got: false }; }), WL = M.well.map(function (c) { return { c: c, got: false }; }), QS = (cfg.quiz || QUIZ).slice().sort(function () { return Math.random() - 0.5; }), asked = 0, seen = {}, backs = 0, safe = 0, bonus = 0, leftT = DUR, img, buf, zb, gc = document.createElement("canvas");
     for (var a0 = 0; a0 < 4; a0++) if (!M.w[(1 + D4[a0][1]) * n + 1 + D4[a0][0]]) { P.a = a0 * Math.PI / 2; break; }
+    var startAngle = P.a, returned = 0, drag = null;
     s.hudDefs([{ id: "flag", icon: "v10_fp_flag_red", text: "0/3" }, { id: "gate", icon: "v10_tex_gate", text: "닫힘" }]);
-    var key = { u: 0, d: 0, l: 0, r: 0 }, map = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" }, km = { _hold: true };
-    Object.keys(map).forEach(function (k) { km[k] = function (on) { key[map[k]] = on ? 1 : 0; }; }); api.cleanup(K.keys(km));
-    K.holdButtons(s.controls, [{ id: "l", label: "◀ 돌기" }, { id: "u", label: "▲ 앞으로" }, { id: "d", label: "▼ 뒤로" }, { id: "r", label: "돌기 ▶" }], function (id, on) { key[id] = on ? 1 : 0; });
-    s.canvas.style.touchAction = "none"; var drag = null;
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); drag = s.toLocal(e).x; try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
-    s.canvas.addEventListener("pointermove", function (e) { if (drag !== null) { var x = s.toLocal(e).x; P.a -= (x - drag) / s.W * 2.4; drag = x; } });
-    ["pointerup", "pointercancel"].forEach(function (v) { s.canvas.addEventListener(v, function () { drag = null; }); });
+    var keys = {}, buttons = {}, map = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" }, km = { _hold: true };
+    function enabled() { return !K.paused && !document.hidden && !over && !opening; }
+    function held(id) { return buttons[id] || Object.keys(map).some(function (k) { return map[k] === id && keys[k]; }) ? 1 : 0; }
+    Object.keys(map).forEach(function (k) { km[k] = function (on) { keys[k] = on && enabled(); }; }); api.cleanup(K.keys(km));
+    var btns = K.holdButtons(s.controls, [{ id: "l", label: "◀ 돌기" }, { id: "u", label: "▲ 앞으로" }, { id: "d", label: "▼ 뒤로" }, { id: "r", label: "돌기 ▶" }], function (id, on) {
+      buttons[id] = on && enabled();
+      if (!buttons[id]) btns[id].classList.remove("on");
+    });
+    function clearInput() {
+      drag = null; keys = {}; buttons = {};
+      Object.keys(btns).forEach(function (id) { btns[id].classList.remove("on"); });
+    }
+    function onPauseKey(e) { if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === "ㅔ") clearInput(); }
+    function onPauseClick(e) { if (e.target.closest(".pause-btn, .pause-go")) clearInput(); }
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", clearInput);
+    document.addEventListener("keydown", onPauseKey, true);
+    document.addEventListener("click", onPauseClick, true);
+    api.cleanup(function () {
+      window.removeEventListener("blur", clearInput);
+      document.removeEventListener("visibilitychange", clearInput);
+      document.removeEventListener("keydown", onPauseKey, true);
+      document.removeEventListener("click", onPauseClick, true);
+    });
+    s.canvas.style.touchAction = "none";
+    s.canvas.addEventListener("pointerdown", function (e) {
+      if (drag || !enabled() || e.button !== 0) return;
+      e.preventDefault(); drag = { id: e.pointerId, x: s.toLocal(e).x };
+      try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+    });
+    s.canvas.addEventListener("pointermove", function (e) {
+      if (!drag || drag.id !== e.pointerId || !enabled()) return;
+      var x = s.toLocal(e).x; P.a -= (x - drag.x) / s.W * 2.4; drag.x = x;
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (v) {
+      s.canvas.addEventListener(v, function (e) { if (drag && drag.id === e.pointerId) drag = null; });
+    });
     s.onResize = function () { lo.fit(); }; if (Store.testMode) { L.G = P; L.GM = M; }
     function solid(x, y) { var c = Math.floor(y) * n + Math.floor(x); return M.w[c] > 0 || WL.some(function (q) { return !q.got && q.c === c; }); }
     function well(q) {
       function done() { q.got = true; fx.judge(s.W / 2, s.H * 0.4, "great", "우물이 사라졌어요!"); K.sfx("item"); }
       if (BOT || stepBot) return done();
-      key.u = key.d = key.l = key.r = 0; drag = null; L.quiz(api, QS[asked++ % QS.length], "우물이 낸 문제 · 맞히면 길이 열려요", done);
+      clearInput(); L.quiz(api, QS[asked++ % QS.length], "우물이 낸 문제 · 맞히면 길이 열려요", done);
     }
     function got() { return FL.filter(function (f) { return f.got; }).length; }
     function move(dx, dy) { var r = 0.34; if (!solid(P.x + dx + Math.sign(dx) * r, P.y - r) && !solid(P.x + dx + Math.sign(dx) * r, P.y + r)) P.x += dx; if (!solid(P.x - r, P.y + dy + Math.sign(dy) * r) && !solid(P.x + r, P.y + dy + Math.sign(dy) * r)) P.y += dy; }
@@ -137,17 +168,25 @@
     }
     function step(dt) {
       if (opening) { opening += dt; if (opening >= 2.4) finish(true); return; }
-      T += dt; leftT -= dt; if (safe > 0) safe -= dt;
+      if (dt <= 0) return;
+      T += dt; leftT -= dt; if (safe > 0) safe -= dt; if (returned > 0) returned -= dt;
       var speed = SPEED * (active("snail") ? 0.5 : active("boots") ? 1.45 : 1);
-      var f = key.u - key.d; if (BOT || stepBot) f = bot(dt); else P.a += (key.r - key.l) * TURN * dt;
+      var f = held("u") - held("d"); if (BOT || stepBot) f = bot(dt); else P.a += (held("r") - held("l")) * TURN * dt;
       if (f) move(Math.cos(P.a) * f * speed * (f < 0 ? 0.7 : 1) * dt, Math.sin(P.a) * f * speed * (f < 0 ? 0.7 : 1) * dt);
       var c = Math.floor(P.y) * n + Math.floor(P.x); seen[c] = 1;
       FL.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; fx.judge(s.W / 2, s.H * 0.4, "great", "깃발 " + got() + "/3"); K.sfx("item"); api.say(got() === 3 ? "깃발을 다 모았어요! 이제 성문을 찾아요." : "깃발을 찾았어요! " + (3 - got()) + "개 남았어요.", "cheer"); } });
-      WL.forEach(function (q) { if (!q.got && near(q.c, 0.95)) well(q); });
+      var closeWell = WL.find(function (q) { return !q.got && near(q.c, 0.95); });
+      if (closeWell) { well(closeWell); if (K.paused) return; }
       CH.forEach(function (q) { if (!q.got && near(q.c, 0.55)) { q.got = true; treasure(); } });
       M.geese.forEach(function (g) {
-        var o0 = goose(g); g.mad = safe <= 0 && Math.hypot(o0.x - P.x, o0.y - P.y) < 3; g.p += g.dir * dt * F0.gooseV[lv] * (g.mad ? F0.chase[lv] : 1); if (g.p > 1) { g.p = 1; g.dir = -1; } if (g.p < 0) { g.p = 0; g.dir = 1; }
-        var o = goose(g); if (safe <= 0 && !active("shield") && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) { P.x = P.y = 1.5; safe = 2; backs++;  fx.judge(s.W / 2, s.H * 0.4, "miss", "꽥! 처음 자리로"); api.say("거위를 만나 처음 자리로 돌아왔어요. 깃발은 그대로예요.", "sad"); }
+        var o0 = goose(g); g.mad = T >= 10 && safe <= 0 && Math.hypot(o0.x - P.x, o0.y - P.y) < 3; g.p += g.dir * dt * F0.gooseV[lv] * (g.mad ? F0.chase[lv] : 1); if (g.p > 1) { g.p = 1; g.dir = -1; } if (g.p < 0) { g.p = 0; g.dir = 1; }
+        var o = goose(g);
+        if (safe <= 0 && !active("shield") && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) {
+          P.x = P.y = 1.5; P.a = startAngle; c = n + 1; safe = returned = 2; backs++;
+          clearInput();
+          fx.judge(s.W / 2, s.H * 0.4, "miss", "꽥! 처음 자리로");
+          api.say("거위를 만나 처음 자리로 돌아왔어요. 깃발은 그대로예요.", "sad");
+        }
       });
       if (got() === 3 && Math.floor(P.y) * n + n - 2 === M.gate.from && c === M.gate.from && P.x > n - 1.55) { opening = 0.001; K.sfx("item"); api.say("성문이 열려요!", "cheer"); }
       else if (c === M.gate.from && got() < 3 && P.x > n - 1.55 && !(T < (step.n || 0))) { step.n = T + 3; api.say("성문이 잠겨 있어요. 깃발 " + (3 - got()) + "개를 더 찾아요!", "point"); }
@@ -226,7 +265,12 @@
       c.fillStyle = "#3B2414"; c.fillRect(ox - 6, oy - 6, ms + 12, ms + 12); c.fillStyle = "#E8C98C"; c.fillRect(ox, oy, ms, ms);
       for (i = 0; i < n * n; i++) { var gx = i % n, gy = (i / n) | 0, known = seen[i]; if (M.w[i]) { c.fillStyle = M.w[i] === 9 ? "#C43D2B" : "#7A6A58"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } else if (known) { c.fillStyle = "#F6E3BC"; c.fillRect(ox + gx * q2, oy + gy * q2, q2 + 0.6, q2 + 0.6); } }
       if (F0.mapFlags[lv]) FL.forEach(function (f) { if (!f.got) L.put(c, I(f.id), ox + (f.c % n + 0.5) * q2, oy + (((f.c / n) | 0) + 1) * q2, q2 * 1.1); });
+      c.strokeStyle = "#206C43"; c.lineWidth = 2;
+      c.strokeRect(ox + q2, oy + q2, q2, q2);
       c.save(); c.translate(ox + P.x * q2, oy + P.y * q2); c.rotate(P.a); c.fillStyle = "#C43D2B"; c.strokeStyle = "#3B2414"; c.lineWidth = 2; c.beginPath(); c.moveTo(q2 * 0.65, 0); c.lineTo(-q2 * 0.45, q2 * 0.42); c.lineTo(-q2 * 0.45, -q2 * 0.42); c.closePath(); c.fill(); c.stroke(); c.restore();
+      if (T < 3.5 || returned > 0) {
+        K.label(c, window.I18N && I18N.lang() === "en" ? "Start" : "출발", ox + q2 * 1.5, oy + ms + 16, { size: 13, bg: "#E1F0D0", color: "#205738" });
+      }
       fx.draw(c);
       var y = 10, u = Math.max(26, Math.min(46, s.W * 0.07));
       Object.keys(effects).forEach(function (k) {
@@ -240,7 +284,7 @@
         L.text(c, name + (k === "coins" ? "" : " " + Math.ceil(effects[k] - T) + "초"), u + Math.min(90,s.W*.21), y + u / 2, Math.max(13, u * 0.46), "#FFE669");
         y += u + 6;
       });
-      if (T < 3.5) L.text(c, "깃발 3개를 찾아 성문으로!", s.W * 0.32, s.H * 0.16, Math.max(14, s.W / 44));
+      if (T < 3.5 && returned <= 0) L.text(c, "깃발 3개를 찾아 성문으로!", s.W / 2, Math.max(oy + ms + 41, s.H * 0.16), Math.max(14, s.W / 44));
       c.restore();
     }
     if (K.ff()) { stepBot = true; K.fastForward(function (dt) { if (!over) step(dt); }, K.ff()); stepBot = false; }
