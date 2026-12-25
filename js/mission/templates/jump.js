@@ -25,7 +25,7 @@
   var K = window.MissionKit;
   var el = window.U.el;
 
-  function D(t) { return K.ramp(t, { easy: 10, ramp: 40 }); }
+  function D(t) { return t < 10 ? 0 : K.ramp(t, { easy: 15 / (K.LV && K.LV.easyMul || 1), ramp: 40 }); }
   function platW(t) { return K.lerp(1, 0.5, D(t)); }
   function moveP(t) { return K.lerp(0, 0.7, D(t)); }
   function moveV(t) { return K.lerp(0, 0.35, D(t)); }
@@ -68,7 +68,14 @@
     function hk(k) { return function (on) { keys[k] = on ? 1 : 0; }; }
     var unkey = K.keys({ _hold: true, ArrowLeft: hk("l"), ArrowRight: hk("r"), a: hk("l"), d: hk("r"), A: hk("l"), D: hk("r") });
     api.cleanup(unkey);
-    var btns = K.holdButtons(s.controls, [{ id: "l", label: "◀ 왼쪽", cls: "wide" }, { id: "r", label: "오른쪽 ▶", cls: "wide" }], function (id, on) { keys[id] = on ? 1 : 0; });
+    function releaseInput() { keys.l = keys.r = 0; if (P) P.down = false; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
+    var btns = K.holdButtons(s.controls, [{ id: "l", label: "◀", cls: "wide" }, { id: "r", label: "▶", cls: "wide" }], function (id, on) { keys[id] = on ? 1 : 0; });
     var P = K.pointer(s.canvas, s);
 
     /* 세계 좌표: y 는 위로 갈수록 + (화면 높이 = 1). x 는 0~1 */
@@ -99,7 +106,8 @@
         var c = { x: 0.1 + Math.random() * 0.8, y: topY + gy, w: w, big: big, mv: mv, sq: 0, ground: false,
                   vx: mv ? moveV(T) * (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.6) : 0 };
         // 바로 아래 발판에서 닿을 수 있고(움직이는 발판은 끝자리까지 고려해 가운데 쪽으로), 다른 발판과 안 겹침
-        var fromX = lastP.ground ? c.x : lastP.x;
+        var fromX = lastP.x;
+        if (lastP.ground && Math.abs(c.x - fromX) > 0.18) continue;
         if (reachable(c.y - lastP.y, c.x - fromX) && !overlaps(c)) p = c;
       }
       if (!p) p = { x: lastP.ground ? 0.5 : U.clamp(lastP.x + (Math.random() - 0.5) * 0.3, 0.1, 0.9), y: topY + 0.14, w: w, big: big, mv: false, vx: 0, sq: 0, ground: false };
@@ -122,6 +130,7 @@
     var genLog = [];
     function update(dt) {
       T += dt;
+      P.taps.length = 0;
       var vx = keys.r - keys.l;
       if (P.down) vx = P.x < s.W / 2 ? -1 : 1;
       if (vx) hero.face = vx;
@@ -168,15 +177,17 @@
       }
       // 떨어짐: 화면 아래로 사라지면 아래쪽 발판에서 다시
       if (hero.y < camY - 0.08) {
+        var previous = score();
         falls++;
         fx.shake(1);
         api.shake();
         K.sfx("fall");
         var below = plats.filter(function (p) { return p.y <= hero.lastPlat.y && p.y >= camY - 0.05; });
         var p0 = below.length ? below[below.length - 1] : plats.filter(function (p) { return p.y >= camY; })[0] || plats[0];
+        hero.lastPlat = p0;
         hero.x = p0.x; hero.y = p0.y; hero.vy = JUMP; p0.sq = 1;   // 발판 위에서 다시 뜀(허공 아님)
         hero.hurt = 0.6;
-        fx.judge(hero.x * s.W, sy(hero.y) - 50, "miss", "-50");
+        fx.judge(hero.x * s.W, sy(hero.y) - 50, "miss", score() < previous ? String(score() - previous) : "");
         api.toast("다시 올라가요", false);
       }
       plats = plats.filter(function (p) { return p.y > camY - 0.2; });
@@ -272,7 +283,7 @@
       ctx.restore();
       if (T < 3) K.text(ctx, "김 구름을 밟고 높이높이!", W / 2, H * 0.1, Math.round(Math.max(16, W / 18)));
       if (T >= 4 && T < 7 && got.shield + got.wing === 0 && items.length) K.text(ctx, "반짝이는 아이템을 잡아 봐요!", W / 2, H * 0.1, Math.round(Math.max(15, W / 22)), { color: "#FFF3B0" });
-      if (K.at(T, 10)) K.text(ctx, "김 구름이 작아지고 움직여요!", W / 2, H * 0.1, Math.round(Math.max(15, W / 22)), { color: "#FFB4A8" });
+      if (K.at(T, 15)) K.text(ctx, "김 구름이 작아지고 움직여요!", W / 2, H * 0.1, Math.round(Math.max(15, W / 22)), { color: "#FFB4A8" });
     }
 
     reset();
