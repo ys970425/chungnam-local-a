@@ -55,6 +55,18 @@
     c.save();c.globalAlpha=alpha;c.imageSmoothingEnabled=sw>dw;c.translate(x,y);if(flip)c.scale(-1,1);
     c.drawImage(im,(a[2]||0)*sw,0,sw,im.height,-dw/2,-dh/2,dw,dh);c.restore();return true;
   }
+  let deepCache=null;
+  function fadedDeep(im){   // 바닥 그림 위쪽 0~55% 를 알파 0 → 1 로(한 번 만들어 둠)
+    if(!(im&&im.ok&&im.width))return null;
+    if(deepCache&&deepCache.src===im)return deepCache.cv;
+    const cv=document.createElement("canvas");cv.width=im.width;cv.height=im.height;
+    const x=cv.getContext("2d");x.drawImage(im,0,0);
+    x.globalCompositeOperation="destination-in";
+    const gr=x.createLinearGradient(0,0,0,im.height*.55);
+    gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(.35,"rgba(0,0,0,.35)");gr.addColorStop(1,"rgba(0,0,0,1)");
+    x.fillStyle=gr;x.fillRect(0,0,im.width,im.height);
+    deepCache={src:im,cv};return cv;
+  }
   function art(v,name,x,y,w,h,index=0,alpha=1,flip=false){
     if(alt(v,name,x,y,w,h,index,alpha,flip))return;
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
@@ -195,7 +207,10 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
         // 12-25 밤: 물속(위 물결 띠를 잘라 낸 그림)은 물 아래 전체, 바닥(윗부분이 투명→불투명)은 화면 아래에 비율대로 붙여 섞음
         art(v,"dive_bg_mid",450,H*.2+H*.4,900,H*.8);
         const dimg=K.image("v13_dive_bg_deep"),dh=dimg&&dimg.ok?900*dimg.height/dimg.width:H*.4;
-        art(v,"dive_bg_deep",450,H-dh/2+8*y,900,dh);
+        // 12-26 [37]: 바닥 그림 윗부분(그냥 물)을 위에서부터 서서히 투명하게 → 물속 그림과 만나는 가로 줄이 안 보이게
+        const fd=fadedDeep(dimg);
+        if(fd){const c=v.c;c.save();c.imageSmoothingEnabled=false;c.drawImage(fd,0,H-dh+8*y,900,dh);c.restore();}
+        else art(v,"dive_bg_deep",450,H-dh/2+8*y,900,dh);
       }else{
         art(v,"dive_bg_mid",450,H*.5,900,H);
         art(v,"dive_bg_deep",450,H*(.89-.02*y),900,H*.32);

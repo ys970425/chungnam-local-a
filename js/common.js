@@ -45,10 +45,29 @@
   };
 
   /* 에셋 ID로 <img>. 파일이 없거나 안 열리면 빈 칸으로(2026-12-19: 아이들에게 파일 이름이 보이지 않게 이름은 title 에만) */
+  // 12-26 [38]: 여러 칸이 가로로 이어진 그림(시트)은 첫 칸만 비율대로(통째로 줄이면 납작해짐). 칸 수 = 각 게임 sheets 표(tools/item_sheets.py)
+  U.SHEET_FRAMES = { v13_birds_flock: 4, v13_birds_obstacles: 3, v13_birds_player: 4, v13_chestnut_bag: 3, v13_chestnut_guest: 4, v13_chestnut_nut: 6, v13_chestnut_stove: 3,
+    v13_dive_life: 5, v13_ferry_boat: 3, v13_ferry_branch: 2, v13_ferry_wake: 2, v13_fish_bobber: 4, v13_fish_rod: 3, v13_fish_species: 5, v13_gate_guard: 6,
+    v13_gf_bomb: 3, v13_gf_rabbit: 8, v13_gf_tiles: 4, v13_harvest_cards: 6, v13_harvest_field: 8, v13_harvest_weather: 6, v13_memory_cards: 13, v13_mosi_steps: 9,
+    v13_petals_drop: 3, v13_salt_themes: 3, v13_salt_tiles: 5, v13_soko_goal: 4, v13_td_animals: 3, v13_td_towers: 3, v13_watch_chick: 2, v13_watch_cover: 4,
+    v13_watch_mother: 3, v13_watch_rabbit: 6, v13_gf_items: 3, v13_td_shots: 3, v13_dive_swim: 4, v13_ns_path_lit: 4 };
   U.img = function (id, alt, cls) {
     var path = U.assetPath(id);
     if (!path) {
       return U.el("span", { class: "asset-missing " + (cls || ""), title: id, "data-asset": id });
+    }
+    var nf = U.SHEET_FRAMES[id];
+    if (nf > 1) {
+      var cv = U.el("canvas", { class: "pixel sheet-frame " + (cls || ""), "data-asset": id, role: "img", "aria-label": alt || "", title: alt || "" });
+      cv.width = cv.height = 128;
+      var src = new Image();
+      src.onload = function () {
+        var fw = src.width / nf, s = Math.min(128 / fw, 128 / src.height), w = fw * s, h = src.height * s, x = cv.getContext("2d");
+        x.imageSmoothingEnabled = fw > 128;
+        x.drawImage(src, 1, 0, fw - 2, src.height, (128 - w) / 2, (128 - h) / 2, w, h);
+      };
+      src.src = path;
+      return cv;
     }
     var im = U.el("img", { src: path, alt: alt || "", class: "pixel " + (cls || ""), "data-asset": id, draggable: "false" });
     im.addEventListener("error", function () {

@@ -1081,7 +1081,8 @@ body:has(.panel.play) { overflow-x: hidden; }
     font-size: 17px; line-height: 1.45; color: #3a2410; background: #fff6e2; border: 2px solid #8A5A2C; border-radius: 10px;
     box-shadow: 0 3px 8px rgba(40, 20, 8, .35); opacity: 1; animation: sayOut3 3.3s forwards;
   }
-  body.v10 .panel.play:not(.top-stack) .play-top .play-say { top: calc(100% + 10px); padding: 6px 14px; z-index: 2; }
+  /* 12-26 [39]: 판 맨 위 점수 줄(캔버스 HUD 띠) 아래로 내림 — 기억왕·철새·낚시에서 점수 줄 앞부분을 가렸음 */
+  body.v10 .panel.play:not(.top-stack) .play-top .play-say { top: calc(100% + 12px + max(64px, 7.4vh)); padding: 6px 14px; z-index: 2; }
   body.v10 .panel.play.top-stack .play-say.say-new { animation: sayOut3 3.3s forwards; }
 }
 @keyframes sayOut3 { 0%, 90% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }

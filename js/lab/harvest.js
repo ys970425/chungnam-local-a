@@ -82,12 +82,33 @@
     const n=3+lv,days=[15,16,17][lv],fields=Array.from({length:n},()=>({water:2,rice:0,hurt:""}));
     const off=Math.floor((5-n)/2);   // 논이 3·4개면 배경의 논 5칸 중 가운데부터 쓰고 남는 칸은 어둡게
     // 화면 배치(배경 그림 기준). 헤드리스 검사(H=660)와 실제 화면이 같은 식을 씀
+    // 12-26 [36]: 배경이 화면 전체를 채움. 그림을 세 토막으로 그림
+    //  ① 위(저수지·둑길, 그림 세로 0~452px): 원래 비율. 가로는 논 5칸이 다 보이게 900/0.96 폭(양옆 약 19px 잘림)
+    //  ② 논 띠(452~880px): 남는 높이만큼 세로로만 늘림 → 논 칸이 아래까지 고르게
+    //  ③ 아래 풀밭(880~940px): 대비 카드 자리(A)를 채움
+    const IMG_W=1672,IMG_H=940,CUT1=452,CUT2=880;
     function lay(){
-      const k=Math.min(1,(H-200)/506),BW=900*k,BH=BW/BOARD_R,BX=(900-BW)/2,BY=H>800?100:0,hud=H>950?86:64;
-      const lake=BY+BH*.42,top=(hud+lake)/2,th=Math.min(H>950?110:80,(lake-hud)*.8);
-      const pad=j=>({x0:BX+PADDY[j][0]*BW,x1:BX+PADDY[j][1]*BW,y0:BY+PY0*BH,y1:BY+PY1*BH});
-      const A=H-(BY+BH);
-      return {BW,BH,BX,BY,lake,top,th,pad,cy:BY+BH,A,path:BY+BH*.455};
+      const BW=900/.96,s=BW/IMG_W,BX=(900-BW)/2,BH=BW/BOARD_R,hud=H>950?86:64;
+      const T=CUT1*s,A=Math.round(Math.max(150,Math.min(260,H*.26))),cy=H-A,band=Math.max(60,cy-T);
+      const yOf=py=>T+(py*IMG_H-CUT1)/(CUT2-CUT1)*band;   // 논 띠 안의 그림 세로 비율 → 화면 y
+      const lake=BH*.42,top=(hud+lake)/2,th=Math.min(H>950?110:80,(lake-hud)*.8);
+      const pad=j=>({x0:BX+PADDY[j][0]*BW,x1:BX+PADDY[j][1]*BW,y0:yOf(PY0),y1:yOf(PY1)});
+      return {BW,BH,BX,BY:0,s,T,band,lake,top,th,pad,cy,A,path:BH*.455};
+    }
+    function board(v,Lo){
+      const al=window.v13Alias&&v13Alias("harvest_board"),id=al?al[0]:"v13_harvest_board";
+      const im=window.ASSET_MANIFEST[id]&&K.image(id),c=v.c;
+      if(!(im&&im.ok)){art(v,"harvest_board",450,Lo.BH/2,Lo.BW,Lo.BH);return;}
+      const f=im.height/IMG_H,sx=im.width;   // 그림 실제 크기가 달라도 같은 비율로
+      c.save();c.imageSmoothingEnabled=false;
+      c.drawImage(im,0,0,sx,CUT1*f,Lo.BX,0,Lo.BW,Lo.T+1);
+      c.drawImage(im,0,CUT1*f,sx,(CUT2-CUT1)*f,Lo.BX,Lo.T,Lo.BW,Lo.band+1);
+      c.drawImage(im,0,CUT2*f,sx,10*f,Lo.BX,Lo.cy,Lo.BW,Lo.A);   // 논 아래 풀 가장자리 10px 만(돌이 늘어나 보이지 않게)
+      // 카드 쟁반: 늘어난 풀밭 위에 반투명 판(카드·글자가 잘 보이게)
+      const gr=c.createLinearGradient(0,Lo.cy,0,H);gr.addColorStop(0,"rgba(27,53,80,.93)");gr.addColorStop(1,"rgba(14,30,46,.96)");
+      c.fillStyle=gr;c.fillRect(0,Lo.cy+6,900,Lo.A-6);
+      c.fillStyle="rgba(118,193,221,.85)";c.fillRect(0,Lo.cy+6,900,3);
+      c.restore();
     }
     const fieldAt=i=>lay().pad(i+off);
     let turn=0,tank=10-lv*2,now=0,next=1,hand=[],choice=-1,roll=0,think=0,notice="주사위를 눌러 오늘을 확인해요";
@@ -152,7 +173,7 @@
     g.draw=function(v){
       const Lo=lay(),c=v.c;
       v.box(0,0,900,H,"#5d8a3a");
-      art(v,"harvest_board",450,Lo.BY+Lo.BH/2,Lo.BW,Lo.BH);
+      board(v,Lo);
       v.hud((turn+1)+" / "+days+"일   ·   저수지 "+tank+"   ·   수확 "+complete()+"/"+n);
       // 저수지 위: 주사위(날씨 그림) · 오늘 · 예보
       const ds=Lo.th*1.1;
