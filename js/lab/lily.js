@@ -26,14 +26,22 @@
     function lane(i) {
       while (LN.length <= i) {
         var n = LN.length, o = { k: "grass", v: 0, o: [], key: null }, hard = Math.min(1, Math.max(0, n - 10) / 60), x, q, pre = LN[n - 1];
-        if (n > 1) { if (!Q.length) plan(n); o.k = Q.shift(); }
+        if (n === 2) o.k = "water";
+        else if (n > 3) { if (!Q.length) plan(n); o.k = Q.shift(); }
         if (o.k === "grass") {
           if (n > 2) { var m = Math.floor(rnd() * 3), used = {}; if (pre.k === "water") m = Math.min(m, 1); while (m-- > 0) { x = Math.floor(rnd() * COLS); if (!used[x]) { used[x] = 1; o.o.push({ x: x + 0.5, id: "cr_stone" }); } } if (rnd() < 0.3) { x = Math.floor(rnd() * COLS); if (!used[x]) o.key = x + 0.5; } }
           if (pre && pre.k === "water" && rnd() < 0.7) o.deco = { s: o.key !== null ? (o.key > COLS / 2 ? 0 : 1) : rnd() < 0.5 ? 0 : 1, id: rnd() < 0.75 ? "v12_cr_lotus_bank" : "v12_cr_frog" };   // 물가 장식: 판 가장자리에 반쯤 걸쳐서만
         } else {
           dirn = -dirn; var T = o.k === "water" ? WATER : ROAD, name = pick(o.k === "water" ? (lv === 0 ? ["pad", "pad", "log"] : ["pad", "log", "boat"]) : (lv === 0 ? ["ox", "cart", "ox"] : ["ox", "cart", "bike"])), D = T[name]; if (o.k === "water" && pre.kind === name && name !== "pad") D = T[name = "pad"]; if (lv === 0 && n > 24 && o.k === "road" && rnd() < 0.3) D = T[name = "bike"];
-          o.kind = name; o.v = dirn * D.v[lv] * (0.85 + rnd() * 0.3 + hard * [0.15, 0.35, 0.45][lv]); var num = D.n[lv], gap = SPAN / num, s0 = rnd() * SPAN;
-          for (q = 0; q < num; q++) { var j = D.ids ? Math.floor(rnd() * D.ids.length) : 0, w = D.ids ? D.w[j] : D.w; o.o.push({ x: s0 + q * gap + (rnd() - 0.5) * Math.max(0, gap - w - 0.6) * 0.5, w: w, id: D.ids ? D.ids[j] : D.id }); }
+          if (n === 2) D = T[name = "log"];
+          var ease = 0.68 + 0.32 * Math.min(1, (n - 2) / 8);
+          o.kind = name; o.v = dirn * D.v[lv] * ease * (0.85 + rnd() * 0.3 + hard * [0.15, 0.35, 0.45][lv]);
+          var num = n === 2 ? 5 : D.n[lv], gap = SPAN / num, s0 = n === 2 ? COLS / 2 + 2.5 - o.v * 2 : rnd() * SPAN;
+          for (q = 0; q < num; q++) {
+            var j = D.ids ? Math.floor(rnd() * D.ids.length) : 0, w = D.ids ? D.w[j] : D.w;
+            var shift = n === 2 ? 0 : (rnd() - 0.5) * Math.max(0, gap - w - 0.6) * 0.5;
+            o.o.push({ x: s0 + q * gap + shift, w: w, id: D.ids ? D.ids[j] : D.id });
+          }
         }
         LN.push(o);
       }
@@ -102,10 +110,55 @@
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.95, aspectPhone: 1.4, flex: 1.1, flexPhone: 1.3 }), fx = K.fx6(), G = Sim(lv, L.seed()), T = 0, over = false, cam = 0, BOT = L.bot(), bw = 0, sp = [];
     var I = L.imgs("v12_cr_grass v12_cr_dirt v12_cr_water v12_cr_lily_big v12_cr_lily_small v12_cr_log v12_cr_boat v12_cr_lotus_bank v12_cr_frog v12_cr_oxcart v12_cr_handcart v12_cr_bike v12_cr_splash cr_stone cr_key cr_rabbit_up cr_rabbit_left cr_rabbit_right"), tiles = {};
     s.hudDefs([{ id: "r", icon: "v12_cr_lily_big", text: "0칸" }, { id: "k", icon: "v10_cr_key", text: "0" }]); var H = s.hearts(3);
-    function go(d) { return function (on) { if (on !== false && !over) G.go(d); }; }
+    function enabled() { return !over && !K.paused && !document.hidden; }
+    function go(d) { return function (on) { if (on !== false && enabled()) G.go(d); }; }
     api.cleanup(K.keys({ ArrowUp: go("up"), ArrowLeft: go("left"), ArrowRight: go("right"), " ": go("up"), w: go("up"), a: go("left"), d: go("right"), "ㅈ": go("up"), "ㅁ": go("left"), "ㅇ": go("right") }));
-    K.holdButtons(s.controls, [{ id: "left", label: "◀" }, { id: "up", label: "▲" }, { id: "right", label: "▶" }], function (id, on) { if (on && !over) G.go(id); });
-    if (Store.testMode) L.G = G; s.canvas.style.touchAction = "none"; L.swipe(s.canvas, function (d) { if (!over && d !== "down") G.go(d === "tap" ? "up" : d); });
+    var gesture = null;
+    var buttons = K.holdButtons(s.controls, [{ id: "left", label: "◀" }, { id: "up", label: "▲" }, { id: "right", label: "▶" }], function (id, on) {
+      if (on && enabled()) G.go(id);
+      else buttons[id].classList.remove("on");
+    });
+    function clearInput() {
+      gesture = null; G.next = null;
+      Object.keys(buttons).forEach(function (id) { buttons[id].classList.remove("on"); });
+    }
+    function pauseKey(e) { if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === "ㅔ") clearInput(); }
+    function pauseClick(e) { if (e.target.closest(".pause-btn, .pause-go")) clearInput(); }
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", clearInput);
+    document.addEventListener("keydown", pauseKey, true);
+    document.addEventListener("click", pauseClick, true);
+    api.cleanup(function () {
+      window.removeEventListener("blur", clearInput);
+      document.removeEventListener("visibilitychange", clearInput);
+      document.removeEventListener("keydown", pauseKey, true);
+      document.removeEventListener("click", pauseClick, true);
+    });
+    if (Store.testMode) L.G = G;
+    s.canvas.style.touchAction = "none";
+    s.canvas.addEventListener("pointerdown", function (e) {
+      if (!enabled() || gesture || e.button !== 0) return;
+      gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      try { s.canvas.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    });
+    function swipe(e) {
+      if (!enabled() || !gesture || gesture.id !== e.pointerId || gesture.moved) return;
+      var dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+      gesture.moved = true;
+      if (Math.abs(dx) > Math.abs(dy)) G.go(dx > 0 ? "right" : "left");
+      else if (dy < 0) G.go("up");
+    }
+    s.canvas.addEventListener("pointermove", swipe);
+    s.canvas.addEventListener("pointerup", function (e) {
+      if (!gesture || gesture.id !== e.pointerId) return;
+      swipe(e);
+      if (enabled() && !gesture.moved) G.go("up");
+      gesture = null;
+    });
+    ["pointercancel", "lostpointercapture"].forEach(function (name) {
+      s.canvas.addEventListener(name, function (e) { if (gesture && gesture.id === e.pointerId) gesture = null; });
+    });
     /* 줄 바닥 무늬: 2칸짜리 그림을 칸 크기로 한 번만 만들어 둠 */
     function tile(id, u) {
       var key = id + u; if (tiles[key]) return tiles[key]; var im = I(id); if (!im || !im.ok) return null; var c = document.createElement("canvas"), n = Math.max(8, Math.round(u)); c.width = c.height = n * 2; var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
@@ -128,13 +181,15 @@
       T += dt; fx.update(dt); if (!over) { if (BOT && (bw -= dt) <= 0) { G.bot(); bw = 0.22; } G.step(dt); }
       var u = s.W / COLS, rows = s.H / u;
       cam += (Math.max(0, G.r - rows * 0.36) - cam) * Math.min(1, dt * 5);
+      cam = Math.min(cam, Math.max(0, G.r - 0.55));
       function X(x) { return x * u; } function Y(r) { return s.H - (r + 0.5 - cam) * u; }
       G.ev.forEach(function (e) {
-        if (e === "splash" || e === "cart") { L.sfx(e === "splash" ? "splash" : "hit"); H.set(G.hearts); fx.shake(0.5); fx.judge(X(L.clamp(G.x, 1, COLS - 1)), Y(G.r) - u * 0.7, "miss", ""); if (e === "splash") sp.push({ x: G.x, r: G.r, t: 0 }); api.say(e === "splash" ? "물에 빠졌어요! 풀밭에서 다시 가요." : "부딪혔어요! 풀밭에서 다시 가요.", "sad"); }
+        if (e === "splash" || e === "cart") { L.sfx(e === "splash" ? "splash" : "hit"); H.set(G.hearts); fx.shake(0.5); fx.judge(X(L.clamp(G.x, 1, COLS - 1)), L.clamp(Y(G.r) - u * 0.7, u, s.H - u), "miss", ""); if (e === "splash") sp.push({ x: G.x, r: G.r, t: 0 }); api.say(e === "splash" ? "물에 빠졌어요! 풀밭에서 다시 가요." : "부딪혔어요! 풀밭에서 다시 가요.", "sad"); }
+        if (e === "block") fx.judge(X(L.clamp(G.x, 1, COLS - 1)), L.clamp(Y(G.r) - u, u, s.H - u), "miss", "×");
         if (e === "key") { L.sfx("coin"); fx.pop(X(G.x), Y(G.r) - u * 0.5, "열쇠 +20"); fx.burst(X(G.x), Y(G.r), 6, "gold"); }
         if (e === "new" && G.best % 10 === 0) fx.judge(s.W / 2, s.H * 0.3, G.best % 20 ? "great" : "perfect", G.best + "칸!");
-        if (e === "over") { over = true; L.end(api, fx, s, G.score(), G.best + "칸을 갔어요!", "good"); }
       }); G.ev.length = 0;
+      if (G.over && !over) finish("good");
       sp.forEach(function (q) { q.t += dt; }); sp = sp.filter(function (q) { return q.t < 0.6; });
       s.hudSet("r", G.best + "칸"); s.hudSet("k", G.keys);
     }
@@ -170,9 +225,14 @@
       }
       fx.draw(c); if (T < 3.5) L.text(c, "물 위는 타고, 땅에서는 피해요!", s.W / 2, s.H * 0.14, Math.max(15, s.W / 30)); c.restore();
     }
-    if (K.ff()) { var w = 0; K.fastForward(function (dt) { if ((w -= dt) <= 0) { G.bot(); w = 0.2; } G.step(dt); G.ev.length = 0; }, K.ff()); H.set(G.hearts); cam = Math.max(0, G.r - 3); }
+    function finish(kind) {
+      if (over) return;
+      over = true; clearInput();
+      L.end(api, fx, s, G.score(), G.best + "칸을 갔어요!", kind);
+    }
+    if (K.ff()) { var w = 0; K.fastForward(function (dt) { if ((w -= dt) <= 0) { G.bot(); w = 0.2; } if (!G.over) G.step(dt); G.ev.length = 0; }, K.ff()); H.set(G.hearts); cam = Math.max(0, G.r - 3); }
     var loop = K.loop(function (dt) { update(dt); draw(); }); api.cleanup(function () { loop.stop(); });
-    api.timer(DUR, function (l) { if (l === 10) api.say("10초 남았어요!", "point"); }, function () { if (over) return; over = true; L.end(api, fx, s, G.score(), G.best + "칸을 갔어요!", "clear"); });
+    api.timer(DUR, function (l) { if (l === 10) api.say("10초 남았어요!", "point"); }, function () { finish("clear"); });
     api.say("연잎·통나무·나룻배를 타고, 수레와 자전거는 피해요!", "point");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_lily = run;
