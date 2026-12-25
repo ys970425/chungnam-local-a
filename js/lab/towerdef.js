@@ -44,7 +44,7 @@
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const [count,label]=sheets[name],id="v13_"+name;
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -83,7 +83,7 @@
       lengths.push(lengths[i]+Math.hypot(x-path[i][0],y-path[i][1]));
     });
     const prices=[30,22,38],names=["허수아비","울타리","물뿌리개"],waves=[5,7,10][lv];
-    let money=84-lv*8,lives=6-lv,wave=0,choice=0,remaining=0,wait=0,think=.6,rest=8,msg="번호를 골라 설치하세요",hint=0;
+    let money=84-lv*8,lives=6-lv,wave=0,choice=0,remaining=0,wait=0,think=.6,rest=8,msg="빈 자리를 눌러 설치하세요",hint=0;
     const tools=sites.map(()=>null),herd=[];
     // The same transform is used for touch, bots and the painted board.
     const fieldHeight=()=>Math.min(H,704);
@@ -174,7 +174,15 @@
       });
       sites.forEach(([x,y],i)=>{
         const o=tools[i];
-        if(!o)button(v,x,fieldY(y),92,70,"＋ "+(i+1));
+        if(!o){   // 12-25 빈 자리: 땅 위 반투명 동그라미 + 고른 도구 흐린 그림(글자 없음)
+          const c=v.c,cy=fieldY(y),r=34*scale+8,pulse=.5+.5*Math.sin(g.t*3+i);
+          c.save();
+          c.fillStyle="rgba(255,244,190,"+(.18+.1*pulse)+")";
+          c.beginPath();c.ellipse(x,cy+r*.35,r,r*.55,0,0,Math.PI*2);c.fill();
+          c.lineWidth=3;c.setLineDash([8,6]);c.strokeStyle="rgba(255,250,215,"+(.55+.3*pulse)+")";c.stroke();
+          c.restore();
+          art(v,"td_towers",x,cy,58,58,choice,.38);
+        }
         else{
           const d=o.glow>g.t?83:73;
           art(v,"td_towers",x,fieldY(y),d,d,o.kind);
@@ -191,7 +199,15 @@
       const infoY=H>1024?fieldY(0)-42:fieldY(109);
       v.box(158,infoY-21,584,42,"#132338ed");
       v.label(hint>0?msg:["한 마리 집중","무리 속도 감소","여러 마리 물 뿌리기"][choice]+" · 설치한 곳을 누르면 강화",450,infoY,H>950?30:24);
-      names.forEach((s,i)=>button(v,112+i*225,.9*H,212,.13*H,s+" "+prices[i],choice===i));
+      names.forEach((s,i)=>{   // 12-25 도구 단추에 도구 그림(v13_td_towers)
+        const bx=112+i*225,bh=.13*H,d=Math.min(bh*.86,82),hasArt=!!window.ASSET_MANIFEST.v13_td_towers;
+        button(v,bx,.9*H,212,bh,"",choice===i);
+        if(hasArt){
+          art(v,"td_towers",bx-58,.9*H,d,d,i);
+          v.label(s,bx+34,.9*H-bh*.17,Math.min(H>950?30:24,bh*.3),choice===i?"#fff4ad":"#fff");
+          v.label("엽전 "+prices[i],bx+34,.9*H+bh*.2,Math.min(H>950?26:20,bh*.26),"#f3d177");
+        }else v.label(s+" "+prices[i],bx,.9*H,Math.min(H>950?34:26,212/(s.length+3.7),bh*.56),choice===i?"#fff4ad":"#fff");
+      });
       button(v,787,H*.9,212,.13*H,rest>0?"출발 "+Math.ceil(rest):"남음 "+(herd.length+remaining),rest>0);
     };
     const draw=g.draw;
