@@ -29,10 +29,17 @@
     var unkey = K.keys({ _hold: true, ArrowLeft: hk("l"), ArrowRight: hk("r"), ArrowUp: hk("u"), ArrowDown: hk("d"),
       a: hk("l"), d: hk("r"), w: hk("u"), s: hk("d"), A: hk("l"), D: hk("r"), W: hk("u"), S: hk("d") });
     api.cleanup(unkey);
+    function releaseInput() { keys.l = keys.r = keys.u = keys.d = 0; P.down = false; P.taps.length = 0; goal = null; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
 
     var hero = { x: 0.5, y: 0.6, dx: 0, dy: 1, moving: false, stun: 0, pick: 0 };   // 0~1 좌표
     var walker = K.heroWalker({ dir: "down" });   // 9차 [6]: 바라보는 방향 기억
-    var arrived = true;   // 화면을 눌러 걸을 때 목표에 닿았는지(닿은 뒤 조금 더 멀어져야 다시 걸음 — 제자리 흔들림 없음)
+    var goal = null, arrived = true;   // 화면을 눌러 걸을 때 목표에 닿았는지(닿은 뒤 조금 더 멀어져야 다시 걸음 — 제자리 흔들림 없음)
     var apples = [], T = 0, score = 0, got = 0, combo = 0, lastPick = -9, spawnT = 0, over = false;
     var diffLog = [];
 
@@ -41,10 +48,10 @@
     function spawn() {
       var d = D();
       var r = Math.random();
-      var bugP = K.lerp(0.12, 0.4, d), goldP = 0.07;
+      var bugP = T < 3 ? 0 : T < 10 ? 0.1 : K.lerp(0.12, 0.4, d), goldP = 0.07;
       var kind = r < bugP ? "bug" : r < bugP + goldP ? "gold" : "apple";
       for (var tries = 0; tries < 12; tries++) {
-        var x = 0.07 + Math.random() * 0.86, y = 0.1 + Math.random() * 0.82;
+        var x = 0.07 + Math.random() * 0.86, y = 0.19 + Math.random() * 0.73;
         var far = Math.hypot((x - hero.x) * s.W, (y - hero.y) * s.H) > base() * 0.22;
         var free = apples.every(function (a) { return Math.hypot((a.x - x) * s.W, (a.y - y) * s.H) > base() * 0.1; });
         if (far && free) {
@@ -58,11 +65,12 @@
       a.dead = true;
       var px = a.x * s.W, py = a.y * s.H;
       if (a.kind === "bug") {
-        score = Math.max(0, score - 40);
+        var loss = Math.min(score, 40);
+        score -= loss;
         combo = 0;
         hero.stun = 0.7;
         fx.burst(px, py, 5, "ink");
-        fx.judge(px, py - 34, "miss", "-40");
+        fx.judge(px, py - 34, "miss", loss ? "-" + loss : "");
         fx.shake(0.8);
         api.shake();
         api.toast("벌레 사과는 피해요", false);
@@ -93,12 +101,20 @@
       if (spawnT <= 0) { if (apples.length < maxOn) spawn(); spawnT = K.lerp(1.3, 0.5, d); }
       // 토끼 움직임
       var vx = keys.r - keys.l, vy = keys.d - keys.u;
-      if (P.down) {
-        var tx = P.x / s.W - hero.x, ty = P.y / s.H - hero.y;
+      if (P.taps.length) {
+        goal = P.taps.pop();
+        P.taps.length = 0;
+        arrived = false;
+      }
+      if (P.down) goal = { x: P.x, y: P.y };
+      if (vx || vy) goal = null;
+      if (goal) {
+        var tx = U.clamp(goal.x / s.W, 0.08, 0.92) - hero.x;
+        var ty = U.clamp(goal.y / s.H, 0.17, 0.95) - hero.y;
         var dist = Math.hypot(tx * s.W, ty * s.H);
         // 9차 [6]: 목표에 닿으면(0.03) 멈추고, 0.06 넘게 멀어져야 다시 걸음
         if (arrived ? dist > base() * 0.06 : dist > base() * 0.03) { arrived = false; vx = tx * s.W / dist; vy = ty * s.H / dist; }
-        else arrived = true;
+        else { arrived = true; goal = null; }
       } else arrived = true;
       var len = Math.hypot(vx, vy);
       hero.moving = len > 0 && hero.stun <= 0;
@@ -106,14 +122,14 @@
       if (hero.pick > 0) hero.pick -= dt;
       if (hero.moving) {
         var sp = base() * 0.62;
-        hero.x = U.clamp(hero.x + vx / len * sp * dt / s.W, 0.04, 0.96);
-        hero.y = U.clamp(hero.y + vy / len * sp * dt / s.H, 0.08, 0.95);
+        hero.x = U.clamp(hero.x + vx / len * sp * dt / s.W, 0.08, 0.92);
+        hero.y = U.clamp(hero.y + vy / len * sp * dt / s.H, 0.17, 0.95);
         hero.dx = vx; hero.dy = vy;
       }
       walker.update(vx, vy, hero.moving, dt, 1);
       if (run.trace) run.trace.push(walker.pose().id + (walker.pose().flip ? "<" : ">") + walker.dir);
       // 사과
-      var bugSpeed = d > 0 ? K.lerp(0.05, 0.24, d) * base() : 0;
+      var bugSpeed = T >= 10 && d > 0 ? K.lerp(0.05, 0.24, d) * base() : 0;
       apples.forEach(function (a) {
         a.t += dt;
         if (a.kind === "bug" && bugSpeed > 0 && a.t > 0.6) {
@@ -123,7 +139,7 @@
         }
         if (a.t > a.life) a.dead = true;
         var hit = Math.hypot((a.x - hero.x) * s.W, (a.y - (hero.y - 0.02)) * s.H) < base() * 0.075;
-        if (!a.dead && hit && a.t > 0.25) pickUp(a);
+        if (!a.dead && hit && hero.stun <= 0 && a.t > 0.25) pickUp(a);
       });
       apples = apples.filter(function (a) { return !a.dead; });
       fx.update(dt);
@@ -154,7 +170,7 @@
       fx.draw(ctx);
       ctx.restore();
       if (T < 2.5) K.text(ctx, "잘 익은 사과를 따요! 벌레 사과는 피해요", W / 2, H * 0.08, Math.round(Math.max(16, W / 34)));
-      if (K.at(T, 10)) K.text(ctx, "벌레 사과가 기어 와요!", W / 2, H * 0.08, Math.round(Math.max(16, W / 30)), { color: "#FFB4A8" });
+      if (T >= 10 && T < 11) K.text(ctx, "벌레 사과가 기어 와요!", W / 2, H * 0.08, Math.round(Math.max(16, W / 30)), { color: "#FFB4A8" });
     }
 
     if (K.ff()) K.fastForward(update, K.ff());
@@ -176,7 +192,7 @@
     cfg = cfg || {};
     var d = K.ramp(t, { easy: cfg.easySec || 10, ramp: cfg.rampSec || 40 });
     return { k: +(1 / K.lerp(1.3, 0.5, d)).toFixed(2), gap: +K.lerp(1.3, 0.5, d).toFixed(2), life: +K.lerp(6.5, 3.2, d).toFixed(1),
-             bug: +K.lerp(0.12, 0.4, d).toFixed(2), bugSpeed: d > 0 ? +K.lerp(0.05, 0.24, d).toFixed(2) : 0, maxOn: Math.round(K.lerp(4, 9, d)) };
+             bug: +K.lerp(0.12, 0.4, d).toFixed(2), bugSpeed: t >= 10 && d > 0 ? +K.lerp(0.05, 0.24, d).toFixed(2) : 0, maxOn: Math.round(K.lerp(4, 9, d)) };
   };
   window.MissionTemplates = window.MissionTemplates || {};
   window.MissionTemplates.orchard = run;

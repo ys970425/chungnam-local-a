@@ -114,6 +114,7 @@
     }
 
     function doAction(type) {
+      if (K.paused || ended) return;
       if (state === "ready") { state = "play"; api.say("방향이 맞으면 '오르기', 꺾이면 '방향 바꾸기'!", "point"); }
       if (state !== "play") return;
       if (boostActive) { facing = stairs[n + 1].x - stairs[n].x; step(); return; }
@@ -129,13 +130,14 @@
       gauge = Math.min(C.GAUGE_MAX, gauge + C.GAUGE_PER_STEP);
       K.sfx("tick");
       var st = stairs[n];
-      var gotAll = false;
+      var gotAll = false, picked = false;
       if (st.letter >= 0) {
         var li = st.letter;
         st.letter = -1;
         if (!collected[li] && !boostActive) {
           collected[li] = true;
           gotCount++;
+          picked = true;
           letters.fill(li);
           fx.burst(sx(st.x), sy(n) - 30, 8, "gold");
           fx.judge(sx(st.x), sy(n) - 60, "great", "'" + WORD[li] + "'");
@@ -143,9 +145,9 @@
           gotAll = gotCount >= WORD.length;
         }
       }
-      if (n % 10 === 0) fx.judge(sx(st.x), sy(n) - 50, "good", n + "계단");
+      if (n % 10 === 0 && !picked) fx.judge(sx(st.x), sy(n) - 50, "good", n + "계단");
       lastStepAt = clock();
-      s.hudSet("n", n + "계단");
+      s.hudSet("n", n + "계단", GOAL - n <= 10 ? "good" : "");
       if (gotAll) startBoost();
       if (n >= GOAL) end(true);
     }
@@ -204,7 +206,9 @@
     btnTurn.addEventListener("pointerdown", function (e) { e.preventDefault(); doAction("turn"); });
     btnClimb.addEventListener("pointerdown", function (e) { e.preventDefault(); doAction("climb"); });
     [btnTurn, btnClimb].forEach(function (b) {
-      b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doAction(b === btnTurn ? "turn" : "climb"); } });
+      b.style.paddingInline = "4px";
+      b.style.wordBreak = "keep-all";
+      b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (e.repeat) return; doAction(b === btnTurn ? "turn" : "climb"); } });
     });
     s.canvas.addEventListener("pointerdown", function (e) {
       e.preventDefault();
@@ -281,13 +285,13 @@
       T = ffs; rx = stairs[n].x; ry = n; camX = rx; camY = ry;
     }
     var loop = K.loop(function (dt) {
-      T += dt;
+      if (state !== "ready") T += dt;
       if (state === "play") {
         if (boostActive) {
           boostTime -= dt;
           if (boostTime <= 0) endBoost();
         } else if (clock() >= graceUntil) {
-          gauge -= drainRate(n) * dt;
+          gauge -= drainRate(n) * dt * (0.7 + 0.3 * Math.min(1, T / 10));
           if (gauge <= 0) { gauge = 0; fail(); }
         }
       }
