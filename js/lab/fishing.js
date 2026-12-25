@@ -39,7 +39,7 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[1,"그림자"]};
+  const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[5,"그림자"]};   // 12-25: 그림자 = 물고기 5종과 같은 순서 실루엣
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
@@ -133,7 +133,7 @@
       art(v,"fish_rod",221,H*.45,351,184,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
       if(phase==="wait"||phase==="dip"){
         const b=bob();
-        art(v,"fish_shadow",503+310*clamp((bite-age)/3),y+92+7*Math.sin(age*5),139,55,0,.72);
+        art(v,"fish_shadow",503+310*clamp((bite-age)/3),y+92+7*Math.sin(age*5),139,55,kind,.72);
         art(v,"fish_bobber",505+Math.sin(age*20)*b*2,y+16*b,55,125,b);
       }
       if(match){

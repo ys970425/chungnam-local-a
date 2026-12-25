@@ -34,6 +34,13 @@ SRC = {
     "ns_items": ("한국 먹거리 다섯 칸 픽셀 아트-12", 1, 5, "alpha"),
     "ns_marks": ("바위와 호숫가 산책로 전망대-17", 1, 3, "alpha"),
     "ns_mini": ("호수와 딸기 온실의 섬 미니어처-14", 1, 1, "alpha"),
+    # 12-25 오후 이름 붙은 그림(크림 바탕 → out)
+    "fbob": ("v13_fish_bobber", 1, 4),
+    "frod": ("v13_fish_rod", 1, 5, "all"),   # 대와 줄 사이에 갇힌 크림 바탕도 지움
+    "fspec": ("v13_fish_species", 2, 5),
+    "ffx": ("v13_fish_fx", 1, 3),   # all 로 하면 물보라 흰 거품까지 지워짐 → out(물결 고리는 안쪽 크림이 남아 안 씀)
+    "bpl": ("v13_birds_player", 1, 4),
+    "bfl": ("v13_birds_flock", 1, 4),
 }
 # 칸마다 따로 저장(청양·논산 게임은 낱장 이름으로 부름): 시트 열쇠 → 이름들(칸 순서)
 SPLIT = {
@@ -79,6 +86,15 @@ STRIPS = {
     "asan_onsen": ("onsen", [1], "bottom"),
     "asan_shield": ("power", [0], "center"),
     "asan_wing": ("power", [3], "bottom"),
+    # 당진 · 왜목마을 낚시왕(fishing): 찌 = 가만·까딱·쑥·잠김 / 낚싯대 5칸 중 곧음·조금·많이 휨 / 물고기 5 / 그림자 = 같은 순서 실루엣 5
+    "fish_bobber": ("fbob", [0, 1, 2, 3], "keep"),
+    "fish_rod": ("frod", [0, 2, 4], "keep"),
+    "fish_species": ("fspec", [0, 1, 2, 3, 4], "center"),
+    "fish_shadow": ("fspec", [5, 6, 7, 8, 9], "center"),
+    "fish_fx": ("ffx", [0], "center"),   # 물보라만. 물결 고리(안쪽 크림이 바탕색과 같아 깨끗이 못 지움)·셋째 칸(글상자 틀)은 쓰지 않음
+    # 서산 · 철새(birds): 가창오리 4 · 큰기러기 4 (날갯짓)
+    "birds_player": ("bpl", [0, 1, 2, 3], "keep"),
+    "birds_flock": ("bfl", [0, 1, 2, 3], "keep"),
 }
 # 배경(불투명 한 장): 이름 → (파일 이름 일부, 자르기 함수 이름 또는 None)
 BGS = {
@@ -99,6 +115,14 @@ BGS = {
     "ns_bg_lake": ("탑정호 호숫가와 먼 나무다리-18", None),
     "ns_bg_market": ("딸기와 곶감 가득한 논산 시장-19", None),
     "ns_bg_farm": ("논산 딸기밭의 따스한 온실길-16", None),
+    # 12-25 오후 이름 붙은 그림: 입구 8곳(home 문·파노라마), 낚시·철새 배경
+    "entry_seosan": ("v13_entry_seosan", None), "entry_geumsan": ("v13_entry_geumsan", None),
+    "entry_boryeong": ("v13_entry_boryeong", None), "entry_dangjin": ("v13_entry_dangjin", None),
+    "entry_taean": ("v13_entry_taean", None), "entry_buyeo": ("v13_entry_buyeo", None),
+    "entry_seocheon": ("v13_entry_seocheon", None), "entry_gongju": ("v13_entry_gongju", None),
+    "fish_bg": ("v13_fish_bg", None),
+    "birds_bg_far": ("v13_birds_bg_far", None),
+    "birds_bg_mid": ("v13_birds_bg_mid", "alpha"),   # 위쪽이 투명(하늘 자리) → 투명 그대로 저장
 }
 
 
@@ -140,7 +164,7 @@ def open_src(part):
     return Image.open(os.path.join(IN, fs[0])).convert("RGBA")
 
 
-_cells = {}
+_cells = {}; _offs = {}
 def cells(key):
     """시트를 칸별 진짜 픽셀 그림으로: {칸 번호: (그림, 가짜픽셀 크기)}"""
     if key in _cells: return _cells[key]
@@ -177,6 +201,7 @@ def cells(key):
             for y, a, b in c[7]:
                 for x in range(a, b): mp[x - x0, y - y0] = 255
         q.paste(im.crop((x0, y0, x1, y1)), (0, 0), m); q.putalpha(m); pieces[i] = q
+        _offs[(key, i)] = (x0 - (i % cols) * tw, y0 - (i // cols) * th)   # 칸 안 원래 자리(keep 맞춤용, 원본 픽셀)
     # 한 시트는 한 화가가 같은 픽셀 크기로 그린 것 → 칸마다 잰 값의 중앙값 하나로 모두 맞춤(칸끼리 크기가 어긋나지 않게)
     pers = sorted(measure(q) for q in pieces.values()); per = pers[len(pers) // 2]
     for i, q in pieces.items():
@@ -203,9 +228,17 @@ def strip(name):
     miss = [i for i in idx if i not in cs]
     if miss: print(name, "칸 없음", miss); return
     pers = sorted(cs[i][1] for i in set(idx)); per = pers[len(pers) // 2]
-    W = max(cs[i][0].width for i in idx); H = max(cs[i][0].height for i in idx)
-    S = Image.new("RGBA", (W * len(idx), H))
+    if align == "keep":   # 칸 안 원래 자리 그대로(찌 물높이·새 몸통이 프레임마다 흔들리지 않게)
+        off = {i: (round(_offs[(key, i)][0] / per), round(_offs[(key, i)][1] / per)) for i in idx}
+        mx = min(o[0] for o in off.values()); my = min(o[1] for o in off.values())
+        W = max(off[i][0] - mx + cs[i][0].width for i in idx); H = max(off[i][1] - my + cs[i][0].height for i in idx)
+        S = Image.new("RGBA", (W * len(idx), H))
+        for n, i in enumerate(idx): S.paste(cs[i][0], (n * W + off[i][0] - mx, off[i][1] - my))
+    else:
+        W = max(cs[i][0].width for i in idx); H = max(cs[i][0].height for i in idx)
+        S = Image.new("RGBA", (W * len(idx), H))
     for n, i in enumerate(idx):
+        if align == "keep": break
         g = cs[i][0]; x = n * W + (W - g.width) // 2; y = H - g.height if align == "bottom" else (H - g.height) // 2
         S.paste(g, (x, y))
     k = max(2, round(per)); S = S.resize((S.width * k, S.height * k), Image.NEAREST)
@@ -234,7 +267,7 @@ def bg(name):
     S = Image.new("RGBA", (W * len(done), H))
     for n, (g, _) in enumerate(done): S.paste(g.resize((W, H), Image.NEAREST) if g.size != (W, H) else g, (n * W, 0))
     k = max(1, round(per)); S = S.resize((S.width * k, S.height * k), Image.NEAREST)
-    S.convert("RGB").save(os.path.join(OUT, name + ".png"), optimize=True); print("%-16s 배경 가짜픽셀 %.2f 진짜 %dx%d ×%d → %dx%d" % (name, per, W, H, k, S.width, S.height))
+    (S if how == "alpha" else S.convert("RGB")).save(os.path.join(OUT, name + ".png"), optimize=True); print("%-16s 배경 가짜픽셀 %.2f 진짜 %dx%d ×%d → %dx%d" % (name, per, W, H, k, S.width, S.height))
 
 
 if __name__ == "__main__":

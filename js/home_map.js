@@ -245,7 +245,8 @@
     var m = MISSIONS[id] || {};
     cur = r;
     lastFocus = document.activeElement;
-    var gp = P("gate_" + id);
+    // 12-25: 새 입구 그림이 있으면 그것(v13_entry_*, 청양·논산계룡은 v13_cy/ns_entry), 없으면 예전 gate_*
+    var gp = P("v13_entry_" + id) || P({ cheongyang: "v13_cy_entry", nonsan_gyeryong: "v13_ns_entry" }[id] || "gate_" + id) || P("gate_" + id);
     gateBg.style.backgroundImage = gp ? "url(\"" + gp + "\")" : "";
     gateBg.classList.toggle("gray-need", !gp);
     gateBg.textContent = gp ? "" : "그림 필요: gate_" + id;

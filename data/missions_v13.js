@@ -73,7 +73,9 @@
   }
   function card(t, x, g, pos, url, src) { return { title: t, text: x, img: g, pos: pos, url: url, src: src }; }
   function add(id, o) {
-    M[id] = { storyTitle: o.story, intro: o.intro, panoramaBg: "gate_" + id, rounds: o.rounds,
+    // 12-25: 입구 8곳은 새 그림(v13_entry_*), 나머지는 예전 gate_*
+    var entry13 = ["seosan", "geumsan", "boryeong", "dangjin", "taean", "buyeo", "seocheon", "gongju"].indexOf(id) >= 0;
+    M[id] = { storyTitle: o.story, intro: o.intro, panoramaBg: (entry13 ? "v13_entry_" : "gate_") + id, rounds: o.rounds,
       ending: { story: o.end + " " + o.rounds.map(function (r) { return r.fact; }).join(" "), more: o.more } };
   }
 
