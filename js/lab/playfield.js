@@ -15,6 +15,8 @@
       var g=create(L.lv(cfg),L.rng(L.seed())),bot=L.bot(),fx=K.fx6();
       var s=K.stage6(api,{aspect:0.73,aspectPhone:1.24,flex:1,flexPhone:1.25});
       var art=K.sprites(images.split(" ")),keys={},target=null,click=null,over=false,ticks=0;
+      // 12-25 밤: v13 그림 대신 쓰는 그림(js/lab/alias13.js)도 미리 불러옴(READY 전에 다 와 있게, 글자 상자가 잠깐 보이지 않게)
+      images.split(" ").forEach(function(id){var a=id.indexOf("v13_")===0&&window.v13Alias&&window.v13Alias(id.slice(4));if(a)[].concat(a[0]).forEach(function(x){K.image(x);});});
       var c=s.ctx,cache=document.createElement("canvas"),last="";
       var v={c:c,w:900,h:660};
       v.pic=function(name,x,y,w,h,alpha){

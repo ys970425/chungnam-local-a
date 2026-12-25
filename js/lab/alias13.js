@@ -6,6 +6,16 @@ window.V13_ALIAS = {
   mud_tgt_crab: ["v12_mud_tgt_crab", 1],
   mud_tgt_kijogae: ["v12_mud_tgt_kijogae", 1],
   mud_tgt_gim: ["v12_mud_gim", 1],
+  // 12-25 밤 [17]: 보령 진흙 던지기 나머지 — 10·12차 그림(칸마다 다른 그림이면 [그림들], 1)
+  mud_tgt_oyster: ["v12_mud_shells", 1],   // 굴 그림이 없어 조개 더미로 임시(필요그림_목록)
+  mud_bg: ["v10_mud_festival_bg", 1],
+  mud_bonus: ["v10_balloon_red", 1],
+  mud_ball: ["v10_mud_ball", 1],
+  mud_splat: ["v10_mud_splat", 1],
+  mud_star: ["v12_mud_sparkle", 1],
+  mud_ring: ["v10_ring_yellow", 1],
+  mud_arrow: ["v12_mt_arrow_s", 1],   // 왼쪽을 보는 그림 → 게임에서 뒤집어 그림
+  mud_hand: [["v10_hand_hold", "v10_hand_hold", "v10_hand_throw"], 1],
   // 금산 인삼 상자 배달(소코반): 상자 = 인삼 상자, 바닥 = 창고 바닥, 배달원 = 기준 토끼
   soko_box: ["v12_rg_crate_2", 1],
   soko_floor: ["v10_tex_floor", 1],
@@ -21,5 +31,6 @@ window.v13Alias = function (name) {
   var M = window.ASSET_MANIFEST || {};
   if (M["v13_" + name]) return null;
   var a = (window.V13_ALIAS || {})[name];
+  if (a && Array.isArray(a[0])) return a[0].every(function (id) { return M[id]; }) ? a : null;
   return a && M[a[0]] ? a : null;
 };

@@ -100,6 +100,14 @@
   add("towerdef.b1", "허수아비 30", "Scarecrow 30");
   add("towerdef.b2", "울타리 22", "Fence 22");
   add("towerdef.b3", "물뿌리개 38", "Sprinkler 38");
+  add("soko.how", "화살표로 밀기 / 번호 같은 칸에 넣기 / 막히면 처음부터", "Push with arrows / Match the numbers / Start over if stuck");
+  add("soko.s2", "번호 같은 칸에 넣기", "Match the numbers");
+  add("soko.s3", "막히면 처음부터", "Start over if stuck");
+  add("soko.s2b", "번호·색 같은 칸에 밀기", "Push to the same number and color");
+  add("soko.reset", "처음부터", "Start over");
+  add("soko.howto", "상자는 한 번에 하나씩 밀어요. 번호와 색이 같은 주문 칸에 넣어요. 막히면 ‘처음부터’를 눌러요. 5판을 다 배달하면 바로 끝나요.", "Push one crate at a time into the order spot with the same number and color. Press ‘Start over’ if stuck. Deliver all 5 rounds to finish right away.");
+  add("fmt.soko", "{a}/{b}판   ·   배달 완료 {c}/{d}   ·   {n}초", "Round {a}/{b}   ·   Delivered {c}/{d}   ·   {n}s");
+  add("towerdef.howto", "아래에서 허수아비·울타리·물뿌리개를 고르고 땅의 빈 자리(동그라미)에 놓아요. 놓은 곳을 다시 누르면 강화돼요. 준비가 되면 출발을 눌러요. 동물은 다치지 않고 놀라서 돌아가요.", "Pick a scarecrow, fence or sprinkler below and place it on an empty spot (circle) on the ground. Tap it again to upgrade. Press Start when ready. The animals aren't hurt — they just get startled and go back.");
   add("ns_pipes.start", "출발", "Start");
   add("ns_pipes.goal", "도착", "Goal");
   add("ns_pipes.hint", "여기서 출발 → 전망대까지 이어요", "Start here → connect to the lookout");

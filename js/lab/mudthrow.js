@@ -44,10 +44,16 @@
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0;   // 12-25 alias13.js
+    const id=al?(Array.isArray(al[0])?al[0][Math.min(Math.floor(index),al[0].length-1)]:al[0]):"v13_"+name;
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
-    if(im && im.ok){
+    if(al && im && im.ok){   // 12-25 밤: 대신 쓰는 그림은 비율을 지켜(배경은 꽉 채우고, 물건은 칸 안에 맞춤)
+      const s=(name.includes("bg")?Math.max:Math.min)(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;
+      c.imageSmoothingEnabled=im.width>dw;
+      if(name.includes("bg")){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
+      c.drawImage(im,x-dw/2,y-dh/2,dw,dh);
+    }else if(im && im.ok){
       const sw=im.width/count;
       // Prevent adjacent frames bleeding at fractional scale.
       c.imageSmoothingEnabled=sw>w;
@@ -157,12 +163,15 @@
     g.step=function(dt,k){
       g.t+=dt;
       if(!k.auto){
-        if(held && k.target&&!m.ball)m.a=clamp(Math.atan2((k.target.x/900-.5)/.82,Math.max(.09,.89-k.target.y/H)),-1,1);
+        // 12-25 밤 [17]: 누른 곳 방향으로 던짐(짧게 톡 눌러도 그 자리 방향). 조준하지 않았으면 정면(던질 때마다 정면으로 돌아옴)
+        const aimAt=p=>clamp(Math.atan2((p.x/900-.5)/.82,Math.max(.09,.89-p.y/H)),-1,1);
+        if(k.click&&!m.ball&&!m.held)m.a=aimAt(k.click);
+        if(held && k.target&&!m.ball)m.a=aimAt(k.target);
         else m.a=clamp(m.a+k.x*dt*1.25,-1,1);
         if(held||keys.has("Space")||k.click){
           if(!m.held&&!m.ball)sound("tap");
           m.start();
-        }else if(m.held){m.release();sound("whoosh");}
+        }else if(m.held){m.release();m.a=0;sound("whoosh");}
       }
       const hit=m.step(dt);
       if(hit)sound(hit.hit?"splash":"miss");
@@ -187,7 +196,7 @@
         }
         art(v,"mud_ring",p.x*900,p.y*H,59,38,0,.49);
         const t=arc(m.a,d,.20),c=v.c;
-        c.save();c.translate(t.x*900,t.y*H);c.rotate(Math.atan2((t.y-.89)*H,(t.x-.5)*900));
+        c.save();c.translate(t.x*900,t.y*H);c.rotate(Math.atan2((t.y-.89)*H,(t.x-.5)*900)+(window.ASSET_MANIFEST.v13_mud_arrow?0:Math.PI));   // 대신 쓰는 화살은 왼쪽을 봄 → 뒤집음
         art(v,"mud_arrow",0,0,60,32);c.restore();
         v.label((10*d).toFixed(1)+"m",623,H*.87,34,"#fff892");
       }else{
