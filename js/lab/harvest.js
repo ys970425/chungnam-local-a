@@ -1,139 +1,153 @@
-/* 당진 · 합덕제 풍년 주사위 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
-  const card = {
+  const card={
   "extraGame": true,
   "soft": "dangjin",
   "title": "합덕제 풍년 주사위",
-  "icon": "v12_irr_field_wet",
-  "rule": "주사위를 굴려 모든 논을 황금빛으로!",
-  "how": "날씨에 따라 받은 물을 논마다 한 턴에 한 번씩 나눠 주세요. 네 번 물을 받으면 황금 논이 돼요.",
+  "rule": "내일 예보를 보고 오늘의 논을 지켜요.",
+  "how": "주사위 굴리기 / 대비 카드 선택 / 필요한 논 누르기",
   "fact": "합덕제는 조선 3대 저수지 중 하나이고, 세계 관개시설물 유산에 올랐어요.",
+  "icon": "v13_harvest_weather",
   "steps": [
     [
       "tap",
-      "날씨 주사위"
+      "주사위 굴리기"
     ],
     [
       "tap",
-      "논에 물 주기"
+      "대비 카드 선택"
     ],
     [
       "tap",
-      "골고루 키우기"
+      "필요한 논 누르기"
     ]
   ],
   "items": [
     [
-      "v10_gi_star",
-      "맑음"
+      "v13_harvest_weather",
+      "날씨"
     ],
     [
-      "v10_road_cloud",
-      "흐림"
+      "v13_harvest_field",
+      "논"
     ],
     [
-      "v12_irr_drop",
-      "비"
+      "v13_harvest_cards",
+      "대비"
     ]
   ]
 };
-  LabKit.playfield("harvest",card,"v12_irr_field_wet v10_gi_star v10_road_cloud v12_irr_drop v10_irr_bg v12_irr_field_dry v10_irr_sprout v10_fx_sparkle_gold",function(lv,rng){
-    let targets=[];
-    function button(v,id,x,y,w,h,label,active=false,size=26){
-      const c=v.c;
-      c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,14);
-      c.fillStyle=active?"#9c501d":"#192846ed";c.fill();
-      c.lineWidth=active?5:3;c.strokeStyle=active?"#fff588":"#edc885";c.stroke();
-      if(label)v.label(label,x,y,size,active?"#fff39a":"#fff8ec");
-      targets.push({id,x,y,w,h});
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"harvest_weather":[6,"날씨"],"harvest_field":[5,"논"],"harvest_cards":[6,"대비"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
     }
-    function hit(p){
-      if(!p)return null;
-      const b=targets.find(b=>Math.abs(p.x-b.x)<=b.w/2 && Math.abs(p.y-b.y)<=b.h/2);
-      return b?b.id:null;
+    c.restore();
+  }
+  L.playfield("harvest",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
     }
-    function shuffle(a){
-      for(let i=a.length-1;i>0;i--){
-        const j=Math.floor(rng()*(i+1));
-        [a[i],a[j]]=[a[j],a[i]];
-      }
-      return a;
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
-    const gold=MissionKit.image("v10_irr_bg");
-    const n=lv+3,limit=[8,9,9][lv],g={t:0},plots=Array(n).fill(0);
-    const weather=["맑음","흐림","비"],icons=["v10_gi_star","v10_road_cloud","v12_irr_drop"];
-    const amount=[[2,3,3],[1,2,3],[1,2,4]][lv];
-    // 세 날에 한 번씩 각 날씨가 돌아오도록 순서와 주사위 눈을 섞는다.
-    let bag=[],turn=0,water=0,sky=0,face=0,roll=0,wait=0,next=1,note="",effect=0,last=-1;
-    const wet=new Set();
-    function choices(){
-      return plots.map((p,i)=>i).filter(i=>plots[i]<4&&!wet.has(i));
+    const weather=["맑음","비","흐림","센바람","가뭄","장마"],effect=["성장 +1 · 물 −1","물 +1","새가 벼를 노려요","안 묶으면 쓰러져요","물 −2","물 +2 · 넘침 주의"];
+    const actions=["물꼬 열기","물꼬 닫기","둑 쌓기","볏단 묶기","허수아비","거름"],tips=["저수지 1 → 물 +2","비 차단 · 물 −1","넘침 방지","바람 방지","새 막기","성장 +2"];
+    const n=3+lv,days=[15,16,17][lv],fields=Array.from({length:n},()=>({water:2,rice:0}));
+    let turn=0,tank=10-lv*2,now=0,next=1,hand=[],choice=-1,roll=0,think=0,notice="주사위를 눌러 오늘을 확인해요";
+    const complete=()=>fields.filter(p=>p.rice===4).length;
+    function deal(){
+      now=next;next=Math.floor(rng()*6);
+      const counter=[0,1,4,3,0,2][now];
+      hand=[counter,counter===0?5:0];
+      if(lv<2||turn%2===0)hand.push([2,5,5,5,3,1][now]);
+      if(rng()<.5)hand.reverse();
+      choice=-1;roll=.55;notice=effect[now];sound("tick");
     }
-    function finish(){
-      const sum=plots.reduce((a,b)=>a+b,0);
-      g.win=sum===4*n;g.done=true;
-      g.points=g.win?1000:Math.floor(800*sum/(4*n));
-      g.result="황금 논 "+plots.filter(p=>p===4).length+" / "+n+"칸 · "+turn+"턴\n"+card.fact;
+    function resolve(i){
+      const p=fields[i],a=hand[choice];
+      if(p.rice===4)return;
+      if(a===0){if(!tank){notice="저수지가 비었어요";return;}tank--;p.water+=2;}
+      if(a===1)p.water=Math.max(1,p.water-2);
+      if(a===5)p.rice+=2;
+      if(now===1||now===5)tank++;
+      fields.forEach((q,j)=>{
+        if(q.rice===4&&j!==i)return;
+        const protect=i===j?a:-1;
+        if(protect!==1)q.water+=[-1,1,0,0,-2,2][now];
+        const damage=q.water<=0 || (q.water>4&&protect!==2) || (now===3&&protect!==3) || (now===2&&protect!==4);
+        q.rice=clamp(q.rice+(damage?-1:now===0?2:1),0,4);
+        q.water=clamp(q.water,0,protect===2?3:4);
+      });
+      turn++;hand=[];choice=-1;sound("pop");notice="다음 날 주사위를 굴려요";
     }
-    g.step=function(dt,key){
-      g.t+=dt;effect=Math.max(0,effect-dt*2);
-      if(roll>0){
-        roll-=dt;
-        if(roll<=0){water=amount[sky];note=weather[sky]+" · 물을 줄 논을 고르세요";}
-        return;
+    g.step=function(dt,k){
+      g.t+=dt;roll-=dt;
+      const p=k.click;
+      if(p && roll<=0){
+        if(!hand.length && p.y<H*.36)deal();
+        else if(hand.length && p.y>=H*.66){
+          const i=Math.floor(p.x*hand.length/900);
+          if(i<hand.length){choice=i;notice="적용할 논을 고르세요 · "+effect[now];sound("tap");}
+        }else if(choice>=0 && p.y>H*.35 && p.y<H*.65)resolve(Math.min(n-1,Math.floor(p.x*n/900)));
       }
-      if(wait>0){
-        wait-=dt;
-        if(wait<=0){
-          if(plots.every(p=>p===4)||turn===limit)finish();
-          else{wet.clear();note="다음 주사위를 굴려요";}
-        }
-        return;
-      }
-      const a=key.action??hit(key.click);
-      if(a==="roll" && !water){
-        if(!bag.length)bag=shuffle([0,1,2]);
-        sky=bag.pop();face=sky*2+1+Math.floor(rng()*2);turn++;roll=0.65;note="날씨를 정하는 중…";return;
-      }
-      if(!water || a===null)return;
-      if(!choices().includes(a)){note="한 턴에 한 논은 한 번만!";return;}
-      plots[a]++;water--;wet.add(a);effect=1;last=a;
-      if(!water||!choices().length){
-        water=0;wait=0.75;note="벼가 자랐어요!";
-      }
+      if(complete()===n||turn===days||g.t>=168)finish(complete()===n,complete()/n,"수확 "+complete()+"곳");
     };
     g.bot=function(noise){
-      if(g.t<next||roll>0||wait>0)return {};
-      next=g.t+0.82;
-      if(!water)return {action:"roll"};
-      const a=choices().sort((i,j)=>plots[i]-plots[j]);
-      return {action:noise?a[Math.floor(rng()*a.length)]:a[0]};
+      if((think-=1/60)>0||roll>0)return {};
+      think=.67;
+      if(!hand.length)return {click:{x:190,y:H*.21}};
+      const opts=fields.map((q,i)=>i).filter(i=>fields[i].rice<4);
+      const i=opts.sort((a,b)=>fields[b].rice-fields[a].rice)[0];
+      let a=fields[i].water<=2&&tank?0:[5,1,4,3,5,2][now];
+      if(now===3||now===2)a=now===3?3:4;
+      if(!hand.includes(a)||(!tank&&a===0))a=hand.find(t=>t!==0);
+      if(noise&&rng()<.38)a=hand[Math.floor(rng()*hand.length)];
+      return {click:choice<0?{x:(hand.indexOf(a)+.5)*900/hand.length,y:H*.8}:{x:(i+.5)*900/n,y:H*.48}};
     };
     g.draw=function(v){
-      targets=[];const h=v.h,z=h>950?1.36:1;
-      v.back("v10_irr_bg");v.box(0,0,900,h,"#09312a77");
-      v.hud("황금 논 "+plots.filter(a=>a===4).length+" / "+n+"      "+turn+" / "+limit+"턴     물 "+water+"개",0);
-      const w=roll>0?Math.floor(g.t*13)%3:sky;
-      v.pic(icons[w],175,h*0.211,72*z);
-      button(v,"roll",450,h*0.21,408,68*z,roll>0?"주사위 "+(1+Math.floor(g.t*15)%6):water||wait>0?face+" · "+weather[sky]:"주사위 굴리기",!water&&wait<=0,29*z);
-      for(let i=0;i<water;i++)v.pic("v12_irr_drop",693+47*i,h*0.21,42);
-      v.label(note||"논마다 물을 네 번씩 주세요",450,h*0.326,25*z,"#fff7bb");
-      plots.forEach((p,i)=>{
-        const x=i<3?176+i*274:450+(i-3-(n-4)/2)*274,y=h*(n===3?0.62:i<3?0.51:0.805);
-        const a=Math.min(h*0.264,250);
-        button(v,i,x,y,248,a,"",wet.has(i)||p===4);
-        if(p===4 && gold.ok)v.c.drawImage(gold,gold.width*0.74,gold.height*0.69,gold.width*0.25,gold.height*0.24,x-109,y-a*0.445,218,a*0.73);
-        else v.pic(["v12_irr_field_dry","v12_irr_field_wet","v12_irr_field_wet","v12_irr_field_wet"][p],x,y-a*0.08,218,a*0.73);
-        if(p===2||p===3){
-          for(let j=0;j<(p===2?1:3);j++)v.pic("v10_irr_sprout",x+(p===2?0:(j-1)*54),y-a*0.1,60);
-        }
-        if(p===4)v.pic("v10_fx_sparkle_gold",x,y-22,100+6*Math.sin(4*g.t));
-        if(i===last&&effect>0)v.pic("v12_irr_drop",x,y-75*effect,54,null,effect);
-        v.label((i+1)+"번  "+(p===4?"황금":p+" / 4"),x,y+a*0.34,23*z,p===4?"#ffeb66":"#fff");
+      v.box(0,0,900,H,"#173b42");
+      v.hud((turn+1)+" / "+days+"일   ·   저수지 "+tank+"   ·   수확 "+complete()+"/"+n);
+      art(v,"harvest_weather",105,H*.222,99,87,roll>0?Math.floor(g.t*18)%6:now);
+      button(v,337,H*.22,330,H*.135,hand.length?"오늘 "+weather[now]:"주사위 굴리기",!hand.length);
+      button(v,701,H*.22,342,H*.135,"예보 "+weather[next]);
+      v.label(notice,450,H*.335,27,"#ffe698");
+      const w=900/n;
+      fields.forEach((p,i)=>{
+        const x=w*(i+.5);
+        art(v,"harvest_field",x,H*.48,w-12,H*.19,p.rice);
+        button(v,x,H*.61,w-9,H*.076,p.rice===4?"수확 완료":"물 "+p.water+" · 벼 "+p.rice,p.rice===4);
       });
-      v.label("맑음 "+amount[0]+"   ·   흐림 "+amount[1]+"   ·   비 "+amount[2]+"     한 턴에 한 칸당 물 1개",450,h*0.967,20*z);
+      if(!hand.length)v.label("물 1~4 유지 · 벼 4칸까지 키워요",450,H*.81,29);
+      hand.forEach((a,i)=>{
+        const w=900/hand.length,x=(i+.5)*w;
+        art(v,"harvest_cards",x,H*.73,91,H*.115,a);
+        button(v,x,H*.845,w-16,H*.094,actions[a],choice===i);
+        v.label(tips[a],x,H*.943,22);
+      });
     };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-})();
+})(LabKit,MissionKit);
