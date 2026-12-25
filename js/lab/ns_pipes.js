@@ -16,7 +16,7 @@
   };
   var TYPES = { 5: "straight", 10: "straight", 3: "curve", 6: "curve", 12: "curve", 9: "curve", 7: "t", 14: "t", 13: "t", 11: "t", 15: "cross" };
   var BASE = { straight: 5, curve: 3, t: 7, cross: 15 };   // 그림 기본 방향(돌리지 않은 모양)
-  var IMGS = ["v13_ns_path_straight", "v13_ns_path_curve", "v13_ns_path_t", "v13_ns_path_cross", "v13_ns_rock", "v13_ns_start", "v13_ns_tower", "v13_ns_bg_lake"].join(" ");
+  var IMGS = ["v13_ns_path_straight", "v13_ns_path_curve", "v13_ns_path_t", "v13_ns_path_cross", "v13_ns_rock", "v13_ns_start", "v13_ns_tower", "v13_ns_bg_lake", "v13_ns_path_lit"].join(" ");
   var LV = [
     { n: 4, len: [[5, 6], [6, 7], [6, 8]], rocks: 0, time: 0 },
     { n: 5, len: [[7, 9], [8, 10], [9, 11]], rocks: 1, time: 0 },
@@ -142,13 +142,22 @@
         V.panel(v, x + 2, y + 2, cs - 4, cs - 4, t.rock ? "#6D6A62" : on ? "#3F7E4A" : "#5E8A55", "rgba(20,10,4,.6)", 2, 8);
         if (t.rock) { V.pic(v, "v13_ns_rock", x + cs / 2, y + cs / 2, cs * 0.8, cs * 0.8, "돌"); return; }
         var type = TYPES[t.m], cx = x + cs / 2, cy = y + cs / 2;
+        // 12-26: 이어진 길 = v13_ns_path_lit(곧은·굽은·세 갈래·네 갈래, 정사각 4칸, 기본 방향은 BASE 와 같음)
+        var litIm = on && type && window.ASSET_MANIFEST.v13_ns_path_lit && window.MissionKit.image("v13_ns_path_lit");
+        if (litIm && litIm.ok) {
+          var b0 = BASE[type], k0 = 0, m0 = b0; while (m0 !== t.m && k0 < 4) { m0 = rot(m0); k0++; }
+          var fw = litIm.width / 4, fi = ["straight", "curve", "t", "cross"].indexOf(type), d = cs - 4;
+          c.save(); c.translate(cx, cy); c.rotate(k0 * Math.PI / 2 - t.ang); c.imageSmoothingEnabled = fw > d * 1.5;
+          c.drawImage(litIm, fi * fw + 1, 0, fw - 2, litIm.height, -d / 2, -d / 2, d, d); c.restore();
+          return;   // 그림 안에 금빛 길이 있어 코드 금색 테두리는 그리지 않음
+        }
         if (type && V.has("v13_ns_path_" + type)) {
           var b = BASE[type], k = 0, m = b; while (m !== t.m && k < 4) { m = rot(m); k++; }
           c.save(); c.translate(cx, cy); c.rotate(k * Math.PI / 2 - t.ang); v.pic("v13_ns_path_" + type, 0, 0, cs - 4, cs - 4); c.restore();
         } else {
           c.save(); c.translate(cx, cy); c.rotate(-t.ang); road(v, 0, 0, t.m, on); c.restore();
         }
-        if (on) {   // 12-25 밤 [14]: 이어진 길은 금색으로 빛남(테두리 + 옅은 빛, 반짝임)
+        if (on) {   // 12-25 밤 [14]: 이어진 길은 금색으로 빛남(테두리 + 옅은 빛, 반짝임) — 새 그림이 없을 때만
           var gl = 0.22 + 0.12 * Math.sin(g.t * 5 + i);
           V.panel(v, x + 3, y + 3, cs - 6, cs - 6, "rgba(255,226,110," + gl + ")", "#FFD34D", 4, 8);
         }

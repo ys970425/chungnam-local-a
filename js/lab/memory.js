@@ -198,7 +198,14 @@
       });
       v.hud("완성 "+round+" / 목표 "+goal+"판    ·    "+found+"/"+pairs+"쌍    ·    "+Math.max(0,Math.ceil(limit-g.t))+"초");
       v.label(transition>0?"성공! 다음 판으로":g.t<preview?"자리를 기억하세요":lv===2?"그림과 실루엣을 짝지어요":"같은 그림을 찾아요",450,h-39,27);
-      if(tide)art(v,"memory_tide",450,h*(1.5-clamp(tide/1.65)),900,h);
+      if(tide){
+        const top=h*(1-clamp(tide/1.65)),ti=window.ASSET_MANIFEST.v13_memory_tide&&K.image("v13_memory_tide");
+        if(ti&&ti.ok){   // 12-26: 새 물결 띠(거품이 아래쪽) → 위아래로 뒤집어 거품을 물 위 끝에. 좌우로 이어 붙여 흐르게, 아래는 물빛
+          const c=v.c,th=72,tw=th*ti.width/ti.height,off=(g.t*40)%tw;
+          c.save();c.globalAlpha=.82;c.fillStyle="#1f8aa3";c.fillRect(0,top+th*.55,900,h-top);c.globalAlpha=1;c.imageSmoothingEnabled=false;
+          c.translate(0,top+th);c.scale(1,-1);for(let x=-off;x<900;x+=tw)c.drawImage(ti,x,0,tw,th);c.restore();
+        }else art(v,"memory_tide",450,h*(1.5-clamp(tide/1.65)),900,h);
+      }
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};

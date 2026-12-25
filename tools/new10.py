@@ -18,7 +18,37 @@ SRC = {
     "fish_bg": "노을빛 항구의 토끼 낚시-8",
     "gf_items": "청록 포획망과 황금 그물, 날개 신발-9",
     "td_shots": "짚, 물방울, 먼지의 픽셀 스트립-13",
+    # 12-26 마지막 7장
+    "dangjin_rice": "당진 황금빛 논과 수확한 쌀-1",
+    "dangjin_hapdeokje": "초여름 합덕제 연꽃 저수지-2",
+    "cy_fact_chilgapsan": "칠갑산의 초록 능선-3",
+    "memory_bg": "무창포 갯벌 게임 보드-4",
+    "memory_tide": "청록빛 픽셀 파도 거품 띠-5",
+    "mosi_bg": "따스한 한산 모시 공방-6",
+    "ns_path_lit": "황금 나무길 네 칸 타일 아틀라스-7",
 }
+
+
+def make_tide():
+    """세로 291~451 만 자르고, 오른쪽 끝 O 픽셀을 왼쪽 처음과 겹쳐 섞어 좌우로 이어 붙여도 이음새 없게(폭 = W-O)."""
+    im = load("memory_tide").crop((0, 291, 2172, 452)); W, H = im.size; O = 160
+    out = im.crop((0, 0, W - O, H)); src = im.load(); px = out.load()
+    for x in range(O):
+        t = x / O
+        for y in range(H):
+            a = src[W - O + x, y]; b = src[x, y]
+            wa, wb = a[3] * (1 - t), b[3] * t; al = wa + wb   # 알파를 무게로 색 섞기(투명 칸의 검정이 섞여 회색 되는 것 막음)
+            if al < 128: px[x, y] = (0, 0, 0, 0); continue
+            px[x, y] = tuple(round((a[i] * wa + b[i] * wb) / al) for i in range(3)) + (255,)
+    out.save(os.path.join(OUT, "memory_tide.png"), optimize=True); print("memory_tide", out.size)
+
+
+def make_lit():
+    """2172×724 4칸: 가로 543씩, 세로 45~588 → 543×543 정사각 4칸(곧은·굽은·세 갈래·네 갈래)."""
+    im = Image.open(os.path.join(IN, SRC["ns_path_lit"] + ".png")).convert("RGB")
+    sheet = Image.new("RGB", (543 * 4, 543))
+    for i in range(4): sheet.paste(im.crop((543 * i, 45, 543 * (i + 1), 588)), (543 * i, 0))
+    sheet.save(os.path.join(OUT, "ns_path_lit.png"), optimize=True); print("ns_path_lit", sheet.size)
 
 
 def load(n):
@@ -165,11 +195,17 @@ def make_bg(n):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["info"]: info(); sys.exit()
+    if sys.argv[1:2] == ["tidecheck"]:   # 두 장 이어 붙인 이음새 부분(가운데 ±300)을 어두운 바탕에
+        t = Image.open(os.path.join(OUT, "memory_tide.png")); W, H = t.size
+        o = Image.new("RGBA", (W * 2, H), (22, 34, 58, 255)); o.alpha_composite(t, (0, 0)); o.alpha_composite(t, (W, 0))
+        o.crop((W - 300, 0, W + 300, H)).convert("RGB").resize((1200, H * 2), Image.NEAREST).save(os.path.join(ROOT, "docs", "shots", "tide_seam.png")); sys.exit()
     if sys.argv[1:2] == ["halo"]:
         for n in sys.argv[2:] or [k for k in SRC if not k.endswith("bg")]: halo(n)
         sys.exit()
     for n in sys.argv[1:] or list(SRC):
         if n in SHEETS: make_sheet(n)
+        elif n == "memory_tide": make_tide()
+        elif n == "ns_path_lit": make_lit()
         elif n in SRC: make_bg(n)
     if sys.argv[1:2] == ["halo"]:
         for n in sys.argv[2:] or [k for k in SRC if not k.endswith("bg")]: halo(n)

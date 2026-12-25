@@ -139,10 +139,19 @@
       art(v,"mosi_bg",450,H/2,900,H);
       if(tour>=0){
         v.hud("모시 공방 견학   "+(tour+1)+" / 9     ·     "+Math.ceil(limit-g.t)+"초");
-        scroll(v,450,H*.43,520,H*.63);
-        art(v,"mosi_steps",450,H*.355,330,Math.min(330,H*.36),tour);
-        ink(v,names[tour],450,H*.6,36,"#7a2e0c");
-        ink(v,captions[tour],450,H*.67,26);
+        const bgIm=window.ASSET_MANIFEST.v13_mosi_bg&&K.image("v13_mosi_bg");
+        if(bgIm&&bgIm.ok){   // 12-26: 새 공방 배경의 가운데 빈 벽(그림 안 x 365~1100, y 235~605)에 과정 그림과 글 — 두루마리 없이
+          const s=Math.max(900/bgIm.width,H/bgIm.height),dx=(900-bgIm.width*s)/2,dy=(H-bgIm.height*s)/2;
+          const wx=dx+732*s,wy=dy+235*s,wh=370*s,pic=Math.min(wh*.56,300);
+          art(v,"mosi_steps",wx,wy+wh*.06+pic/2,pic,pic,tour);
+          ink(v,names[tour],wx,wy+wh*.06+pic+wh*.12,Math.min(36,wh*.11),"#7a2e0c");
+          ink(v,captions[tour],wx,wy+wh*.06+pic+wh*.24,Math.min(26,wh*.08));
+        }else{
+          scroll(v,450,H*.43,520,H*.63);
+          art(v,"mosi_steps",450,H*.355,330,Math.min(330,H*.36),tour);
+          ink(v,names[tour],450,H*.6,36,"#7a2e0c");
+          ink(v,captions[tour],450,H*.67,26);
+        }
         button(v,158,H*.899,260,H*.12,"이전");
         button(v,586,H*.899,545,H*.12,tour===8?"순서 맞추기":"다음  →",true);return;
       }
