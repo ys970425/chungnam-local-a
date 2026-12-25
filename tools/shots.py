@@ -46,7 +46,7 @@ for i in range(0, len(args), 4):
         page, _, frag = rel.partition("#")
         page += ("&" if "?" in page else "?") + "test=1"
         rel = page + ("#" + frag if frag else "")
-    src = "../" + rel
+    src = rel if rel.startswith("http") else "../" + rel   # 12-25 배포 주소도 찍음
     url = frame + "?w=%d&h=%d&src=%s" % (w, h, urllib.parse.quote(src, safe=""))
     out = os.path.join(OUT, name + ".png")
     win_w, win_h = max(w, 520), h + 200   # 창은 넉넉하게, 나중에 잘라 냄

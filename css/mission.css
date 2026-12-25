@@ -1003,7 +1003,27 @@ body.v6-playing .panel.play.v6-play.shake { animation: none; }
    흐린·색 줄인 그림(금산·공주·부여·서천 …)을 nearest 로 줄이면 깨져 보이므로 부드럽게 줄임. v13_entry_* 가 오면 그림만 바뀜 */
 body.v10 .win10.mission-intro .panorama-stage { width: auto; height: auto; aspect-ratio: 16 / 9; max-width: 100%; margin: 0 auto; border-width: 3px; }
 body.v10 .win10.mission-intro .panorama-img { image-rendering: auto; object-fit: cover; }
-@media (min-width: 720px) { body.v10 .win10.mission-intro .panorama-stage { height: 44vh; } }   /* 12-25: 입구 그림을 크게(33 → 44vh), 글상자는 그 아래 */
+/* 12-25 밤 [0-1·13]: 입구 화면은 종이 판넬을 빼고 그림을 화면 너비의 약 78%(16:9, 1280 → 약 960×540)로.
+   14개 지역 모두 같은 크기. 높이가 모자라면(가로로 긴 창) 높이에 맞춰 같은 비율로 줄임. 글상자·단추는 그림 아래 한 줄 */
+@media (min-width: 720px) {
+  body.v10 .panel.win10.mission-intro {
+    --iw: min(78vw, calc((100vh - 190px) * 16 / 9), 1500px);
+    width: var(--iw); height: auto; background: none; filter: none;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  body.v10 .win10.mission-intro > .win-title { position: static; height: auto; padding: 0 12px; }
+  body.v10 .win10.mission-intro > .win-title h1 { font-size: clamp(20px, 2.4vw, 40px); }
+  body.v10 .win10.mission-intro > .win-body { position: static; overflow: visible; width: 100%; gap: 8px; }
+  body.v10 .win10.mission-intro .panorama-stage { width: var(--iw); height: calc(var(--iw) * 9 / 16); max-width: none;
+    filter: drop-shadow(0 10px 16px rgba(50, 24, 8, .45)); animation: intro-settle .5s ease-out both; }
+  /* 지도 입구(화면 가득) → 시작 화면(78%)으로 넘어올 때 크기가 확 줄지 않게: 화면 가득 크기에서 천천히 자리 잡음 */
+  @keyframes intro-settle { from { transform: scale(1.28); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { body.v10 .win10.mission-intro .panorama-stage { animation: none; } }
+  body.v10 .win10.mission-intro .intro-foot { box-sizing: border-box; width: var(--iw); padding: 6px 14px; border-radius: 12px;
+    background: rgba(255, 248, 230, .96); border: 3px solid #8a5a2b; box-shadow: 0 6px 12px rgba(50, 24, 8, .35); }
+  body.v10 .win10.mission-intro .guide-pic img { height: clamp(44px, 7vh, 72px); }
+  body.v10 .win10.mission-intro .intro-foot .btn.big { min-height: 0; padding-top: .35em; padding-bottom: .35em; }
+}
 @media (max-width: 719px) { body.v10 .win10.mission-intro .panorama-stage { width: 100%; } }
 /* 12-25: 입구 아래 줄 = 글상자 + 단추 나란히(넓은 화면), 좁은 화면은 위아래 */
 .intro-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }

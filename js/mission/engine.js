@@ -77,14 +77,8 @@
       set(1);
       if ((window.innerWidth || 0) < 720 || false) return;
       if (box.classList.contains("result")) return;   // 12-22 밤 [1-4]: 엔딩은 줄이지 않고 안쪽을 스크롤(단추 줄은 아래에 붙어 있음)
-      // 12-25: 입구 화면은 글상자·단추가 쓰고 남은 높이를 그림이 다 씀(전체를 줄여 그림까지 작아지던 것 고침)
-      var pano = box.classList.contains("mission-intro") && body.querySelector(".panorama-stage");
-      if (pano) {   // 그림은 아래 줄(글상자·단추)이 쓰고 남은 높이를 다 씀(16:9 가로가 넘치지 않게). 그래도 넘치면 아래 줄만 줄임
-        pano.style.zoom = ""; pano.style.height = "120px";
-        var foot = body.querySelector(".intro-foot"), fh = foot ? foot.getBoundingClientRect().height : 0;
-        pano.style.height = Math.max(120, Math.min(body.clientHeight - fh - 22, body.clientWidth * 0.92 * 9 / 16)) + "px";
-        kids = kids.filter(function (k) { return k !== pano; });
-      }
+      // 12-25 밤: 입구 화면은 종이 판넬 없이 그림 크기를 CSS(--iw)가 정함 → 줄이지 않음(14개 지역 같은 크기)
+      if (box.classList.contains("mission-intro")) return;
       function tall() {
         var r = body.getBoundingClientRect(), h = 0, top = 1e9, bot = -1e9;
         kids.forEach(function (k) { var q = k.getBoundingClientRect(); if (q.height) { top = Math.min(top, q.top); bot = Math.max(bot, q.bottom); } });

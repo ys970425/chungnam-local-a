@@ -35,6 +35,7 @@ print("  vendor 를 부르는 화면:", [p for p in WEB if re.search(r"[\"'(]ven
 bad = ab = 0
 for p in sorted(WEB):
     t = read(p); base = os.path.dirname(p); refs = []
+    if p.startswith("data/i18n_"): t = re.sub(r"\"file\":\s*\"[^\"]*\"", "", t)   # 12-25 영어 사전의 출처 메모(부르는 경로 아님)
     if p.endswith(".html"): refs = re.findall(r"(?:src|href)=[\"']([^\"'#?]+)", t)
     if p.endswith(".css"): refs = [x.strip("\"'") for x in re.findall(r"url\(([^)]+)\)", t)]
     if p.endswith(".js"): refs = [x for x in re.findall(r"[\"']([\w./가-힣 -]+\.(?:png|jpg|jpeg|webp|gif|svg|json|woff2?|ttf|html|js|css|mp3))[\"']", t)]; base = "" if not p.startswith("tests/") else "tests"
