@@ -1,136 +1,178 @@
-/* 왜목마을 낚시왕 */
-(function(){
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
   "use strict";
   const card={
-    "title": "왜목마을 낚시왕",
-    "extraGame": true,
-    "soft": "dangjin",
-    "icon": "v10_sea_fish",
-    "rule": "찌가 쏙 잠길 때 누르고 줄을 초록 칸에 맞춰요!",
-    "how": "살짝 흔들리면 기다려요. 깊이 잠기면 누르고, 줄이 팽팽하면 손을 떼요. 관찰한 물고기는 놓아줘요.",
-    "fact": "당진 왜목마을에서는 해돋이와 해넘이를 볼 수 있고 갯바위 낚시도 할 수 있어요.",
-    "steps": [
-      [
-        "tap",
-        "쏙 잠기면 누르기"
-      ],
-      [
-        "hold",
-        "누르면 팽팽하게"
-      ],
-      [
-        "space",
-        "떼면 느슨하게"
-      ]
+  "extraGame": true,
+  "soft": "dangjin",
+  "title": "왜목마을 낚시왕",
+  "rule": "찌가 푹 잠길 때 챔질하고 초록 칸으로 따라가요!",
+  "how": "잠기면 꾹 / 누르면 칸이 올라가요 / 떼면 내려가요",
+  "fact": "당진 왜목마을에서는 해돋이와 해넘이를 볼 수 있고 갯바위 낚시도 할 수 있어요.",
+  "icon": "v13_fish_bobber",
+  "steps": [
+    [
+      "tap",
+      "잠기면 꾹"
     ],
-    "items": [
-      [
-        "v10_sea_fish",
-        "관찰 도감"
-      ],
-      [
-        "v10_balloon_red",
-        "빨간 찌"
-      ],
-      [
-        "v10_cr_splash",
-        "깊은 입질"
-      ]
+    [
+      "tap",
+      "누르면 칸이 올라가요"
+    ],
+    [
+      "tap",
+      "떼면 내려가요"
     ]
-  };
+  ],
+  "items": [
+    [
+      "v13_fish_bobber",
+      "찌"
+    ],
+    [
+      "v13_fish_rod",
+      "낚싯대"
+    ],
+    [
+      "v13_fish_species",
+      "물고기"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[1,"그림자"]};
+  const keys=new Set(), pulse=new Set();
   let held=false;
-  LabKit.playfield("fishing",card,"v10_sea_fish v10_balloon_red v10_cr_splash v10_sea_shallow v10_sea_fishboat v10_sea_gull_1 v10_sea_gull_2",function(lv,rng){
-    const g={t:0},goal=4+lv,band=[32,22,15][lv],limit=72;
-    const log=[],fish=["잔잔","퐁당","힘찬"];
-    let mode,age,wait,feint,type,line,progress,bad,was=false,delay=0,action=false;
-    function next(){
-      mode="wait";age=0;wait=2.5+rng()*2;
-      feint=lv>0 && rng()<.45+.2*lv;
-      type=Math.floor(rng()*3);
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
     }
-    next();
+    c.restore();
+  }
+  L.playfield("fishing",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const gaits=["물결","급상승","잠수","갈지자","돌진"],book=[0,0,0,0,0];
+    const goal=4+lv,radius=[.235,.18,.15][lv],limit=83;
+    let phase,age,kind,bite,fish,bar,speed,meter,was=false,think=0,down=false,total=0;
+    function enter(p){
+      phase=p;age=0;
+      if(p==="wait"){
+        kind=(total+Math.floor(rng()*2))%5;bite=3+rng()*1.8;
+        bar=fish=.5;speed=0;meter=.32;
+      }else sound({dip:"splash",fight:"hit",log:"coin",away:"miss"}[p]);
+    }
+    enter("wait");
+    function bob(){
+      if(phase==="dip")return 3;
+      const t=bite-age;
+      if(t<.52 || (lv && t>1.35 && t<1.72))return 2;
+      return t<2.2 && Math.cos(t*15)>0?1:0;
+    }
+    function swim(t){
+      const a=t*(1.35+lv*.32);
+      return .5+.345*[Math.sin(a),Math.tanh(2*Math.sin(a)),Math.sin(a)*.72-Math.abs(Math.sin(a*1.6))*.27,
+        Math.asin(Math.sin(a*1.45))*.61,Math.sin(a+.7*Math.sin(2*a))][kind];
+    }
     g.step=function(dt,k){
-      const down=k.down??held,press=(down&&!was)||k.click;
-      was=down;g.t+=dt;age+=dt;
-      if(mode==="wait"){
-        if(press){mode="miss";age=0;}
-        else if(age>=wait){mode="dip";age=0;}
-      }else if(mode==="dip"){
-        if(press){
-          mode="line";age=0;line=46;progress=bad=0;
-        }else if(age>1.45-.42*lv){mode="miss";age=0;}
-      }else if(mode==="line"){
-        const pull=lv===2?[28,44+18*Math.sin(age*5),59+21*Math.cos(age*3)][type]:26+lv*9;
-        line=Math.max(0,Math.min(100,line+dt*((down?60+lv*22:0)-pull)));
-        if(Math.abs(line-50)<=band){
-          progress+=dt;bad=Math.max(0,bad-dt);
-        }else bad+=dt;
-        if(bad>1.35-.25*lv){mode="miss";age=0;}
-        if(progress>=3+lv*.55){log.push(type);mode="release";age=0;}
-      }else if(age>1.55)next();
-      if(g.t>=limit || (log.length===goal && age>1.4)){
-        g.done=true;g.win=log.length===goal;g.points=Math.round(1000*log.length/goal);
-        g.result="관찰 도감 "+log.length+"마리 · 모두 놓아줬어요! "+card.fact;
+      g.t+=dt;age+=dt;
+      const on=k.down??(held||keys.has("Space")),tap=k.click||pulse.delete("Space")||(on&&!was);
+      was=on;
+      if(phase==="wait"){
+        if(age>=bite)enter("dip");
+        else if(tap)enter("away");
+      }else if(phase==="dip"){
+        if(tap)enter("fight");
+        else if(age>1.35-lv*.38)enter("away");
+      }else if(phase==="fight"){
+        fish=swim(age);
+        speed+=dt*((on?4:-4)-speed*4);
+        bar=clamp(bar+speed*dt,radius,1-radius);
+        if(bar===radius||bar===1-radius)speed*=.65;
+        meter+=dt*(Math.abs(fish-bar)<radius?.21:-.105);
+        if(meter>=1){book[kind]++;total++;enter("log");}
+        else if(meter<=0)enter("away");
+      }else if(age>1.75){
+        if(total===goal)return finish(true,1,"관찰 도감 "+book.filter(Boolean).length+"종 · "+total+"마리를 놓아줬어요.");
+        enter("wait");
       }
+      if(g.t>=limit)finish(total>=goal,total/goal,"관찰한 물고기 "+total+"마리");
     };
     g.bot=function(noise){
-      if((delay-=1/60)<=0){
-        action=mode==="dip" || (mode==="line" && line<50);
-        delay=noise?.21+rng()*.38:.12;
+      if((think-=1/60)<=0){
+        down=phase==="dip" || (phase==="fight" && fish>bar+.12*speed);
+        think=noise?.13+rng()*.24:.055;
       }
-      return {down:action};
+      return {down};
     };
     g.draw=function(v){
-      const h=v.h,y=h*.49,z=h>950?1.38:1;
-      v.back("v10_sea_shallow");
-      v.pic("v10_sea_fishboat",143,h*.26+5*Math.sin(g.t*2),180);
-      v.pic("v10_sea_gull_"+(1+Math.floor(g.t*4)%2),815-(g.t*45)%740,h*.23,88);
-      const lineOn=mode==="line",dip=mode==="dip",free=mode==="release";
-      const wobble=mode==="wait" && (age>wait-.6 || (feint && age>1 && age<1.6));
-      const x=450+Math.sin(g.t*3)*(lineOn?110:wobble?21:7);
-      const offset=dip?70:Math.sin(g.t*6)*(wobble?14:4);
-      if(free || lineOn)v.pic("v10_sea_fish",x+(free?age*160:0),y-(free?100*Math.sin(age*2):0),145*z,null,free?Math.min(1,2-age*1.35):1);
-      else if(mode!=="miss")v.pic("v10_balloon_red",x,y+offset,62*z,null,dip?.32:1);
-      if(dip||free||lineOn)v.pic("v10_cr_splash",x,y+42,160*z);
-      v.hud("관찰 도감  "+log.length+" / "+goal+" 마리     ·     "+Math.ceil(limit-g.t)+"초");
-      for(let i=0;i<log.length;i++){
-        const px=450+(i-(log.length-1)/2)*98;
-        v.box(px-45,70*z,90,59*z,"#102843cf");v.pic("v10_sea_fish",px-23,100*z,32);
-        v.label(fish[log[i]],px+15,100*z,21);
+      const z=H>950?1.38:1,y=H*.54,match=phase==="fight";
+      art(v,"fish_bg",450,H/2,900,H);
+      art(v,"fish_rod",221,H*.45,375,196,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
+      if(phase==="wait"||phase==="dip"){
+        const b=bob();
+        art(v,"fish_shadow",503+310*clamp((bite-age)/3),y+92+7*Math.sin(age*5),139,55,0,.72);
+        art(v,"fish_bobber",505+Math.sin(age*20)*b*2,y+16*b,55,125,b);
       }
-      const msg=lineOn?(line>50?"손을 떼요":"꾹 눌러요"):dip?"쏙! 지금 눌러요":free?"기록 완료 · 놓아줘요":mode==="miss"?"다시 기다려요":wobble?"살짝! 기다려요":"찌가 푹 잠길 때까지 기다려요";
-      v.box(55,h-172*z,790,151*z,"#102843ed");
-      v.label(msg,450,h-126*z,31*z,"#ffed9c");
-      if(lineOn){
-        v.box(100,h-88*z,700,34*z,"#ad5549");
-        v.box(450-band*7,h-88*z,band*14,34*z,"#35be85");
-        v.box(94+line*7,h-95*z,12,48*z,"white");
-        v.box(100,h-37*z,700*progress/(3+lv*.55),8*z,"#ffd865");
-      }else v.label("화면 또는 스페이스바",450,h-62*z,24*z);
+      if(match){
+        const top=H*.15,len=H*.61;
+        v.box(542,top,180,len,"#091e32e8");
+        v.box(546,top+(1-bar-radius)*len,172,2*radius*len,"#16ab71");
+        art(v,"fish_species",632,top+(1-fish)*len,113,53,kind);
+        v.box(745,top,38,len,"#132540");
+        v.box(745,top+len*(1-meter),38,len*meter,"#ffd36b");
+        button(v,287,H*.68,301,62,gaits[kind]+" · "+Math.floor(meter*100)+"%");
+      }
+      if(phase==="log")art(v,"fish_species",480+age*110,y-120*Math.sin(age*1.8),190,96,kind,clamp(3-age*1.7));
+      v.hud("도감  "+total+" / "+goal+" 마리     ·     "+Math.ceil(limit-g.t)+"초");
+      book.forEach((n,i)=>{
+        if(n){art(v,"fish_species",65+91*i,103*z,72,43,i);v.label(n,94+91*i,124*z,23);}
+      });
+      const cue=match?"꾹 누르면 위로 · 떼면 아래로":phase==="dip"?"쑥! 지금 누르세요":phase==="log"?"도감에 기록하고 놓아줘요":phase==="away"?"놓쳤어요 · 다시 기다려요":bob()?"까딱! 아직 기다려요":"찌가 완전히 잠기면 눌러요";
+      button(v,450,H-64*z,780,95*z,cue,match||phase==="dip");
     };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 한 번 누르기와 계속 누르기를 구분한다.
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_fishing;
   MissionTemplates.lab_fishing=function(api,cfg){
-    held=false;
-    start(api,cfg);
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
     const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
     function release(){held=false;}
-    function press(e){
-      if(!MissionKit.paused && !e.repeat)held=true;
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
     }
-    function space(e){
-      if(e.code!=="Space" || e.target.closest("button"))return;
-      e.preventDefault();
-      if(e.type==="keyup")release();else press(e);
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
     }
-    for(const [node,event,fn] of [[canvas,"pointerdown",press],[canvas,"lostpointercapture",release],
-        [canvas,"pointercancel",release],[canvas,"pointerup",release],[window,"blur",release],
-        [document,"keydown",space],[document,"keyup",space],[document,"visibilitychange",release]]){
-      node.addEventListener(event,fn);
-      api.cleanup(()=>node.removeEventListener(event,fn));
-    }
-    api.cleanup(release);
+    api.cleanup(reset);
   };
-})();
+})(LabKit,MissionKit);
