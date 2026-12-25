@@ -26,6 +26,32 @@ SRC = {
     "onsen": ("돌 온천과 구름 플랫폼 5종-19", 1, 5),
     "boat": ("토끼 뱃사공 나룻배 스프라이트 시트-20", 2, 4),
     "power": ("토끼 탐험가의 보호막과 도약 아이템-21", 2, 2),
+    # 12-25 청양·논산계룡(docs/GPT주문_청양논산.md). 이미 투명 바탕 → alpha
+    "cy_items": ("여섯 가지 픽셀 아트 식재료와 식물-21", 2, 3, "alpha"),   # 보정본(나중 파일). 처음 것(-8)은 안 씀
+    "cy_snd": ("물결·노래새·나무다리·바람 잎사귀-3", 1, 4, "alpha"),
+    "cy_scale": ("수평을 이룬 나무 저울대-5", 1, 1, "alpha"),
+    "cy_mini": ("고추밭과 호수를 품은 떠다니는 섬-2", 1, 1, "alpha"),
+    "ns_items": ("한국 먹거리 다섯 칸 픽셀 아트-12", 1, 5, "alpha"),
+    "ns_marks": ("바위와 호숫가 산책로 전망대-17", 1, 3, "alpha"),
+    "ns_mini": ("호수와 딸기 온실의 섬 미니어처-14", 1, 1, "alpha"),
+}
+# 칸마다 따로 저장(청양·논산 게임은 낱장 이름으로 부름): 시트 열쇠 → 이름들(칸 순서)
+SPLIT = {
+    "cy_items": "cy_pepper cy_gugija cy_chestnut cy_shiitake cy_tomato cy_maekmundong",
+    "cy_snd": "cy_snd_water cy_snd_bird cy_snd_bridge cy_snd_wind",
+    "cy_scale": "cy_scale",
+    "cy_mini": "cy_mini",
+    "ns_items": "ns_strawberry ns_jeotgal ns_sweetpotato ns_gotgam ns_jujube",
+    "ns_marks": "ns_rock ns_start ns_tower",
+    "ns_mini": "ns_mini",
+}
+PAD = {"cy_scale": 0.86 / 0.2}   # cy_scale.js 가 가로 0.86·세로 0.2 상자에 그림 → 늘리지 않고 위아래 투명 여백으로 이 비율에 가운데 맞춤
+# 불투명 칸 그림(칸 전체를 씀): 이름 → (파일 이름 일부, 줄, 칸, 이름들, 안쪽 여백 비율, 정사각으로 가운데 자르기)
+TILES = {
+    "ns_path": ("잔디 위 네 가지 나무 길 타일-22", 1, 4, "ns_path_straight ns_path_curve ns_path_t ns_path_cross", 0, True),   # 보정본(나중 파일). 처음 것(-15)은 안 씀
+    "ns_house": ("열린 딸기 온실과 닫힌 온실-13", 1, 2, "ns_house_open ns_house_closed", 0.006, True),
+    # "cy_fact": ("토끼 탐험가의 천장호·칠갑산 모험-4", ...)  쓰지 않음: 토끼가 기준 모습과 다름(얼굴 큰 토끼) → 다시 뽑기
+    "ns_fact": ("v13_ns_fact", 1, 2, "ns_fact_bridge ns_fact_deck", 0.008, True),   # 보정본(토끼 고침). -10 은 안 씀
 }
 # 만들 그림: 이름 → (시트 열쇠, [칸 번호(왼→오, 위→아래)], 맞춤) 맞춤 bottom=같은 바닥선 / center=가운데
 STRIPS = {
@@ -64,7 +90,48 @@ BGS = {
     "chestnut_bg": ("눈 내린 공주 군밤 장터-18", None),
     "ferry_bg": ("고마나루 금강의 세 나루터-22", None),
     "salt_themes": ("햇살과 바람, 노을의 소금밭-8", "rows3"),
+    # 12-25 청양·논산계룡. cy_entry 는 보정본(-20: 글상자 틀 없음, 토끼 모자 없음). 처음 것(-1)은 아래 글상자 틀이 박혀 안 씀
+    "cy_entry": ("v13_cy_entry", None),   # 14:20 보정본(토끼를 기준 모습으로 고침). -1(글상자)·-20(얼굴 큰 토끼)은 안 씀
+    "cy_bg_table": ("따스한 시장 나무 탁자-6", None),
+    "cy_bg_lake": ("청양 천장호의 고요한 출렁다리-7", None),
+    "cy_bg_market": ("청양 시골 장터의 고추와 구기자-9", None),
+    "ns_entry": ("v13_ns_entry", None),   # 보정본(토끼 고침). -11 은 안 씀
+    "ns_bg_lake": ("탑정호 호숫가와 먼 나무다리-18", None),
+    "ns_bg_market": ("딸기와 곶감 가득한 논산 시장-19", None),
+    "ns_bg_farm": ("논산 딸기밭의 따스한 온실길-16", None),
 }
+
+
+def split(key):
+    names = SPLIT[key].split(); cs = cells(key)
+    for i, n in enumerate(names):
+        if i not in cs: print(n, "칸 없음", i); continue
+        g, per = cs[i]
+        if key in PAD:
+            r = PAD[key]; W = max(g.width, round(g.height * r)); H = max(g.height, round(W / r)); b = Image.new("RGBA", (W, H)); b.paste(g, ((W - g.width) // 2, (H - g.height) // 2)); g = b
+        k = max(2, round(per)); g.resize((g.width * k, g.height * k), Image.NEAREST).save(os.path.join(OUT, n + ".png"), optimize=True)
+        print("%-18s 진짜 %dx%d ×%d" % (n, g.width, g.height, k))
+
+
+def tiles(key):
+    part, rows, cols, names, inset, square = TILES[key]; im = open_src(part)
+    if im is None: print(key, "원본 없음:", part); return
+    im = im.convert("RGBA"); w, h = im.size; tw, th = w / cols, h / rows; parts = []
+    for i, n in enumerate(names.split()):
+        x0, y0 = (i % cols) * tw, (i // cols) * th; e = round(min(tw, th) * inset)
+        box = [round(x0) + e, round(y0) + e, round(x0 + tw) - e, round(y0 + th) - e]
+        if square:
+            cw, ch = box[2] - box[0], box[3] - box[1]; s = min(cw, ch)
+            box = [box[0] + (cw - s) // 2, box[1] + (ch - s) // 2]; box += [box[0] + s, box[1] + s]
+        parts.append((n, im.crop(tuple(box))))
+    pers = sorted(measure(p) for _, p in parts); per = pers[len(pers) // 2]
+    snapped = [(n, p) + ((snap_at(p, per), max(1, round(per))) if per >= 3 else (p, 1)) for n, p in parts]
+    if square:   # 진짜 픽셀로 줄이면 한 칸씩 어긋나 82x81 같은 것이 생김 → 모두 가장 작은 정사각으로(왼쪽 위 기준, 길 가운데 재어 봄)
+        m = min(min(g.width, g.height) for _, _, g, _ in snapped)
+        snapped = [(n, p, g.crop((0, 0, m, m)), k) for n, p, g, k in snapped]
+    for n, p, g, k in snapped:
+        g.resize((g.width * k, g.height * k), Image.NEAREST).convert("RGB").save(os.path.join(OUT, n + ".png"), optimize=True)
+        print("%-22s 칸 %dx%d 가짜픽셀 %.2f → 진짜 %dx%d ×%d" % (n, p.width, p.height, per, g.width, g.height, k))
 
 
 def open_src(part):
@@ -79,7 +146,10 @@ def cells(key):
     if key in _cells: return _cells[key]
     part, rows, cols = SRC[key][:3]; how = SRC[key][3] if len(SRC[key]) > 3 else "out"; im = open_src(part)
     if im is None: print(key, "원본 없음:", part); _cells[key] = {}; return {}
-    im, BG = C.unkey(im, "out")
+    if how == "alpha":   # 이미 투명 바탕(GPT 가 투명으로 줌): 배경 지우기 없이 알파 그대로
+        BG = None
+    else:
+        im, BG = C.unkey(im, "out")
     if how == "all":   # 둘러싸인 안쪽: 배경색과 가까운 색(차이 30 미만)이 넓게(1500px 이상) 이어진 덩어리만 지움 — 작은 밝은 부분은 남김
         p = im.load(); w, h = im.size; seen = bytearray(w * h)
         near = lambda q: q[3] and max(abs(q[0] - BG[0]), abs(q[1] - BG[1]), abs(q[2] - BG[2])) < 30
@@ -110,7 +180,7 @@ def cells(key):
     # 한 시트는 한 화가가 같은 픽셀 크기로 그린 것 → 칸마다 잰 값의 중앙값 하나로 모두 맞춤(칸끼리 크기가 어긋나지 않게)
     pers = sorted(measure(q) for q in pieces.values()); per = pers[len(pers) // 2]
     for i, q in pieces.items():
-        g = C.trim(C.rim(C.spill(snap_at(q, per), BG, 2)))
+        g = snap_at(q, per); g = C.trim(C.rim(C.spill(g, BG, 2) if BG else g))
         out[i] = (g, per); print("  %s 칸 %2d 원본 %4dx%-4d 가짜픽셀 %.2f → 진짜 %dx%d" % (key, i, q.width, q.height, per, g.width, g.height))
     print("  %s 칸별로 잰 가짜픽셀 %s → %.2f" % (key, " ".join("%.2f" % p for p in pers), per))
     _cells[key] = out; return out
@@ -173,3 +243,7 @@ if __name__ == "__main__":
         if not want or n in want: strip(n)
     for n in BGS:
         if not want or n in want: bg(n)
+    for n in SPLIT:
+        if not want or n in want: split(n)
+    for n in TILES:
+        if not want or n in want: tiles(n)
