@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -71,14 +74,27 @@
       v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
       v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
-    const path=[[0,180],[224,180],[224,430],[448,430],[448,170],[681,170],[681,423],[900,423]];
-    const sites=[[120,299],[331,213],[339,339],[558,307],[569,435],[787,285]];
+    // The painted trail bends twice. Follow its center at constant speed.
+    const path=[[0,169],[136,169],[162,173],[181,191],[201,265],[217,291],
+      [242,303],[639,303],[669,312],[691,337],[706,426],[724,461],[751,473],[900,473]];
+    const sites=[[190,430],[268,188],[406,422],[495,185],[638,431],[729,193]];
+    const lengths=[0];
+    path.slice(1).forEach(([x,y],i)=>{
+      lengths.push(lengths[i]+Math.hypot(x-path[i][0],y-path[i][1]));
+    });
     const prices=[30,22,38],names=["허수아비","울타리","물뿌리개"],waves=[5,7,10][lv];
     let money=84-lv*8,lives=6-lv,wave=0,choice=0,remaining=0,wait=0,think=.6,rest=8,msg="번호를 골라 설치하세요",hint=0;
     const tools=sites.map(()=>null),herd=[];
+    // The same transform is used for touch, bots and the painted board.
+    const fieldHeight=()=>Math.min(H,704);
+    const fieldY=y=>(H-fieldHeight())/2+y*fieldHeight()/640;
     function point(d){
-      const i=Math.min(6,Math.floor(d)),a=path[i],b=path[i+1];
-      return [a[0]+(b[0]-a[0])*(d-i),a[1]+(b[1]-a[1])*(d-i)];
+      const distance=clamp(d/7)*lengths[lengths.length-1];
+      let i=1;
+      while(lengths[i]<distance)i++;
+      const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1]);
+      const a=path[i-1],b=path[i];
+      return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
     }
     function build(i){
       const o=tools[i],cost=o?20*o.rank:prices[choice];
@@ -94,8 +110,8 @@
       g.t+=dt;hint-=dt;
       const p=k.click;
       if(p){
-        const y=p.y/H*640;
-        if(y>519){
+        const y=(p.y-(H-fieldHeight())/2)*640/fieldHeight();
+        if(p.y>H*.815){
           const i=Math.min(3,Math.floor(p.x/225));
           if(i===3){if(rest>0)begin();}
           else if(i<3){choice=i;hint=0;sound("tap");}
@@ -146,31 +162,35 @@
       if(noise && rng()<.16){action++;return {};}
       if(choice!==type)return {click:{x:110+225*type,y:H*.9}};
       if(money<(o?20*o.rank:prices[type]))return {};
-      action++;return {click:{x:sites[i][0],y:sites[i][1]*H/640}};
+      action++;return {click:{x:sites[i][0],y:fieldY(sites[i][1])}};
     };
     g.draw=function(v){
-      art(v,"td_map",450,H/2,900,H);
-      const scale=H/640;
+      v.box(0,0,900,H,"#152b32");
+      art(v,"td_map",450,H/2,900,fieldHeight());
+      const scale=fieldHeight()/640;
       if(!window.ASSET_MANIFEST.v13_td_map)path.slice(1).forEach(([x,y],i)=>{
         const [a,b]=path[i];
-        v.box(Math.min(x,a)-14,(Math.min(y,b)-14)*scale,Math.abs(x-a)+28,(Math.abs(y-b)+28)*scale,"#a8855a");
+        v.box(Math.min(x,a)-14,fieldY(Math.min(y,b)-14),Math.abs(x-a)+28,(Math.abs(y-b)+28)*scale,"#a8855a");
       });
       sites.forEach(([x,y],i)=>{
         const o=tools[i];
-        if(!o)button(v,x,y*scale,92,70,"＋ "+(i+1));
+        if(!o)button(v,x,fieldY(y),92,70,"＋ "+(i+1));
         else{
-          const d=o.glow>g.t?88:72;
-          art(v,"td_towers",x,y*scale,d,d,o.kind);
-          v.label(o.rank===3?"최고":o.rank+"단 · ↑"+20*o.rank,x,y*scale+44,19,"#fff7b8");
+          const d=o.glow>g.t?83:73;
+          art(v,"td_towers",x,fieldY(y),d,d,o.kind);
+          v.box(x-52,fieldY(y)+30,104,29,"#122035ed");
+          v.label(o.rank===3?"최고":o.rank+"단 · ↑"+20*o.rank,x,fieldY(y)+44,19,"#fff7b8");
         }
       });
       for(const a of herd){
         const [raw,y]=point(a.d),x=clamp(raw,36,864);
-        art(v,"td_animals",x,y*scale,70,58,a.kind,a.back?.52:1);
-        v.box(x-31,y*scale-35,62*clamp(a.calm/a.need),6,"#f3d177");
+        art(v,"td_animals",x,fieldY(y),70,62,a.kind,a.back?.52:1);
+        v.box(x-31,fieldY(y)-35,62*clamp(a.calm/a.need),6,"#f3d177");
       }
       v.hud("웨이브 "+wave+"/"+waves+"     엽전 "+money+"     인삼 "+lives);
-      v.label(hint>0?msg:["한 마리 집중","무리 속도 감소","여러 마리 물 뿌리기"][choice]+" · 설치한 곳을 누르면 강화",450,105*scale,24);
+      const infoY=H>1024?fieldY(0)-42:fieldY(109);
+      v.box(158,infoY-21,584,42,"#132338ed");
+      v.label(hint>0?msg:["한 마리 집중","무리 속도 감소","여러 마리 물 뿌리기"][choice]+" · 설치한 곳을 누르면 강화",450,infoY,H>950?30:24);
       names.forEach((s,i)=>button(v,112+i*225,.9*H,212,.13*H,s+" "+prices[i],choice===i));
       button(v,787,H*.9,212,.13*H,rest>0?"출발 "+Math.ceil(rest):"남음 "+(herd.length+remaining),rest>0);
     };

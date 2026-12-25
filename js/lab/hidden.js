@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -77,7 +80,8 @@
       [[355,401],[624,288],[427,173],[170,251],[702,390],[236,369],[805,215],[90,406],[456,307],[579,94]]
     ];
     let round=0,objects,lens=null,wait=0,think=0,miss=0,found=0;
-    const scale=()=>clamp((H-140)/506,1,1.52);
+    // Keep the photograph and the magnified hit area at the same aspect ratio.
+    const scale=()=>Math.min(1,(H-150)/506);
     const top=()=>H/2-253*scale();
     const remaining=()=>objects.filter(o=>!o.done);
     function setup(){
@@ -95,7 +99,7 @@
       if(g.t>=limit)return finish(false,round/3,found+"개를 찾았어요.");
       if((wait-=dt)>0||!k.click)return;
       const p=k.click;
-      if(p.y>=H-75){lens=null;sound("tap");return;}
+      if(p.y>=H-75 || (H>950&&p.y>=H/2+300)){lens=null;sound("tap");return;}
       if(p.y<top()||p.y>top()+506*scale())return;
       if(!lens){
         lens={x:clamp(p.x,450/zoom,900-450/zoom),y:clamp((p.y-top())/scale(),253/zoom,506-253/zoom)};
@@ -140,22 +144,24 @@
       const b=screen({x:450,y:253}),z=lens?zoom:1;
       art(v,scene,b.x,b.y,900*z,506*z*scale());
       for(const o of remaining()){
-        const p=screen(o),d=(36-7*lv)*z*Math.sqrt(scale());
+        const p=screen(o),d=(36-7*lv)*z*Math.sqrt(scale())*(H>950?1.22:1);
         art(v,"hidden_items",p.x,p.y,d,d,o.id,lens?1:.82);
       }
       c.restore();
-      const h=Math.min(80,top()-6);
-      v.label((round+1)+" / 3장",85,top()-h/2,26);
-      v.label(Math.ceil(limit-g.t)+"초",823,top()-h/2,26);
+      const tall=H>950;
+      const h=tall?152:Math.min(80,top()-6);
+      v.label((round+1)+" / 3장",tall?216:112,tall?top()-194:top()-h/2,tall?38:26);
+      v.label(Math.ceil(limit-g.t)+"초",tall?686:823,tall?top()-194:top()-h/2,tall?38:26);
       objects.forEach((o,i)=>{
-        const x=450+(i-(objects.length-1)/2)*59;
+        const pitch=tall?86:59, d=pitch-5, x=450+(i-(objects.length-1)/2)*pitch;
         if(o.done)v.label("✓",x,top()-h/2,31,"#8dffbf");
         else{
-          v.box(x-27,top()-h/2-27,54,54,"#fff0c3");icon(v,o.id,x,top()-h/2,51);
+          v.box(x-d/2,top()-h/2-d/2,d,d,"#fff0c3");icon(v,o.id,x,top()-h/2,d-5);
         }
       });
-      button(v,450,H-40,736,63,miss>0?"다시 살펴봐요  −"+penalty+"초":lens?"물건을 누르세요 · 여기를 누르면 축소":"풍경을 눌러 확대하세요",!!lens);
-      art(v,"hidden_lens",125,H-40,54,54);
+      const by=tall?H/2+356:H-40;
+      button(v,450,by,736,tall?112:63,miss>0?"다시 살펴봐요  −"+penalty+"초":lens?"물건을 누르세요 · 여기를 누르면 축소":"풍경을 눌러 확대하세요",!!lens);
+      art(v,"hidden_lens",137,by,tall?78:49,tall?86:54);
       if(wait>0)button(v,450,H/2,390,80,"다음 사진!",true);
     };
     const draw=g.draw;

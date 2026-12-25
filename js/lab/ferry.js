@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -120,25 +123,26 @@
       return {stroke:Math.abs(off)>65?-Math.sign(off):side===1?-1:1};
     };
     g.draw=function(v){
-      const y=H*.68,r=length-travel,scale=H*.009;
-      art(v,"ferry_bg",450,H/2,900,H);
+      const y=H*.61,r=length-travel,scale=H*.009;
+      // Keep the boat and driftwood in the water between the banks.
+      art(v,"ferry_bg",450,H*.51,Math.max(900,H*1.46),H*1.12);
       const flow=wind+drift;
       for(let i=0;i<4;i++){
-        const top=H*(.22+((g.t*.05+travel*.006+i*.25)%1)*.52);
-        art(v,"ferry_wake",115+i*224,top,100,49,flow>0?1:0,.54);
+        const top=H*(.344+((g.t*.05+travel*.006+i*.25)%1)*.33);
+        art(v,"ferry_wake",115+i*224,top,88,75,flow>0?1:0,.54);
       }
       if(r<56){
-        const pierY=Math.max(H*.28,y-r*scale-76);
+        const pierY=Math.max(H*.34,y-r*scale-76);
         art(v,"ferry_dock",dock,pierY,zone*2,85);
         if(mooring>0)v.box(dock-zone,pierY+43,zone*2*mooring/.72,9,"#78ebbd");
       }
       for(const o of logs){
         const py=y-(o.distance-travel)*scale;
-        if(py>H*.27&&py<H*.82)art(v,"ferry_branch",logX(o),py,124,51,Math.floor(o.phase)%2,o.passed?.32:1);
+        if(py>H*.335&&py<H*.72)art(v,"ferry_branch",logX(o),py,116,67,Math.floor(o.phase)%2,o.passed?.32:1);
       }
       const c=v.c;
       c.save();c.translate(x,y);c.rotate(clamp(dx/920,-.36,.36));
-      art(v,"ferry_boat",0,0,117,134,g.t-last>.3?0:side<0?1:2);c.restore();
+      art(v,"ferry_boat",0,0,135,135,g.t-last>.24?0:side<0?1:2);c.restore();
       v.hud("남은 거리 "+Math.ceil(r)+"m   ·   "+Math.ceil(limit-g.t)+"초   ·   "+chain+"연속");
       const steer=r<3.5?Math.abs(x-dock)<zone?"손 떼고 정박!":x<dock?"왼 노로 오른쪽 →":"오른 노로 왼쪽 ←":"번갈아 저어요";
       const arrows=n=>n<0?"←":"→";

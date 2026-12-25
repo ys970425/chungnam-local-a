@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -166,7 +169,7 @@
       art(v,"dive_swim",a.x*900,y*H,96,83,Math.floor(t*7)%4,a.cool>0?.67:1);
       v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");
       v.box(0,H>950?85:63,900*a.air/D.air[lv],10,a.air<2.6?"#fe9664":"#7ae2e2");
-      if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.71,29,"#ffed89");
+      if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.948,29,"#ffed89");
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
