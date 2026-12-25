@@ -7,11 +7,11 @@
   "use strict";
   var V = window.V13;
   var KINDS = [
-    { id: "v13_ns_strawberry", name: "논산딸기", short: "딸기", col: "#D9424A" },
-    { id: "v13_ns_jeotgal", name: "강경젓갈", short: "젓갈", col: "#3F78A8" },
-    { id: "v13_ns_sweetpotato", name: "상월고구마", short: "고구마", col: "#8A4F9C" },
-    { id: "v13_ns_gotgam", name: "양촌곶감", short: "곶감", col: "#DD8526" },
-    { id: "v13_ns_jujube", name: "연산대추", short: "대추", col: "#4F8A32" }
+    { id: "v13_ns_strawberry", name: "논산딸기", short: "딸기", col: "#D9424A", bg: "#FFD3DC" },
+    { id: "v13_ns_jeotgal", name: "강경젓갈", short: "젓갈", col: "#3F78A8", bg: "#CDE5FF" },
+    { id: "v13_ns_sweetpotato", name: "상월고구마", short: "고구마", col: "#8A4F9C", bg: "#E5D5FF" },
+    { id: "v13_ns_gotgam", name: "양촌곶감", short: "곶감", col: "#DD8526", bg: "#FFEFB8" },
+    { id: "v13_ns_jujube", name: "연산대추", short: "대추", col: "#4F8A32", bg: "#CFF2C8" }
   ];
   var card = {
     title: "논산 5품 맞추기", extraGame: true, soft: "nonsan_gyeryong", icon: "v13_ns_strawberry",
@@ -164,7 +164,10 @@
         var K = KINDS[t.k], x = Bx + (cc + 0.5 + t.ox) * cs, y = By + (r + 0.5 + t.dy + t.oy) * cs,
           sc = t.pop ? Math.max(0.05, pt / 0.22) : 1, w = cs * 0.86 * sc, isSel = sel && sel[0] === r && sel[1] === cc;
         if (isSel) V.panel(v, x - cs / 2 + 1, y - cs / 2 + 1, cs - 2, cs - 2, "rgba(255,236,120,.85)", null, 0, 10);
-        if (V.has(K.id)) v.pic(K.id, x, y, w, w);
+        // 12-25 밤 [15]: 칸마다 밝은 바탕 + 흰 테두리, 특산물마다 바탕색을 달리(딸기 분홍 · 대추 연두처럼 빨간 것끼리도 구별)
+        var bw = cs * 0.94 * sc;
+        V.panel(v, x - bw / 2, y - bw / 2, bw, bw, isSel ? "#FFF3A6" : K.bg, "#FFFFFF", Math.max(2, 3 * sc), bw * 0.2);
+        if (V.has(K.id)) v.pic(K.id, x, y, w * 0.92, w * 0.92);
         else { V.panel(v, x - w / 2, y - w / 2, w, w, K.col, "rgba(255,255,255,.75)", 2, w * 0.22); V.text(v, K.short, x, y, Math.min(w * 0.3, 24 * z), "#FFFDF4"); }
       }); });
       c.restore();
@@ -176,6 +179,7 @@
         var K = KINDS[kk], n = Math.min(goal[kk], got[kk] || 0), done = n >= goal[kk], ix, iy, ic, tx, ty;
         if (P2) { ic = Math.min(96, ow / keys.length * 0.5); ix = ox + ow * (i + 0.5) / keys.length; iy = oy + oh * 0.44; tx = ix; ty = iy + ic / 2 + 26; }
         else { var rowH = Math.min(90, (oh - 130) / keys.length); ic = Math.min(rowH * 0.7, 64); ix = ox + ow * 0.26; iy = oy + 70 + (i + 0.5) * rowH; tx = ox + ow * 0.64; ty = iy; }
+        V.panel(v, ix - ic * 0.6, iy - ic * 0.6, ic * 1.2, ic * 1.2, K.bg, "#FFFFFF", 3, ic * 0.24);   // 판 칸과 같은 바탕색
         if (V.has(K.id)) v.pic(K.id, ix, iy, ic, ic);
         else { V.panel(v, ix - ic / 2, iy - ic / 2, ic, ic, K.col, null, 0, ic * 0.22); V.text(v, K.short, ix, iy, Math.min(ic * 0.3, 24), "#FFFDF4"); }
         V.label(v, done ? "✔ 완료" : n + " / " + goal[kk], tx, ty, P2 ? 34 : 28, done ? "#2E8B45" : "#5A3412");
