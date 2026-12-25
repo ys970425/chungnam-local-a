@@ -47,7 +47,7 @@ body.home {
 }
 .town-mini {
   display:block; pointer-events:none; width:100%; aspect-ratio:1.5;
-  background:url("../assets/img/v15/towns.webp") 0 0 /400% 300% no-repeat;
+  background:url("../assets/img/v15/towns_v2.webp") 0 0 /400% 300% no-repeat;
   filter:drop-shadow(0 .48cqw .22cqw #47381955);
   transition:transform .22s ease-out;
 }
