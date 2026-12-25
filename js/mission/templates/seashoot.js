@@ -15,7 +15,7 @@
   "use strict";
   var K = window.MissionKit;
 
-  function D(t) { return K.ramp(t, { easy: 10, ramp: 40 }); }
+  function D(t) { return K.ramp(t, { easy: 10, ramp: 40 }) * Math.min(1, Math.max(0, (t - 8) / 6)); }
   function gap(t) { return K.lerp(1.0, 0.35, D(t)); }
   function fall(t) { return K.lerp(0.12, 0.30, D(t)); }
   function badP(t) { return K.lerp(0.55, 0.75, D(t)); }
@@ -37,8 +37,16 @@
     var unkey = K.keys({ _hold: true, ArrowLeft: hk("l"), ArrowRight: hk("r"), ArrowUp: hk("u"), ArrowDown: hk("d"),
       a: hk("l"), d: hk("r"), w: hk("u"), s: hk("d"), A: hk("l"), D: hk("r"), W: hk("u"), S: hk("d") });
     api.cleanup(unkey);
+    function releaseInput() { keys.l = keys.r = keys.u = keys.d = 0; P.down = false; P.taps.length = 0; target = null; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
     K.holdButtons(s.controls, [{ id: "l", label: "◀" }, { id: "u", label: "▲" }, { id: "d", label: "▼" }, { id: "r", label: "▶" }], function (id, on) { keys[id] = on ? 1 : 0; });
 
+    var target = null;
     var boat = { x: 0.5, y: 0.84, safe: 0, net: 0 }, shots = [], objs = [], T = 0, spawnT = 0.8, shotT = 0, score = 0, caught = 0, cleaned = 0, over = false;
     var KIND = {
       can: { bad: true, hp: 1, img: "can", size: 0.075, pts: 20 },
@@ -50,7 +58,7 @@
     function base() { return Math.min(s.W, s.H); }
     function spawn() {
       var r = Math.random(), k;
-      if (r < badP(T)) { var b = Math.random(); k = b < 0.35 ? "can" : b < 0.7 ? "bag" : "jelly"; }
+      if (T > 2 && r < badP(T)) { var b = Math.random(); k = b < 0.35 ? "can" : b < 0.7 ? "bag" : "jelly"; }
       else k = Math.random() < 0.5 ? "daeha" : "clam";
       var x = 0.08 + Math.random() * 0.84;
       objs.push({ k: k, x: x, x0: x, y: -0.06, vy: fall(T) * (0.8 + Math.random() * 0.4), hp: KIND[k].hp, push: 0,
@@ -61,11 +69,19 @@
       T += dt;
       var b = base();
       var vx = keys.r - keys.l, vy = keys.d - keys.u;
-      if (P.down) {
-        var tx = P.x / s.W - boat.x, ty = P.y / s.H - 0.06 - boat.y;
+      if (P.taps.length) {
+        target = P.taps.pop();
+        P.taps.length = 0;
+      }
+      if (P.down) target = { x: P.x, y: P.y };
+      if (vx || vy) target = null;
+      if (target) {
+        var tx = U.clamp(target.x / s.W, 0.09, 0.91) - boat.x;
+        var ty = U.clamp(target.y / s.H - 0.06, 0.55, 0.9) - boat.y;
+        if (Math.abs(tx) < 0.01 && Math.abs(ty) < 0.01) target = null;
         vx = Math.abs(tx) > 0.01 ? U.clamp(tx * 10, -1, 1) : 0; vy = Math.abs(ty) > 0.01 ? U.clamp(ty * 10, -1, 1) : 0;
       }
-      boat.x = U.clamp(boat.x + vx * 0.8 * dt, 0.07, 0.93);
+      boat.x = U.clamp(boat.x + vx * 0.8 * dt, 0.09, 0.91);
       boat.y = U.clamp(boat.y + vy * 0.6 * dt, 0.55, 0.9);
       if (boat.safe > 0) boat.safe -= dt;
       if (boat.net > 0) boat.net -= dt;
@@ -88,11 +104,11 @@
             w.dead = true;
             o.hp--;
             if (K2.jelly) {
-              if (o.hp <= 0) { o.leave = o.x < 0.5 ? -1 : 1; score += K2.pts; cleaned++; fx.judge(px, py - 24, "good", "+" + K2.pts); K.sfx("coin"); }
+              if (o.hp <= 0) { o.leave = o.x < 0.5 ? -1 : 1; score += K2.pts; cleaned++; fx.judge(px, Math.max(45, py - 24), "good", "+" + K2.pts); K.sfx("coin"); }
               else { o.push = 0.35; fx.burst(px, py, 3); K.sfx("pop"); }
             } else if (o.hp <= 0) {
               o.dead = true; score += K2.pts; cleaned++;
-              fx.burst(px, py, 7); fx.judge(px, py - 24, "good", "+" + K2.pts); K.sfx("coin");
+              fx.burst(px, py, 7); fx.judge(px, Math.max(45, py - 24), "good", "+" + K2.pts); K.sfx("coin");
             }
             hud();
           }
@@ -104,9 +120,10 @@
             o.dead = true; score += K2.pts; caught++; boat.net = 0.4;
             fx.burst(px, py, 8, "gold"); fx.judge(px, py - 28, "great", (o.k === "daeha" ? "대하" : "새조개") + " +" + K2.pts); K.sfx("gold");
           } else if (boat.safe <= 0) {
-            boat.safe = 1; score = Math.max(0, score - 30);
+            var loss = Math.min(score, 30);
+            boat.safe = 1; score -= loss;
             fx.shake(1); api.shake(); K.sfx("bad");
-            fx.judge(bx, by - 44, "miss", "-30");
+            fx.judge(bx, by - 44, "miss", loss ? "-" + loss : "");
             if (!K2.jelly) o.dead = true; else o.leave = o.x < 0.5 ? -1 : 1;
           }
           hud();
@@ -132,7 +149,7 @@
       fx.draw(ctx);
       ctx.restore();
       if (T < 3) K.text(ctx, "쓰레기는 물로 치우고, 대하·새조개는 배로 받아요!", W / 2, H * 0.08, Math.round(Math.max(13, W / 30)));
-      if (K.at(T, 10)) K.text(ctx, "물살이 빨라져요!", W / 2, H * 0.08, Math.round(Math.max(15, W / 20)), { color: "#FFB4A8" });
+      if (T >= 10 && T < 11) K.text(ctx, "물살이 빨라져요!", W / 2, H * 0.08, Math.round(Math.max(15, W / 20)), { color: "#FFB4A8" });
     }
     if (K.ff()) K.fastForward(function (dt) {
       // 빨리 감기: 가장 가까운 대하·새조개 쪽으로
