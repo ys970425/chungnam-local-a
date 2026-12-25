@@ -100,6 +100,9 @@
   add("towerdef.b1", "허수아비 30", "Scarecrow 30");
   add("towerdef.b2", "울타리 22", "Fence 22");
   add("towerdef.b3", "물뿌리개 38", "Sprinkler 38");
+  add("ns_pipes.start", "출발", "Start");
+  add("ns_pipes.goal", "도착", "Goal");
+  add("ns_pipes.hint", "여기서 출발 → 전망대까지 이어요", "Start here → connect to the lookout");
   add("fmt.ink", "먹물 {a}/{b}", "Ink {a}/{b}");
   add("fmt.straw", "볏짚 {a}/{b}", "Straw {a}/{b}");
   add("fmt.boost", "부스터 {a}/{b}", "Boost {a}/{b}");

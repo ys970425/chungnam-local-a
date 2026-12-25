@@ -91,7 +91,7 @@
     }
     function layout() {
       var P2 = h > 950; z = P2 ? 1.45 : 1;
-      var avail = P2 ? Math.min(800, h - 380) : Math.min(700, h - 190), size = Math.min(avail, P2 ? 720 : 560);
+      var avail = P2 ? Math.min(800, h - 380) : Math.min(700, h - 190), size = Math.min(avail, P2 ? 720 : 560, 640);   // 12-25 밤: 양옆에 출발·도착 표지 자리(약 130)를 남김
       cs = size / n; Gx = 450 - size / 2; Gy = P2 ? 210 : 110;
     }
     g.step = function (dt, k) {
@@ -145,15 +145,39 @@
         if (type && V.has("v13_ns_path_" + type)) {
           var b = BASE[type], k = 0, m = b; while (m !== t.m && k < 4) { m = rot(m); k++; }
           c.save(); c.translate(cx, cy); c.rotate(k * Math.PI / 2 - t.ang); v.pic("v13_ns_path_" + type, 0, 0, cs - 4, cs - 4); c.restore();
-          if (on) V.panel(v, x + 4, y + 4, cs - 8, cs - 8, "rgba(150,255,150,.18)", null, 0, 8);
         } else {
           c.save(); c.translate(cx, cy); c.rotate(-t.ang); road(v, 0, 0, t.m, on); c.restore();
         }
+        if (on) {   // 12-25 밤 [14]: 이어진 길은 금색으로 빛남(테두리 + 옅은 빛, 반짝임)
+          var gl = 0.22 + 0.12 * Math.sin(g.t * 5 + i);
+          V.panel(v, x + 3, y + 3, cs - 6, cs - 6, "rgba(255,226,110," + gl + ")", "#FFD34D", 4, 8);
+        }
       });
-      // 출발점·전망대
-      var sy = Gy + (r0 + 0.5) * cs, gy = Gy + (r1 + 0.5) * cs, mk = Math.min(cs * 0.9, Gx - 16, 120 * z);
-      V.pic(v, "v13_ns_start", Gx - mk / 2 - 12, sy, mk, mk, "출발");
-      V.pic(v, "v13_ns_tower", Gx + size + mk / 2 + 12, gy, mk, mk, "전망대");
+      // 12-25 밤 [14]: 출발·도착을 판 가장자리 칸 바깥에 붙여 확실히 — 밝은 받침 + 이름표 + 가장자리 칸까지 잇는 다리 + 빛나는 칸 테두리
+      var sy = Gy + (r0 + 0.5) * cs, gy = Gy + (r1 + 0.5) * cs, mk = Math.min(cs * 0.95, Gx - 30, 124 * z), pul = 0.5 + 0.5 * Math.sin(g.t * 4);
+      var sx = Gx - 14 - mk / 2, gx = Gx + size + 14 + mk / 2, okEnd = !!lit[key(r1, n - 1)] && !!(grid[key(r1, n - 1)].m & E_);
+      function dock(x, yy, edgeX, col, label, id, alt) {
+        c.save();
+        c.fillStyle = "#C79A5B"; c.strokeStyle = "#5A3A1C"; c.lineWidth = 3;   // 표지 → 가장자리 칸 사이 나무 다리
+        var x0 = Math.min(x, edgeX), x1 = Math.max(x, edgeX); c.fillRect(x0, yy - cs * 0.13, x1 - x0, cs * 0.26); c.strokeRect(x0, yy - cs * 0.13, x1 - x0, cs * 0.26);
+        c.fillStyle = "rgba(255,248,226,.92)"; c.strokeStyle = col; c.lineWidth = 5;   // 받침
+        c.beginPath(); c.arc(x, yy, mk * 0.56, 0, 7); c.fill(); c.stroke();
+        c.restore();
+        V.pic(v, id, x, yy - mk * 0.04, mk * 0.92, mk * 0.92, alt);
+        var tw = Math.max(64, mk * 0.86) * (z > 1 ? 1.1 : 1);
+        V.panel(v, x - tw / 2, yy + mk * 0.5, tw, 30 * z, col, "#2A1A0C", 2, 10);
+        V.text(v, label, x, yy + mk * 0.5 + 15 * z, 20 * z, "#fff");
+      }
+      dock(sx, sy, Gx, "#2E9E4F", "출발", "v13_ns_start", "출발");
+      dock(gx, gy, Gx + size, "#E0A21B", "도착", "v13_ns_tower", "전망대");
+      [[0, r0, "#4FE07A"], [n - 1, r1, okEnd ? "#FFD34D" : "#FFB347"]].forEach(function (e) {   // 가장자리 칸 빛 테두리
+        V.panel(v, Gx + e[0] * cs + 1, Gy + e[1] * cs + 1, cs - 2, cs - 2, "rgba(0,0,0,0)", e[2], 3 + 3 * pul, 9);
+      });
+      if (stage === 0 && !cleared) {   // 첫 판(1단계): 화살표로 출발 → 도착 안내
+        arrow(c, sx + mk * 0.62, sy, Gx + cs * 0.25 + Math.sin(g.t * 5) * 4, sy, "#4FE07A");
+        arrow(c, Gx + size - cs * 0.25 + Math.sin(g.t * 5) * 4, gy, gx - mk * 0.62, gy, "#FFD34D");
+        V.text(v, "여기서 출발 → 전망대까지 이어요", 450, Gy - 22 * z, 22 * z, "#FFF3B0");
+      }
       v.hud(Math.min(stage + 1, 3) + "단계 / 3    ·    " + n + "×" + n + (P.rocks ? "    ·    돌 " + P.rocks + "칸" : "") + (P.time ? "    ·    " + Math.max(0, Math.ceil(P.time + 1.4 - stT)) + "초" : ""), 0);
       var tip = clearT > 0 ? "" : "조각을 누르면 오른쪽으로 돌아요";
       if (msgT > 0 && msg) tip = msg;
@@ -161,6 +185,15 @@
       if (banner > 0) V.banner(v, (stage + 1) + "단계", "출발점에서 전망대까지 길을 이어요", banner);
     };
     function P2text() { return h > 950; }
+    function arrow(c, x0, y0, x1, y1, col) {   // 안내 화살표(첫 판만)
+      var a = Math.atan2(y1 - y0, x1 - x0), hw = 16 * z;
+      c.save(); c.strokeStyle = "#2A1A0C"; c.lineWidth = 13 * z; c.lineCap = "round";
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - Math.cos(a) * hw, y1 - Math.sin(a) * hw); c.stroke();
+      c.strokeStyle = col; c.lineWidth = 7 * z; c.stroke();
+      c.fillStyle = col; c.strokeStyle = "#2A1A0C"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - Math.cos(a - 0.5) * hw * 1.6, y1 - Math.sin(a - 0.5) * hw * 1.6); c.lineTo(x1 - Math.cos(a + 0.5) * hw * 1.6, y1 - Math.sin(a + 0.5) * hw * 1.6); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
     next();
     return g;
   });
