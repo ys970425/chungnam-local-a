@@ -1063,3 +1063,6 @@ body.v10 .win10.result .btn-row.end-btns .btn { font-size: calc(var(--fs) * 1.15
   .win10.quiz-card .choice-row .choice, .win10 .quiz-inner.has-pic .choice-row .choice { font-size: max(19px, 2.4vw); min-height: 56px; }
   .win10.v7-quiz .quiz-scroll h2 { font-size: max(21px, 2.8vw); }
 }
+
+/* 12-25 [22]: 게임을 하는 동안 가로 스크롤바가 생기지 않게(숨은그림 확대 등은 그림 칸 안에서만) */
+body:has(.panel.play) { overflow-x: hidden; }

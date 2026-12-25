@@ -84,9 +84,20 @@
     const scale=()=>Math.min(1,(H-150)/506);
     const top=()=>H/2-253*scale();
     const remaining=()=>objects.filter(o=>!o.done);
+    /* 12-25 [22] 사진(v13_hidden_scene1~3)에는 목록의 물건 10가지가 이미 크게 그려져 있음 → 그 자리를 정답으로(따로 붙이는 스티커 없음).
+       자리 = 사진 그림(1672×940)에서 물건 가운데를 재어 판 좌표(900×506)로 바꾼 것. 0 조개 1 불가사리 2 밀짚모자 3 양동이 4 게 5 병 6 수박 7 선글라스 8 운동화 9 사진기 */
+    const SPOT=[
+      [[128,371],[222,391],[598,335],[451,338],[467,423],[705,433],[832,259],[683,353],[189,462],[770,260]],
+      [[183,377],[256,420],[737,366],[394,358],[536,326],[623,353],[840,234],[700,421],[164,441],[832,396]],
+      [[269,435],[360,444],[145,323],[358,380],[565,431],[767,425],[73,345],[207,345],[143,442],[241,318]]
+    ];
+    const inPhoto=()=>!!window.ASSET_MANIFEST["v13_hidden_scene"+(round+1)];
     function setup(){
       const n=4+lv*2+round,offset=Math.floor(10*rng());
-      objects=positions[round].slice(0,n).map(([x,y],i)=>({x:x+rng()*30-15,y:y+rng()*24-12,id:(i+offset)%10}));
+      if(inPhoto()){   // 사진에 그려진 물건 가운데 n가지(겹치지 않게 섞어서)
+        const ids=[0,1,2,3,4,5,6,7,8,9];for(let i=9;i>0;i--){const j=Math.floor(rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+        objects=ids.slice(0,Math.min(10,n)).map(id=>({x:SPOT[round][id][0],y:SPOT[round][id][1],id:id,drawn:true}));
+      }else objects=positions[round].slice(0,n).map(([x,y],i)=>({x:x+rng()*30-15,y:y+rng()*24-12,id:(i+offset)%10}));
       lens=null;
     }
     setup();
@@ -144,8 +155,12 @@
       const b=screen({x:450,y:253}),z=lens?zoom:1;
       art(v,scene,b.x,b.y,900*z,506*z*scale());
       for(const o of remaining()){
+        if(o.drawn)continue;   // 사진에 이미 그려진 물건: 따로 그리지 않음
         const p=screen(o),d=(36-7*lv)*z*Math.sqrt(scale())*(H>950?1.22:1);
         art(v,"hidden_items",p.x,p.y,d,d,o.id,lens?1:.82);
+      }
+      for(const o of objects)if(o.done&&o.drawn){   // 찾은 물건: 초록 동그라미
+        const p=screen(o);c.strokeStyle="#8dffbf";c.lineWidth=4;c.beginPath();c.arc(p.x,p.y,(lens?60:24)*Math.sqrt(scale()),0,Math.PI*2);c.stroke();
       }
       c.restore();
       const tall=H>950;
