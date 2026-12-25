@@ -1038,6 +1038,23 @@ body.v10 .win10.result .btn-row { flex-wrap: wrap; justify-content: center; row-
 body.v10 .win10.result .btn-row .btn { flex: 0 0 auto; white-space: nowrap; padding-left: .45em; padding-right: .45em;
   border-left-width: .6em; border-right-width: .6em; border-image-width: .8em 1.2em 1.1em 1.2em; }
 
+/* 12-25 밤 [12]: 엔딩 단추 줄 = 두루마리 아래쪽 전체 너비, 세 칸 고르게(왼쪽·가운데·오른쪽), 밝은 바탕 없음, 단추 크게 */
+body.v10 .win10.result .btn-row.end-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; align-items: center;
+  gap: 1vh 1vw; margin: 1.2vh 0 0; padding: 0; background: none; width: 100%; }
+body.v10 .win10.result .btn-row.end-btns .btn { font-size: calc(var(--fs) * 1.15); min-width: 9em; padding: .35em 1em .4em; white-space: nowrap;
+  border-left-width: 1.1em; border-right-width: 1.1em; border-image-width: .8em 2em 1.1em 2em; text-align: center; }
+@media (min-width: 720px) {
+  body.v10 .win10.result > .win-body { display: flex; flex-direction: column; overflow: hidden; }
+  body.v10 .win10.result .end-grid { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #b58a5a transparent; }
+  body.v10 .win10.result .btn-row.end-btns { flex: 0 0 auto; padding: .6vh 4% .2vh; }
+  body.v10 .win10.result .ending-story { line-height: 1.6; }
+  body.v10 .win10.result .place-pic, body.v10 .win10.result .place-pic.photo { height: 14vh; }
+}
+@media (max-width: 719px) {
+  body.v10 .win10.result .btn-row.end-btns { grid-template-columns: 1fr; }
+  body.v10 .win10.result .btn-row.end-btns .btn { min-width: 70%; }
+}
+
 /* 12-23 세로 태블릿(820×1180 등): 그림 있는 퀴즈가 그림 옆에 보기 2×2 를 좁게 넣어 글자가 넘침 → 그림 위, 보기 아래로 */
 @media (min-width: 720px) and (orientation: portrait) {
   .win10 .quiz-inner, .win10 .quiz-inner.has-pic { flex-direction: column; gap: 1.6vh; }

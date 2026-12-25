@@ -749,12 +749,7 @@
             ]),
             saveNote,
             el("h2", { text: region.name + " 이야기" }),
-            el("p", { class: "ending-story", text: mission.ending.story }),
-            el("div", { class: "btn-row" }, [
-              official ? el("a", { class: "btn", href: official.url, target: "_blank", rel: "noopener", text: "공식 누리집" }) : null,
-              el("button", { class: "btn primary", type: "button", text: "다시 하기", onclick: showIntro }),
-              el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" })
-            ])
+            el("p", { class: "ending-story", text: mission.ending.story })
           ]),
           el("div", { class: "end-col end-tabs", "data-tab": "more" }, [
             // 10차 [6]: 넓은 화면은 한 판넬에 다 들어가게 더 알아보기 · 순위판 · 후기를 탭으로(폰은 차례로 모두)
@@ -775,6 +770,12 @@
             board]),
             el("div", { class: "tab-page", "data-page": "review" })
           ])
+        ]),
+        // 12-25 밤 [12]: 단추 줄은 두루마리 아래쪽 전체 너비에 왼쪽·가운데·오른쪽으로 고르게(밝은 바탕 없이)
+        el("div", { class: "btn-row end-btns" }, [
+          official ? el("a", { class: "btn", href: official.url, target: "_blank", rel: "noopener", text: "공식 누리집" }) : el("span"),
+          el("button", { class: "btn primary", type: "button", text: "다시 하기", onclick: showIntro }),
+          el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" })
         ])
       ]));
 
