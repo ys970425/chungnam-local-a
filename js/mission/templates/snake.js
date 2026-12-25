@@ -17,7 +17,7 @@
   var el = window.U.el;
 
   var HURRY = 1.8;
-  function stepGap(t) { return K.lerp(0.24, 0.10, K.ramp(t, { easy: 10, ramp: 45 })); }
+  function stepGap(t) { return K.lerp(0.27, 0.105, Math.min(1.08, K.ramp(t, { easy: 15 / (K.LV && K.LV.easyMul || 1), ramp: 45 }))); }
 
   function run(api, cfg) {
     var DUR = cfg.durationSec || 75, NEED = cfg.need || 3;
@@ -46,14 +46,14 @@
     /* 12차: 밀기는 손가락을 뗄 때까지 기다리지 않고 18px 밀린 그 순간 꺾음. 떼지 않고 이어서 밀면 또 꺾음 */
     (function () {
       var p = null, cv = s.canvas; cv.style.touchAction = "none";
-      cv.addEventListener("pointerdown", function (e) { p = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+      cv.addEventListener("pointerdown", function (e) { if (p || over || K.paused) return; cv.setPointerCapture(e.pointerId); p = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
       cv.addEventListener("pointermove", function (e) {
         if (!p || p.id !== e.pointerId) return;
         var dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy);
         if (Math.max(ax, ay) < 18) return;
         turn(ax > ay ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); p.x = e.clientX; p.y = e.clientY;
       });
-      ["pointerup", "pointercancel"].forEach(function (v) { cv.addEventListener(v, function () { p = null; }); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (v) { cv.addEventListener(v, function (e) { if (p && e.pointerId === p.id) p = null; }); });
     })();
 
     /* ---------- 칸 나누기 ---------- */
@@ -92,7 +92,7 @@
     function reset() {
       var x = Math.floor(G.cols / 2), y = Math.floor(G.rows * 0.3);
       body = [{ x: x, y: y }, { x: x - 1, y: y }, { x: x - 2, y: y }];
-      dir = "right"; queue = []; carry = 0; items = [];
+      prev = []; acc = 0; dir = "right"; queue = []; carry = 0; items = [];
       if (deliveries === undefined) { deliveries = 0; score = 0; }
       target = Math.floor(Math.random() * 3);
       spawnItem();
@@ -119,13 +119,14 @@
     function bump(why) {
       stat.bumps++;
       if (onGate(body[0].x, body[0].y) || T - lastDeliverT < 0.6) stat.gateBumps++;   // 있으면 안 되는 일(테스트가 0인지 봄)
-      score = Math.max(0, score - 30);
+      var loss = Math.min(score, 30);
+      score -= loss;
       var lose = Math.min(2, body.length - 3);
       for (var i = 0; i < lose; i++) body.pop();
       safe = 1.0;
       fx.shake(1);
       api.shake();
-      fx.judge(cellX(body[0].x), cellY(body[0].y) - 20, "miss", "-30 " + why);
+      fx.judge(cellX(body[0].x), cellY(body[0].y) - 20, "miss", (loss ? "-" + loss + " " : "") + why);
       K.sfx("bad");
       // 막히지 않은 쪽으로 돌기
       var opts = ["up", "right", "down", "left"].filter(function (d) {
@@ -204,10 +205,11 @@
       if (ate >= 0) {
         items.splice(ate, 1);
         score += 10;
+        var justFilled = carry === NEED - 1;
         if (carry < NEED) carry++;
         fx.burst(cellX(nx), cellY(ny), 6);
-        fx.judge(cellX(nx), cellY(ny) - 24, carry >= NEED ? "great" : "good", "+10");
-        if (carry >= NEED) api.toast("호두를 다 모았어요. " + G.gates[target].name + " 쪽 길 끝으로 배달해요", true);
+        fx.judge(U.clamp(cellX(nx), 60, s.W - 60), Math.max(72, cellY(ny) - 24), carry >= NEED ? "great" : "good", "+10");
+        if (justFilled) api.toast("호두를 다 모았어요. " + G.gates[target].name + " 쪽 길 끝으로 배달해요", true);
         K.sfx("coin");
         spawnItem();
         if (T > 30 / K.TS && items.length < 2) spawnItem();
@@ -245,7 +247,7 @@
       G.gates.forEach(function (g, i) {
         var on = i === target, full = on && carry >= NEED, gxp = cellX(g.x), gyp = cellY(g.y), q = gateFoot(g);
         if (on) {
-          var pul = 1 + Math.sin(T * 5) * 0.06;
+          var pul = 1 + Math.sin(T * (DUR - T < 10 ? 8 : 5)) * (full ? 0.12 : 0.06);
           ctx.save(); ctx.beginPath(); ctx.rect(0, bT, W, bB - bT); ctx.clip(); ctx.globalAlpha = full ? 0.75 : 0.35; ctx.fillStyle = "#FFE48A"; ctx.beginPath(); ctx.ellipse(gxp, q.y + c * 0.02, c * 1.12 * pul, c * 0.42 * pul, 0, 0, 7); ctx.fill(); ctx.restore();
         }
         /* 전라도·경상도 집은 화면 옆 끝에 붙는 그림(잘린 쪽이 끝선) → 길 끝 칸 바로 옆에 앉힘 */

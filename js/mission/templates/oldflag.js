@@ -187,7 +187,7 @@
     s.canvas.addEventListener("pointerdown", function (e) {
       e.preventDefault();
       var p = s.toLocal(e);
-      if (K.paused) return;
+      if (K.paused || cur || !e.isPrimary) return;
       if (res) { if (res.t > 1.2) next(); return; }
       if (looking() && !over) { look = 0; startDraw(); return; }
       if (busy()) return;
@@ -199,12 +199,12 @@
       var f = L().flag, m = f.h * 0.04;
       if (p.x < f.x - m || p.y < f.y - m || p.x > f.x + f.w + m || p.y > f.y + f.h + m) return;
       try { s.canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
-      cur = { c: color, w: wid, seed: strokes.length * 31 + 7, p: [toPaint(p)] };
+      cur = { pointer: e.pointerId, c: color, w: wid, seed: strokes.length * 31 + 7, p: [toPaint(p)] };
       strokes.push(cur); seg(pctx, cur, cur.p[0], cur.p[0]);
     });
     s.canvas.addEventListener("pointermove", function (e) {
       mouse = e.pointerType === "touch" ? null : s.toLocal(e);
-      if (!cur || busy()) return;
+      if (!cur || e.pointerId !== cur.pointer || busy()) return;
       var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
       ev.forEach(function (x) {
         var q = toPaint(s.toLocal(x)), b = cur.p[cur.p.length - 1];
@@ -212,7 +212,12 @@
         cur.p.push(q); seg(pctx, cur, b, q);
       });
     });
-    ["pointerup", "pointercancel"].forEach(function (n) { s.canvas.addEventListener(n, function () { cur = null; }); });
+    function release(e) {
+      if (cur && (!e || e.type === "blur" || e.pointerId === cur.pointer)) cur = null;
+    }
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { s.canvas.addEventListener(n, release); });
+    window.addEventListener("blur", release);
+    api.cleanup(function () { window.removeEventListener("blur", release); });
     s.canvas.addEventListener("pointerleave", function () { mouse = null; });
     function key(f) { return function (on) { if (on) f(); }; }
     var map = {
@@ -245,7 +250,7 @@
     function submit() {
       if (busy()) return;
       var pct = scoreCells(list[idx], cells, paintCells(paint, cells.H)), add = Math.round(pct * 5);
-      score += add; s.hudSet("score", score + "점"); cur = null;
+      score += add; s.hudSet("score", score + "점", add ? "good" : ""); cur = null;
       res = { t: 0, pct: pct, g: grade(pct) };
       for (var i = 0; i < 26; i++) petals.push({ x: Math.random(), y: -0.1 + Math.random() * 1.1, v: 0.1 + Math.random() * 0.12, k: i % 5 === 0 ? 2 : i % 2, r: Math.random() * 6, s: 0.7 + Math.random() * 0.7 });
       K.sfx(pct >= 70 ? "gold" : "good");

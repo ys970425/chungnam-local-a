@@ -14,7 +14,7 @@
   var K = window.MissionKit;
   var el = window.U.el;
 
-  function D(t) { return K.ramp(t, { easy: 10, ramp: 40 }); }
+  function D(t) { return K.ramp(t, { easy: 15 / (K.LV && K.LV.easyMul || 1), ramp: 40 }); }
   function bpm(t) { return K.lerp(80, 150, D(t)); }
   function chordP(t) { return K.lerp(0, 0.35, D(t)); }
   function rapidP(t) { var d = D(t); return d > 0.2 ? K.lerp(0, 0.25, d) : 0; }
@@ -22,6 +22,7 @@
 
   function run(api, cfg) {
     var DUR = cfg.durationSec || 60;
+    var windowSec = cfg.level === "beginner" ? 0.21 : cfg.level === "hard" ? 0.13 : 0.16;
     var LANES = [
       { name: "반죽", img: "mold_dough", keys: ["d", "D", "1"] },
       { name: "팥", img: "mold_redbean", keys: ["f", "F", "2"] },
@@ -56,7 +57,7 @@
 
     var notes = [], T = 0, nextBeat = 1.2, lastLane = -1, sameRun = 0;
     var earned = 0, judged = 0, hits = 0, combo = 0, best = 0, cakes = 0, over = false;
-    function hitY() { return s.H * 0.82; }
+    function hitY() { return s.H * (s.controls.classList.contains("ctl-over") ? 0.74 : 0.82); }
     function pickLane(except) {
       for (var k = 0; k < 20; k++) {
         var l = Math.floor(Math.random() * 4);
@@ -68,12 +69,12 @@
       }
       return (lastLane + 1) % 4;
     }
-    function addNote(lane, at) { notes.push({ lane: lane, at: at, done: false }); }
+    function addNote(lane, at) { if (at + windowSec < DUR) notes.push({ lane: lane, at: at, done: false }); }
     function schedule() {
       // 지금 시각 T 에 "at = T + travel" 에 맞춤 고리에 닿을 재료를 만듦
       var at = T + travel(T);
       var r = Math.random();
-      if (r < rapidP(T)) {
+      if (T >= 10 && r < rapidP(T)) {
         var l = pickLane();
         var half = 30 / bpm(T);
         addNote(l, at); addNote(l, at + half); addNote(l, at + half * 2);
@@ -82,7 +83,7 @@
       }
       var l1 = pickLane();
       addNote(l1, at);
-      if (Math.random() < chordP(T)) addNote(pickLane([l1]), at);
+      if (T >= 10 && Math.random() < chordP(T)) addNote(pickLane([l1]), at);
       nextBeat += 60 / bpm(T);
     }
     function judge(n, kind) {
@@ -106,23 +107,23 @@
       s.hudSet("acc", "정확도 " + Math.round(100 * earned / Math.max(1, judged)) + "%");
     }
     function hit(lane) {
-      if (over) return;
+      if (over || K.paused) return;
       press[lane] = 0.12;
       var cand = null;
       notes.forEach(function (n) {
         if (n.done || n.lane !== lane) return;
         var dtv = Math.abs(n.at - T);
-        if (dtv <= 0.15 && (!cand || Math.abs(cand.at - T) > dtv)) cand = n;
+        if (dtv <= windowSec && (!cand || Math.abs(cand.at - T) > dtv)) cand = n;
       });
       if (cand) judge(cand, Math.abs(cand.at - T) <= 0.07 ? "perfect" : "good");
-      else { combo = 0; s.hudSet("combo", "연속 0"); }
+      else { if (combo) fx.judge((lane + 0.5) * s.W / 4, hitY() - 48, "miss"); combo = 0; s.hudSet("combo", "연속 0"); }
     }
 
     function update(dt) {
       T += dt;
       for (var i = 0; i < 4; i++) press[i] = Math.max(0, press[i] - dt);
       while (T >= nextBeat && T < DUR - 2) schedule();
-      notes.forEach(function (n) { if (!n.done && T - n.at > 0.15) judge(n, "miss"); });
+      notes.forEach(function (n) { if (!n.done && T - n.at > windowSec) judge(n, "miss"); });
       notes = notes.filter(function (n) { return !n.done || T - n.at < 0.3; });
       fx.update(dt);
     }
@@ -148,10 +149,10 @@
       ctx.restore();
       var fs = Math.round(Math.max(13, lw * 0.16));
       var over = s.controls.classList.contains("ctl-over");   // 단추가 판 위에 얹힌 화면(4:3 태블릿): 이름은 단추에 있으니 고리 안에 글쇠만(글자 겹침 막기)
-      LANES.forEach(function (ln, i) { K.text(ctx, over ? ln.keys[0].toUpperCase() : ln.name + " " + ln.keys[0].toUpperCase(), (i + 0.5) * lw, over ? hy : H - fs, fs); });
+      LANES.forEach(function (ln, i) { K.text(ctx, over ? ln.keys[0].toUpperCase() : ln.name + " " + ln.keys[0].toUpperCase(), (i + 0.5) * lw, over ? hy + size * 0.92 : H - fs, fs); });
       if (T < 3) K.text(ctx, "재료가 고리에 닿을 때 눌러요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 22)));
-      if (K.at(T, 10)) K.text(ctx, "박자가 빨라져요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 20)), { color: "#FFB4A8" });
-      if (K.at(T, 20)) K.text(ctx, "두 줄 동시·연타가 나와요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 22)), { color: "#FFB4A8" });
+      if (K.at(T, 15)) K.text(ctx, "박자가 빨라져요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 20)), { color: "#FFB4A8" });
+      if (K.at(T, 27)) K.text(ctx, "두 줄 동시·연타가 나와요!", W / 2, H * 0.3, Math.round(Math.max(16, W / 22)), { color: "#FFB4A8" });
     }
 
     if (K.ff()) K.fastForward(function (dt) {
