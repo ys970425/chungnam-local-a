@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -170,11 +173,11 @@
       const b=m.ball;
       art(v,"mud_bg",450,H/2,900,H);
       for(const o of m.targets){
-        const p=ground(o.a,o.d),size=o.id===2?68:87;
+        const p=ground(o.a,o.d),size=o.id===2?62:80;
         const x=900*p.x,y=H*p.y,age=1.25+m.t-o.until;
         if(age>.33 && age<1.1)continue;
         art(v,ids[o.id],x+(age<.33?8*Math.sin(40*age):0),y,size,size);
-        v.label(o.d*10+"m · "+(m.last===o.id?Math.ceil(scores[o.id]*.42):scores[o.id]),x,y+size*.55,19);
+        v.label(o.d*10+"m · "+(m.last===o.id?Math.ceil(scores[o.id]*.42):scores[o.id]),clamp(x,55,845),y+(o.d>=.6&&o.id!==5?-1:1)*(size*.5+13),H>950?25:19);
       }
       if(!b){
         const d=m.held?m.d:.7,p=ground(m.a,d);

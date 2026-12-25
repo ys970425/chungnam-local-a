@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -127,7 +130,7 @@
     g.draw=function(v){
       const z=H>950?1.38:1,y=H*.54,match=phase==="fight";
       art(v,"fish_bg",450,H/2,900,H);
-      art(v,"fish_rod",221,H*.45,375,196,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
+      art(v,"fish_rod",221,H*.45,351,184,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
       if(phase==="wait"||phase==="dip"){
         const b=bob();
         art(v,"fish_shadow",503+310*clamp((bite-age)/3),y+92+7*Math.sin(age*5),139,55,0,.72);
