@@ -128,6 +128,11 @@
   add("tilt.order", "번 통부터 채워요!", " barrel first!");
   add("tilt.moves", "남은 기울이기 ", "Tilts left ");
   add("tilt.out", "기울이기를 다 썼어요 · 다시 출발", "Out of tilts · Start again");
+  // 서산 2판 마늘밭(12-25 [20])
+  add("gf.howto", "그물은 처음에 1칸만 펼쳐져요. 밭 여기저기에 나타나는 도구(그물 길이+1 · 그물 수+1 · 신발)를 주워 키워요. 짚단에 그물을 펼쳐도 도구가 나와요. 돌은 그물을 막고, 그물끼리 닿으면 함께 펼쳐져요. 고리가 사라지기 전에 동물에게 가요!", "Your net covers only 1 tile at first. Pick up tools that appear around the field (net length +1, net count +1, boots) to power up. Spreading a net on a haystack can also reveal tools. Rocks block nets, and nets that touch spread together. Reach the animal before the ring disappears!");
+  add("gf.m1", "그물 길이 +1", "Net length +1");
+  add("gf.m2", "빨라졌어요", "Faster!");
+  add("gf.m3", "그물 수 +1", "Net count +1");
   // 보령 2판 잠수(12-25 [18])
   add("dive.school", "물고기 떼! 잠깐 느려져요", "School of fish! Slowed briefly");
   add("dive.bonus1", "배로 가져온 키조개 ", "Pen shells brought aboard ");

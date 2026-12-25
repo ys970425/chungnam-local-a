@@ -43,7 +43,23 @@
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  // 12-25 [20]: v13 그림이 오기 전에는 있는 v12·v10 그림으로(글자 상자 대신). 토끼는 모자 없는 기본 토끼(v10)
+  const ALT={"gf_tiles:0":"v12_gf_tile_soil","gf_tiles:1":"v12_gf_tile_garlic","gf_tiles:2":"v12_gf_tile_hole","gf_tiles:3":"v12_gf_tile_rock",
+    "gf_tiles:4":"v12_gf_tile_soil","gf_tiles:5":"v12_gf_tile_ruined","gf_bomb":"v12_gf_net","gf_blast:0":"v12_gf_net_cross","gf_blast:1":"v12_gf_net_h","gf_blast:2":"v12_gf_net_v",
+    "gf_animals:0":"v12_gf_mole_out","gf_animals:1":"v12_gf_boar_out","gf_animals:2":"v12_gf_mole_caught","gf_animals:3":"v12_gf_boar_caught",
+    "gf_items:0":"v12_gf_item_roll","gf_items:1":"v12_gf_item_boots","gf_items:2":"v12_gf_item_nets","gf_rabbit":"v10_cr_rabbit_right","gf_hay":"v10_wj_hay"};
+  const ALT_IDS=[...new Set(Object.values(ALT))];
+  function alt(v,name,x,y,w,h,index,alpha){
+    if(window.ASSET_MANIFEST["v13_"+name])return false;
+    const id=ALT[name+":"+index]||ALT[name],im=id&&window.ASSET_MANIFEST[id]&&K.image(id);if(!im||!im.ok)return false;
+    const c=v.c,tile=name==="gf_tiles"||name==="gf_blast",s=tile?1:Math.min(w/im.width,h/im.height),dw=tile?w:im.width*s,dh=tile?h:im.height*s;
+    c.save();c.globalAlpha=alpha;c.imageSmoothingEnabled=im.width>dw*1.5;c.translate(x,y);
+    if(name==="gf_rabbit"&&index<2)c.scale(-1,1);   // 왼쪽(0·1칸)은 뒤집어서
+    if(name==="gf_bomb")c.scale(1+.06*index,1+.06*index);
+    c.drawImage(im,-dw/2,-dh/2,dw,dh);c.restore();return true;
+  }
   function art(v,name,x,y,w,h,index=0,alpha=1){
+    if(alt(v,name,x,y,w,h,index,alpha))return;
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
@@ -61,7 +77,7 @@
     }
     c.restore();
   }
-  L.playfield("garlicfarm",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+  L.playfield("garlicfarm",card,Object.keys(sheets).map(s=>"v13_"+s).concat(ALT_IDS).join(" "),function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -89,7 +105,7 @@
     var shrubs=new Set([2,6,56,60]);
     var crop=new Set();
     for(var i=0;i<W*7;i++) if(y(i)%2 && x(i)!==4) crop.add(i);
-    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:2,max:2,pace:0.155,
+    var g={t:0,p:31,face:"down",nets:[],animals:[],items:[],range:1,max:2,pace:0.155,ruined:new Set(),itemAt:5,   // 12-25 [20]: 물줄기 길이 1칸부터
       rocks:rocks,shrubs:shrubs,crop:crop,hold:D.hold[lv],streak:0,
       cool:0,rest:0,saved:crop.size,rescued:0,goal:D.goal[lv]};
     function planted(p){return g.nets.find(function(n){return !n.fired && n.p===p;});}
@@ -153,7 +169,7 @@
       }
       broken.forEach(function(p){
         shrubs.delete(p);
-        if(rng()<0.7) g.items.push({p:p,kind:Math.floor(rng()*3)});
+        if(rng()<0.7) g.items.push({p:p,kind:Math.floor(rng()*3),born:g.t});
       });
     }
     function spawnAnimal(){
@@ -171,7 +187,7 @@
       if(a.caught)return g.t<a.until;
       if(g.t-a.born<[8,6,4.9][lv]-(a.kind?.6:0))return true;
       const target=Array.from(crop).sort((i,j)=>dist(a.p,i)-dist(a.p,j))[0];
-      crop.delete(target);g.saved=crop.size;g.streak=0;sound("miss");
+      crop.delete(target);g.ruined.add(target);g.saved=crop.size;g.streak=0;sound("miss");
       return false;
     }
     g.step=function(dt,dir){
@@ -183,12 +199,20 @@
           g.from=g.p;g.p=next;g.face=dir;g.cool=g.pace;
         }
       }
+      // 12-25 [20] 크레이지 아케이드처럼: 놀이 중에 밭 여기저기에 도구가 나타남(14초 뒤 사라짐, 한 번에 3개까지)
+      if(g.t>=g.itemAt){
+        g.itemAt=g.t+[5.5,6.5,7.5][lv];
+        var free=[];for(var q=0;q<W*7;q++)if(q!==g.p&&!blocked(q)&&!holes.includes(q)&&!g.items.some(function(o){return o.p===q;}))free.push(q);
+        if(free.length&&g.items.length<3){var r=rng();g.items.push({p:free[Math.floor(rng()*free.length)],kind:r<.42?0:r<.75?2:1,born:g.t});}
+      }
       g.items=g.items.filter(function(i){
+        if(g.t-i.born>14) return false;
         if(i.p!==g.p) return true;
-        if(i.kind===0)g.range++;
-        if(i.kind===1)g.pace*=0.85;
-        if(i.kind===2)g.max++;
-        g.message=["망 길이 +1","이동 속도 증가","망 수 +1"][i.kind];
+        if(i.kind===0)g.range=Math.min(5,g.range+1);
+        if(i.kind===1)g.pace=Math.max(0.09,g.pace*0.85);
+        if(i.kind===2)g.max=Math.min(5,g.max+1);
+        sound("coin");
+        g.message=["그물 길이 +1","빨라졌어요","그물 수 +1"][i.kind];g.msgAt=g.t;
         return false;
       });
       spread();
@@ -228,8 +252,13 @@
       v.box(0,0,900,H,"#233d37");
       const u=size(),X=i=>450+(x(i)-4)*u,Y=i=>H*.478+(y(i)-3)*u;
       function put(id,i,j,w=1){art(v,id,X(i),Y(i),u*w,u*w,j);}
-      for(let i=0;i<63;i++)put("gf_tiles",i,holes.includes(i)?2:f.rocks.has(i)?3:f.shrubs.has(i)?4:f.crop.has(i)?1:0,.985);
-      f.items.forEach(o=>put("gf_items",o.p,o.kind,.73));
+      for(let i=0;i<63;i++){
+        put("gf_tiles",i,holes.includes(i)?2:f.rocks.has(i)?3:f.shrubs.has(i)?4:f.crop.has(i)?1:f.ruined.has(i)?5:0,.985);
+        if(f.shrubs.has(i)&&!window.ASSET_MANIFEST.v13_gf_tiles)alt(v,"gf_hay",X(i),Y(i),u*.9,u*.9,0,1);   // 더미 = 흙 위에 짚단
+      }
+      f.items.forEach(o=>{const left=14-(g.t-o.born);if(left<3&&Math.floor(g.t*6)%2)return;   // 사라지기 3초 전부터 깜빡임
+        v.c.save();v.c.fillStyle="rgba(255,240,150,.55)";v.c.beginPath();v.c.arc(X(o.p),Y(o.p),u*.4,0,Math.PI*2);v.c.fill();v.c.restore();
+        put("gf_items",o.p,o.kind,.73);});
       f.nets.forEach(n=>{
         if(!n.fired)put("gf_bomb",n.p,2-Math.floor((n.open-g.t)*3),.91);
         else n.cells.forEach(i=>put("gf_blast",i,i===n.p?0:x(i)===x(n.p)?2:1));
@@ -242,7 +271,7 @@
       art(v,"gf_rabbit",X(f.p)*(1-k)+X(a)*k,Y(f.p)*(1-k)+Y(a)*k,u*.91,u*.91,
         Object.keys(dirs).indexOf(f.face)*2+(k>.5?1:0));
       v.hud("마늘 "+f.saved+" / 목표 "+f.goal+"    ·    구조 "+f.rescued+"    ·    "+Math.ceil(75-g.t)+"초");
-      button(v,450,H*.926,666,H*.107,"그물 놓기   ·   길이 "+f.range+"   /   최대 "+f.max,true);
+      button(v,450,H*.926,666,H*.107,(f.msgAt!==undefined&&g.t-f.msgAt<1.2?f.message+"!   ·   ":"")+"그물 놓기   ·   길이 "+f.range+"   /   최대 "+f.max,true);
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
