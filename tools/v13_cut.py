@@ -11,7 +11,7 @@ import os, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, HERE); sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import v12_cut as C
-IN = os.path.join(ROOT, "assets", "assets", "inbox"); OUT = os.path.join(ROOT, "assets", "img", "v13"); os.makedirs(OUT, exist_ok=True)
+IN = os.path.join(ROOT, "assets", "assets", "inbox"); OUT = os.environ.get("V13_OUT") or os.path.join(ROOT, "assets", "img", "v13"); os.makedirs(OUT, exist_ok=True)   # V13_OUT = 비교용으로 다른 폴더에 만들 때
 
 # 시트: 열쇠 → (파일 이름 일부, 줄, 칸)
 SRC = {
@@ -42,6 +42,23 @@ SRC = {
     "coin": ("네 시점의 황금 별코인-16", 1, 4),   # 부여 성벽 금화(앞·비스듬·옆·반대 비스듬)
     "bpl": ("v13_birds_player", 1, 4),
     "bfl": ("v13_birds_flock", 1, 4),
+    # 12-25 밤 41장(크림 바탕 → out: 바깥에서 이어진 크림만 지움. 고니·토끼 털·그물·조개의 밝은 색은 윤곽선 안이라 남음)
+    "hw": ("v13_harvest_weather", 2, 3),
+    "hr": ("v13_harvest_rice", 2, 4),
+    "ht": ("v13_harvest_tools", 2, 4),
+    "wm": ("v13_watch_mother", 1, 3),
+    "wc": ("v13_watch_chicks", 1, 2),
+    "wv": ("v13_watch_cover", 2, 2),
+    "wr": ("v13_watch_rabbit", 2, 3),
+    "gr": ("v13_gf_rabbit", 4, 2),
+    "gb": ("v13_gf_bomb", 1, 3),
+    "ga": ("v13_gf_animals", 2, 3),
+    "bo": ("v13_birds_obstacles", 1, 3),
+    "mo": ("v13_mud_tgt_octopus", 1, 1, "alpha"),
+    "my": ("v13_mud_tgt_oyster", 1, 1, "alpha"),
+    "ma": ("v13_mud_arrow", 1, 2),
+    "dl": ("v13_dive_life", 2, 3),
+    "mc": ("v13_memory_cards", 4, 4),
 }
 # 칸마다 따로 저장(청양·논산 게임은 낱장 이름으로 부름): 시트 열쇠 → 이름들(칸 순서)
 SPLIT = {
@@ -101,6 +118,35 @@ STRIPS = {
     "chestnut_guest": ("nut", [9, 10, 9, 10], "bottom"),
     "birds_player": ("bpl", [0, 1, 2, 3], "keep"),
     "birds_flock": ("bfl", [0, 1, 2, 3], "keep"),
+    # 12-25 밤 41장 — 칸 순서는 각 게임 코드 순서에 맞춤
+    # 당진 주사위: 날씨 = 맑음·비·흐림·센바람·가뭄·장마(그림 순서 = 코드 순서)
+    "harvest_weather": ("hw", [0, 1, 2, 3, 4, 5], "center"),
+    # 논 8칸 = 벼 0~4단계(코드 rice 0~4) · 쓰러진 벼 · 마른 논 · 물 넘친 논
+    "harvest_field": ("hr", [0, 1, 2, 3, 4, 5, 6, 7], "center"),
+    # 대비 카드: 코드 = 물꼬 열기·물꼬 닫기·둑 쌓기·볏단 묶기·허수아비·거름 / 그림 = 열기·닫기·허수아비·볏단·둑·거름·게이지
+    "harvest_cards": ("ht", [0, 1, 4, 3, 2, 5], "center"),
+    # 12-26: 도구 그림 7번째 칸(물 높이 자)은 게임에서 안 써서 만들지 않음
+    # 서천 철새 관찰: 어미(고니) = 고개 숙임·앞·뒤돌아봄 / 새끼 묶음 2 / 풀숲 4 / 토끼 = 걷기 3·서기·숨기·앞
+    "watch_mother": ("wm", [0, 1, 2], "bottom"),
+    "watch_chick": ("wc", [0, 1], "bottom"),
+    "watch_cover": ("wv", [0, 1, 2, 3], "bottom"),
+    "watch_rabbit": ("wr", [0, 1, 2, 3, 4, 5], "bottom"),
+    # 서산 마늘밭: 토끼 칸 = 코드 방향 순서 left·right·up·down 각 2 / 그림 줄 = 아래·위·왼·오
+    "gf_rabbit": ("gr", [4, 5, 6, 7, 2, 3, 0, 1], "bottom"),
+    "gf_bomb": ("gb", [0, 1, 2], "bottom"),
+    # 동물: 두더지 숨음·멧돼지 숨음·두더지 나옴·멧돼지 나옴·두더지 잡힘·멧돼지 잡힘 (코드 칸 = 종류 + 0/2/4)
+    "gf_animals": ("ga", [0, 3, 1, 4, 2, 5], "bottom"),
+    # 서산 철새: 돌풍 · 갈대 · 먹구름
+    "birds_obstacles": ("bo", [0, 1, 2], "center"),
+    # 보령
+    "mud_tgt_octopus": ("mo", [0], "center"),
+    "mud_tgt_oyster": ("my", [0], "center"),
+    "mud_arrow": ("ma", [0, 1], "center"),
+    # 잠수 생물: 키조개 · 해파리 2동작 · 물고기 떼 · 물방울
+    "dive_life": ("dl", [0, 1, 2, 3, 4], "center"),
+    # 기억 카드: 앞면 12 · 뒷면 · 갯벌 배경
+    "memory_cards": ("mc", list(range(12)) + [12], "center"),
+    # 12-26: 카드 시트 14번째 칸(작은 갯벌)은 화면 전체로 키우면 깨져 쓰지 않음 → 새 그림 '무창포 갯벌 게임 보드' 로 (tools/new10.py)
 }
 # 배경(불투명 한 장): 이름 → (파일 이름 일부, 자르기 함수 이름 또는 None)
 BGS = {
@@ -129,7 +175,15 @@ BGS = {
     "fish_bg": ("v13_fish_bg", None),
     "birds_bg_far": ("v13_birds_bg_far", None),
     "birds_bg_mid": ("v13_birds_bg_mid", "alpha"),   # 위쪽이 투명(하늘 자리) → 투명 그대로 저장
+    # 12-25 밤 41장
+    "harvest_board": ("v13_harvest_board", None),
+    "watch_bg": ("v13_watch_bg", None),
+    "dive_bg_surface": ("v13_dive_bg_surface", None),
+    "dive_bg_mid_raw": ("v13_dive_bg_mid", None),     # 위 물결 자르기·섞기는 tools/v13b_fix.py
+    "dive_bg_deep_raw": ("v13_dive_bg_deep", None),
+    "birds_bg_near_raw": ("v13_birds_bg_near", "alpha"),
 }
+TILES["gf_tiles"] = ("v13_gf_tiles", 2, 2, "gf_t_garlic gf_t_soil gf_t_hole gf_t_rock", 0.012, True)   # 묶기는 v13b_fix.py(코드 순서 흙·마늘·구멍·돌)
 
 
 def split(key):

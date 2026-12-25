@@ -50,6 +50,8 @@ for i in range(0, len(args), 4):
     url = frame + "?w=%d&h=%d&src=%s" % (w, h, urllib.parse.quote(src, safe=""))
     out = os.path.join(OUT, name + ".png")
     win_w, win_h = max(w, 520), h + 200   # 창은 넉넉하게, 나중에 잘라 냄
+    if rel.startswith("http") and w >= 520:   # 12-25: file:// 틀 안의 배포 주소는 그림이 안 불러와짐 → 넓은 화면은 주소를 바로 열고 창 크기를 정확히
+        url, win_w, win_h = rel, w, h
     cmd = [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
            "--force-device-scale-factor=1", "--allow-file-access-from-files",
            "--virtual-time-budget=" + os.environ.get("SHOT_BUDGET", "5000"),   # 기다릴 시간(ms)

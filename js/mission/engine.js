@@ -31,9 +31,12 @@
     if (window.Snd) { Snd.button(); Snd.bgm(mission.lab ? "lab" : regionId); }
 
     /* 6차: 강제 진행(시연용) 단추. body.force-on 일 때만 보임(css/mission.css). 한 번이라도 쓰면 점수 저장 안 함 */
+    /* 12-25 밤 [30]: 건너뛰는 단추를 "다음 게임으로 ▶" 하나로 통일 — 이름·모양(노란 단추 .demo-next)·자리(오른쪽 위 고정)가 판 화면의 단추와 같음.
+       label 은 마지막 판이면 "엔딩으로 ▶" 처럼 바꿀 때만 씀 */
     function forceBtn(label, fn, cls) {
-      return el("button", { class: "btn small force-btn " + (cls || ""), type: "button", text: label,
-        onclick: function () { state.forced = true; fn(); } });
+      return el("button", { class: "demo-next " + (cls || ""), type: "button", text: label || "다음 게임으로 ▶",
+        title: "시연용 건너뛰기 · 점수는 저장되지 않아요",
+        onclick: function (e) { if (!this.isConnected || e.detail > 1) return; state.forced = true; fn(); } });
     }
 
     /* 9차 [2]: 모든 화면(설명·판·판 끝·퀴즈·엔딩)에 그 지역 입구 그림을 화면 가득 깔고(흰 바탕 없앰), 화면마다 흐림만 다르게.
@@ -199,7 +202,7 @@
           el("div", { class: "btn-row center" }, [
             el("button", { class: "btn primary big", type: "button", text: "시작하기", onclick: function () { showRoundIntro(0); } }),
             el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
-            forceBtn("건너뛰기 ▶", function () { playRound(0); })
+            forceBtn(null, function () { playRound(0); })
           ])
         ])
       ]));
@@ -285,9 +288,8 @@
         el("p", { class: "win-sub", text: mission.lab ? "실험 게임 · " + (window.Level ? Level.NAME[Level.get()] : "") : (i + 1) + " / " + mission.rounds.length + "판" }),
         howtoCard(round),
         mission.lab ? goRow("시작", function () { playRound(i); }) : el("div", { class: "btn-row center" }, [
-          el("button", { class: "btn primary big", type: "button", text: "시작", onclick: function () { playRound(i); } }),
-          forceBtn("건너뛰기 ▶", function () { playRound(i); })
-        ])
+          el("button", { class: "btn primary big", type: "button", text: "시작", onclick: function () { playRound(i); } })
+        ])   // [30] 건너뛰기는 아래 demoButton(다음 게임으로) 하나만
       ]));
       if (!mission.lab) stage.appendChild(demoButton(i));
       seen("howto" + (i + 1));
@@ -336,7 +338,7 @@
         bubble,
         mission.lab ? null : el("span", { class: "score-now", text: "모은 점수 " + totalScore() }),
         mission.nextGame ? el("button", { type:"button", class:"demo-next", text:"다음 게임으로 ▶", onclick:function(){ location.href=mission.nextGame; } }) :
-        mission.lab ? forceBtn("건너뛰기 ▶", function () { api.finish(0); }, "force-next") : demoButton(i, skipRound),
+        mission.lab ? forceBtn(null, function () { api.finish(0); }, "force-next") : demoButton(i, skipRound),
         el("button", { class: "pause-btn", type: "button", "aria-label": "일시정지 (P·Esc)", title: "일시정지 (P·Esc)", onclick: function () { pause(); } }, [el("span", { class: "pause-bars", "aria-hidden": "true" })])
       ]));
       void guidePic;
@@ -565,9 +567,8 @@
           el("p", { class: "big-score", text: "+" + points + "점" })
         ]),
         el("div", { class: "btn-row center" }, [
-          el("button", { class: "btn primary big", type: "button", text: "다음", onclick: function () { showFact(i, points); } }),
-          forceBtn("건너뛰기 ▶", function () { showQuiz(i, points); })
-        ])
+          el("button", { class: "btn primary big", type: "button", text: "다음", onclick: function () { showFact(i, points); } })
+        ])   // [30] 건너뛰기는 아래 demoButton 하나만
       ]));
       requestAnimationFrame(function () { panorama.classList.add("on"); });
       if (!mission.lab) stage.appendChild(demoButton(i));
@@ -610,9 +611,8 @@
         pics,
         el("p", { class: "fact-text", text: round.fact }),
         el("div", { class: "btn-row center" }, [
-          el("button", { class: "btn primary big", type: "button", text: "다음", onclick: function () { showQuiz(i, points); } }),
-          forceBtn("건너뛰기 ▶", function () { showQuiz(i, points); })
-        ])
+          el("button", { class: "btn primary big", type: "button", text: "다음", onclick: function () { showQuiz(i, points); } })
+        ])   // [30] 건너뛰기는 아래 demoButton 하나만
       ]));
       if (!mission.lab) stage.appendChild(demoButton(i));
       seen("fact" + (i + 1));
@@ -684,7 +684,7 @@
             el("div", { class: "quiz-scroll" }, [el("h2", { text: q.q })]),
             el("div", { class: "quiz-board" }, [row]),
             resultP,
-            el("div", { class: "btn-row center" }, [nextBtn, forceBtn("건너뛰기 ▶", goNext)])
+            el("div", { class: "btn-row center" }, [nextBtn, forceBtn(i === mission.rounds.length - 1 ? "엔딩으로 ▶" : null, goNext)])
           ])
         ])
       ]));

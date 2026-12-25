@@ -39,36 +39,31 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"gf_tiles":[6,"밭"],"gf_rabbit":[8,"토끼"],"gf_bomb":[3,"그물"],"gf_blast":[3,"펼침"],"gf_animals":[4,"동물"],"gf_items":[3,"도구"]};
+  // 12-25 밤: v13 그림 도착 — 밭 4(흙·마늘·구멍·돌) · 토끼 8(왼·오·위·아래 각 2) · 그물 주머니 3 · 펼친 그물 4(가운데·가로·세로·끝) · 동물 6(숨음·나옴·잡힘)
+  const sheets={"gf_tiles":[4,"밭"],"gf_rabbit":[8,"토끼"],"gf_bomb":[3,"그물"],"gf_blast":[4,"펼침"],"gf_animals":[6,"동물"],"gf_items":[3,"도구"]};
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
-  // 12-25 [20]: v13 그림이 오기 전에는 있는 v12·v10 그림으로(글자 상자 대신). 토끼는 모자 없는 기본 토끼(v10)
-  const ALT={"gf_tiles:0":"v12_gf_tile_soil","gf_tiles:1":"v12_gf_tile_garlic","gf_tiles:2":"v12_gf_tile_hole","gf_tiles:3":"v12_gf_tile_rock",
-    "gf_tiles:4":"v12_gf_tile_soil","gf_tiles:5":"v12_gf_tile_ruined","gf_bomb":"v12_gf_net","gf_blast:0":"v12_gf_net_cross","gf_blast:1":"v12_gf_net_h","gf_blast:2":"v12_gf_net_v",
-    "gf_animals:0":"v12_gf_mole_out","gf_animals:1":"v12_gf_boar_out","gf_animals:2":"v12_gf_mole_caught","gf_animals:3":"v12_gf_boar_caught",
-    "gf_items:0":"v12_gf_item_roll","gf_items:1":"v12_gf_item_boots","gf_items:2":"v12_gf_item_nets","gf_rabbit":"v10_cr_rabbit_right","gf_hay":"v10_wj_hay"};
+  // v13 에 없는 칸은 지금 그림 그대로: 짚 더미(흙 위 짚단) · 망가진 밭 · 도구 3종
+  const ALT={"gf_items:0":"v12_gf_item_roll","gf_items:1":"v12_gf_item_boots","gf_items:2":"v12_gf_item_nets","ruined":"v12_gf_tile_ruined","hay":"v10_wj_hay"};
   const ALT_IDS=[...new Set(Object.values(ALT))];
-  function alt(v,name,x,y,w,h,index,alpha){
-    if(window.ASSET_MANIFEST["v13_"+name])return false;
-    const id=ALT[name+":"+index]||ALT[name],im=id&&window.ASSET_MANIFEST[id]&&K.image(id);if(!im||!im.ok)return false;
-    const c=v.c,tile=name==="gf_tiles"||name==="gf_blast",s=tile?1:Math.min(w/im.width,h/im.height),dw=tile?w:im.width*s,dh=tile?h:im.height*s;
-    c.save();c.globalAlpha=alpha;c.imageSmoothingEnabled=im.width>dw*1.5;c.translate(x,y);
-    if(name==="gf_rabbit"&&index<2)c.scale(-1,1);   // 왼쪽(0·1칸)은 뒤집어서
-    if(name==="gf_bomb")c.scale(1+.06*index,1+.06*index);
-    c.drawImage(im,-dw/2,-dh/2,dw,dh);c.restore();return true;
+  function pic(v,id,x,y,w,h,fill){   // 낱장 그림(fill = 칸을 꽉 채움, 아니면 비율 지켜 맞춤)
+    const im=window.ASSET_MANIFEST[id]&&K.image(id);if(!im||!im.ok)return false;
+    const s=Math.min(w/im.width,h/im.height),dw=fill?w:im.width*s,dh=fill?h:im.height*s,c=v.c;
+    c.save();c.imageSmoothingEnabled=im.width>dw*1.5;c.drawImage(im,x-dw/2,y-dh/2,dw,dh);c.restore();return true;
   }
-  function art(v,name,x,y,w,h,index=0,alpha=1){
-    if(alt(v,name,x,y,w,h,index,alpha))return;
-    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
+  const FILL=new Set(["gf_tiles","gf_blast"]);   // 칸 전체를 덮는 그림. 나머지는 비율을 지켜 바닥에 맞춤
+  function art(v,name,x,y,w,h,index=0,alpha=1,rot=0,flip=false){
+    if(name==="gf_items"&&!window.ASSET_MANIFEST.v13_gf_items)return pic(v,ALT["gf_items:"+index],x,y,w,h);   // 12-26: v13_gf_items(길이·신발·개수) 오면 그 그림
+    const [count,label]=sheets[name],id="v13_"+name;
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
-      const sw=im.width/count;
-      // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
+      const sw=im.width/count,s=Math.min(w/sw,h/im.height),dw=FILL.has(name)?w:sw*s,dh=FILL.has(name)?h:im.height*s;
+      c.imageSmoothingEnabled=sw>dw*1.5;
       const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,-dw/2,FILL.has(name)?-dh/2:h/2-dh,dw,dh);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":name==="gf_blast"?"#f7c745":name==="gf_rabbit"?"#db5192":name==="gf_animals"?"#962843":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -253,18 +248,26 @@
       const u=size(),X=i=>450+(x(i)-4)*u,Y=i=>H*.478+(y(i)-3)*u;
       function put(id,i,j,w=1){art(v,id,X(i),Y(i),u*w,u*w,j);}
       for(let i=0;i<63;i++){
-        put("gf_tiles",i,holes.includes(i)?2:f.rocks.has(i)?3:f.shrubs.has(i)?4:f.crop.has(i)?1:f.ruined.has(i)?5:0,.985);
-        if(f.shrubs.has(i)&&!window.ASSET_MANIFEST.v13_gf_tiles)alt(v,"gf_hay",X(i),Y(i),u*.9,u*.9,0,1);   // 더미 = 흙 위에 짚단
+        if(f.ruined.has(i)&&!f.crop.has(i)&&!holes.includes(i)){pic(v,ALT.ruined,X(i),Y(i),u*.985,u*.985,true);continue;}   // 망가진 밭 = 지금 그림
+        put("gf_tiles",i,holes.includes(i)?2:f.rocks.has(i)?3:f.crop.has(i)?1:0,.985);
+        if(f.shrubs.has(i))pic(v,ALT.hay,X(i),Y(i),u*.9,u*.9);   // 더미 = 흙 위에 짚단(v13 에 없는 칸 → 지금 그림)
       }
       f.items.forEach(o=>{const left=14-(g.t-o.born);if(left<3&&Math.floor(g.t*6)%2)return;   // 사라지기 3초 전부터 깜빡임
         v.c.save();v.c.fillStyle="rgba(255,240,150,.55)";v.c.beginPath();v.c.arc(X(o.p),Y(o.p),u*.4,0,Math.PI*2);v.c.fill();v.c.restore();
         put("gf_items",o.p,o.kind,.73);});
       f.nets.forEach(n=>{
         if(!n.fired)put("gf_bomb",n.p,2-Math.floor((n.open-g.t)*3),.91);
-        else n.cells.forEach(i=>put("gf_blast",i,i===n.p?0:x(i)===x(n.p)?2:1));
+        else n.cells.forEach(i=>{
+          if(i===n.p)return put("gf_blast",i,0);
+          // 팔 끝 칸 = 끝 그림(오른쪽을 보는 그림 → 방향에 맞게 돌리거나 뒤집음). 덤불·돌에서 멈춘 팔도 마지막 칸이 끝
+          const dx=Math.sign(x(i)-x(n.p)),dy=Math.sign(y(i)-y(n.p)),nx=i+dx+dy*W,end=!n.cells.includes(nx)||(dx&&y(nx)!==y(i));
+          if(!end)return put("gf_blast",i,dx?1:2);
+          art(v,"gf_blast",X(i),Y(i),u,u,3,1,dy>0?Math.PI/2:dy<0?-Math.PI/2:0,dx<0);
+        });
       });
       f.animals.forEach(a=>{
-        put("gf_animals",a.p,a.kind+(a.caught?2:0),.91);
+        const out=a.caught||f.t-a.born>1.1;   // 나온 지 1.1초까지는 구멍에 숨은 모습
+        put("gf_animals",a.p,a.kind+(a.caught?4:out?2:0),.91);
         if(a.caught)v.box(X(a.p)-u*.45,Y(a.p)-u*.48,u*.9*(a.until-g.t)/f.hold,7,"#fff377");
       });
       const k=clamp(f.cool/f.pace),a=f.from??f.p;

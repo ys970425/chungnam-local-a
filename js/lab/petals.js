@@ -175,10 +175,23 @@
       art(v,"petals_bg",x,h/2,900,h);
       v.box(0,0,900,h,light[s]);
       v.box(x-w/2-4,y-w/2-4,w+8,w+8,"#ffdfa3");
-      v.box(x-w/2,y-w/2,w,w,"#13273cdc");
       c.save();c.beginPath();c.rect(x-w/2,y-w/2,w,w);c.clip();
+      // 12-26 [31]: 판 안을 회색 대신 물빛으로. 궁남지 배경(v13_petals_bg)이 있으면 그 그림을 판 안에 깜
+      const bgIm=window.ASSET_MANIFEST.v13_petals_bg&&K.image("v13_petals_bg");
+      if(bgIm&&bgIm.ok){
+        const sc=Math.max(w/bgIm.width,w/bgIm.height);c.imageSmoothingEnabled=sc<1;
+        c.drawImage(bgIm,x-bgIm.width*sc/2,y-bgIm.height*sc/2,bgIm.width*sc,bgIm.height*sc);
+        v.box(x-w/2,y-w/2,w,w,"#0a2a3a33");
+      }else{
+        const wg=c.createLinearGradient(0,y-w/2,0,y+w/2);wg.addColorStop(0,"#7cc7c0");wg.addColorStop(.55,"#3f9aa2");wg.addColorStop(1,"#22677a");
+        c.fillStyle=wg;c.fillRect(x-w/2,y-w/2,w,w);
+        c.strokeStyle="#d9fbf255";c.lineWidth=3;
+        for(let r=0;r<7;r++){const ry=y-w/2+w*(r+.5)/7,ph=g.t*.6+r*1.7;
+          for(let q=0;q<3;q++){const rx=x-w/2+w*(((q*.37+r*.21+ph*.05)%1));c.beginPath();c.moveTo(rx,ry);c.quadraticCurveTo(rx+w*.04,ry-6,rx+w*.08,ry);c.stroke();}}
+      }
       shots.forEach(p=>art(v,"petals_drop",x+w*p.x,y+w*p.y,w*.067,w*.067,p.kind));
-      art(v,"petals_rabbit",x+w*g.x,y+w*g.y,w*.086,w*.086,0,inv>0&&Math.floor(inv*9)%2?.34:1);
+      // [31] 부딪힌 뒤 잠깐 안 다치는 동안은 어둡게 하지 않고 깜빡임(보였다 안 보였다)
+      if(!(inv>0&&Math.floor(inv*8)%2))art(v,"petals_rabbit",x+w*g.x,y+w*g.y,w*.086,w*.086,0,1);
       c.restore();
       v.hud((s+1)+"단계   "+names[s]+"    ·    기회 "+g.hp+"    ·    "+Math.ceil(60-g.t)+"초");
       if(g.t-start<warning)v.label((s+1)+"단계",450,y-w*.28,42,"#ffe397");

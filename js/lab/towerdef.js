@@ -68,7 +68,15 @@
     const c=v.c;c.save();c.globalAlpha=clamp(alpha);c.imageSmoothingEnabled=false;
     c.translate(x,y);c.rotate(rot||0);c.drawImage(im,-w/2,-h/2,w,h);c.restore();
   }
-  L.playfield("towerdef",card,Object.keys(sheets).map(s=>"v13_"+s).join(" ")+" v12_irr_drop v10_wj_hay v10_fx_sparkle",function(lv,rng){
+  // 12-26: 새 그림 v13_td_shots(지푸라기·물방울·흙먼지, 정사각 3칸). 없으면 위의 있는 그림으로
+  const SHOT_ALT=["v10_wj_hay","v12_irr_drop",null];
+  function shotImg(v,k,x,y,d,alpha,rot){
+    const im=window.ASSET_MANIFEST.v13_td_shots&&K.image("v13_td_shots");
+    if(!im||!im.ok){if(SHOT_ALT[k])fxImg(v,SHOT_ALT[k],x,y,k===1?d*.67:d,d*.83,alpha,k===1?rot-1.5*Math.PI-.73:rot);return;}
+    const fw=im.width/3,c=v.c;c.save();c.globalAlpha=clamp(alpha);c.imageSmoothingEnabled=false;
+    c.translate(x,y);c.rotate(rot||0);c.drawImage(im,k*fw,0,fw,im.height,-d/2,-d/2,d,d);c.restore();
+  }
+  L.playfield("towerdef",card,Object.keys(sheets).map(s=>"v13_"+s).join(" ")+" v13_td_shots v12_irr_drop v10_wj_hay v10_fx_sparkle",function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -217,9 +225,12 @@
       }
       for(const s of shots){   // 날아가는 지푸라기·물방울
         const [tx,ty]=point(s.a.d),q=clamp(s.t/.26),sx=s.x+(clamp(tx,36,864)-s.x)*q,sy=s.y+(ty-s.y)*q-90*q*(1-q);
-        if(s.kind===2)fxImg(v,"v12_irr_drop",sx,fieldY(sy),24,33,1,Math.atan2(ty-s.y,tx-s.x)-Math.PI/2);
-        else fxImg(v,"v10_wj_hay",sx,fieldY(sy),36,30,1,q*7);
+        // 물방울 그림은 뾰족한 끝이 오른쪽 위(약 -0.73rad)를 봄 → 둥근 머리가 날아가는 쪽, 끝이 뒤로 오게 돌림
+        if(s.kind===2)shotImg(v,1,sx,fieldY(sy),36,1,Math.atan2(ty-s.y,tx-s.x)+Math.PI+.73);
+        else shotImg(v,0,sx,fieldY(sy),40,1,q*7);
       }
+      tools.forEach((o,i)=>{if(o&&o.kind===1&&o.shake>g.t){const k=(o.shake-g.t)/.35;   // 울타리가 막을 때 흙먼지
+        shotImg(v,2,sites[i][0]+26,fieldY(sites[i][1])+18,30+26*(1-k),k,0);shotImg(v,2,sites[i][0]-28,fieldY(sites[i][1])+22,24+20*(1-k),k*.8,0);}});
       for(const s of sparks)fxImg(v,"v10_fx_sparkle",s.x,fieldY(s.y)-12,44+70*s.t,44+70*s.t,1-s.t/.35,0);   // 맞으면 반짝
       v.hud("웨이브 "+wave+"/"+waves+"     엽전 "+money+"     인삼 "+lives);
       const infoY=H>1024?fieldY(0)-42:fieldY(109);

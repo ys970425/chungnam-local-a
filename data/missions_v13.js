@@ -38,7 +38,7 @@
     fishing: { steps: [st("tap", "쏙 잠기면 누르기"), st("hold", "누르면 팽팽하게"), st("space", "떼면 느슨하게")], items: [it("v10_sea_fish", "관찰 도감"), it("v10_balloon_red", "빨간 찌"), it("v10_cr_splash", "깊은 입질")] },
     tilt: { steps: [st("arrows", "판 기울이기"), st("drag", "가운데에서 끌기"), st("tap", "떼면 감속")], items: [it("v10_wj_gem", "소금 결정"), it("v10_obs_puddle", "물 조심"), it("asan_bucket", "목표 통")] },
     memory: { steps: [st("tap", "첫 카드 열기"), st("tap", "다음 카드 열기"), st("tap", "모든 짝 찾기")], items: [it("v12_mud_crab", "꽃게"), it("v12_mud_shells", "조개껍데기"), it("v12_mud_kijogae", "키조개")] },
-    birdwatch: { steps: [st("hold", "꾹 눌러 걷기"), st("space", "살필 때 손 떼기"), st("tap", "관찰창에서 찰칵")], items: [it("v10_fp_goose_1", "철새"), it("v10_obs_fence", "가림막"), it("v10_cr_rabbit_right", "관찰단")] },
+    birdwatch: { steps: [st("hold", "꾹 눌러 걷기"), st("space", "살필 때 손 떼기"), st("tap", "관찰창에서 찰칵")], items: [it("v13_watch_mother", "어미 고니(오른쪽 = 뒤돌아봄)"), it("v13_watch_cover", "풀숲"), it("v13_watch_rabbit", "관찰단")] },
     /* 2026-12-23 청양·논산계룡 새 게임(Claude Code, js/lab/cy_*.js · ns_*.js). 그림 v13_cy_*·v13_ns_* 가 오기 전에는 이름만 적힌 자리표시 */
     cy_shadow: { steps: [st("tap", "특산물 고르기"), st("tap", "같은 그림자 누르기"), st("tap", "모두 끼우면 다음 단계")], items: [it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자"), it("v13_cy_chestnut_nut", "밤")] },
     cy_simon: { steps: [st("tap", "소리를 잘 듣기"), st("tap", "같은 차례로 누르기"), st("tap", "다시 듣기 단추")], items: [it("v13_cy_snd_water", "물소리"), it("v13_cy_snd_bird", "새소리"), it("v13_cy_snd_bridge", "다리 삐걱"), it("v13_cy_snd_wind", "바람")] },
@@ -303,7 +303,7 @@
       R("mosi", { title: "모시 한 필의 여행", rule: "카드를 옮겨 모시 한 필을 완성해요!", howto: "한산모시를 만드는 차례대로 카드를 놓아요. 카드 아래에는 바로 앞 단계가 적혀 있어요. 끌거나 방향키와 Enter로 옮겨요.", imgs: ["v10_ramie_1", "v12_cloth_5"],
         fact: "한산모시는 모시째기, 모시삼기, 모시날기, 모시매기를 거쳐 베틀로 짜요.",
         q: ["모시 올을 하나하나 쪼개는 일을 무엇이라고 할까요?", "모시째기", "모시삼기", "모시날기", "모시매기", "모시 올을 하나하나 쪼개는 일을 모시째기라고 해요."] }),
-      R("birdwatch", { title: "쉿! 철새 관찰단", rule: "고개를 돌리면 멈춰요. 관찰창에서 사진을 남겨요!", howto: "누르면 탐방로를 걷고 떼면 멈춰요. 새가 살필 때는 가림막 뒤에서만 움직여요. 관찰창에 도착하면 손을 뗐다가 다시 눌러요.", imgs: ["v10_fp_goose_1", "gate_seocheon"],
+      R("birdwatch", { title: "쉿! 철새 관찰단", rule: "고개를 돌리면 멈춰요. 관찰창에서 사진을 남겨요!", howto: "왼쪽을 꾹 누르면(→) 탐방로를 걸어요. 어미 고니가 고개를 들면 오른쪽을 꾹 눌러(Space) 풀숲에 숨어요. 뒤돌아볼 때 들키면 기회가 줄어요. 관찰창에 도착하면 눌러서 사진을 찍어요.", imgs: ["v13_watch_mother", "gate_seocheon"],
         fact: "서천 금강하구에는 겨울 철새가 많이 찾아와요.",
         q: ["서천 금강하구에 철새가 많이 찾아오는 계절은 언제일까요?", "겨울", "봄", "여름", "가을", "서천 금강하구에는 겨울 철새가 많이 찾아와요."] })
     ],

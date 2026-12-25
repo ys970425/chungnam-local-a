@@ -39,7 +39,7 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"dive_bg_surface":[1,"수면"],"dive_bg_mid":[1,"물속"],"dive_bg_deep":[1,"바닥"],"dive_life":[3,"생물"],"dive_net":[1,"그물"],"dive_ray":[1,"햇살"],"dive_wave":[1,"물결"],"dive_swim":[4,"잠수부"],"dive_boat":[1,"배"]};
+  const sheets={"dive_bg_surface":[1,"수면"],"dive_bg_mid":[1,"물속"],"dive_bg_deep":[1,"바닥"],"dive_life":[5,"생물"],"dive_net":[1,"그물"],"dive_ray":[1,"햇살"],"dive_wave":[1,"물결"],"dive_swim":[4,"잠수부"],"dive_boat":[1,"배"]};
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
@@ -68,11 +68,13 @@
       return c.restore();
     }
     if(im && im.ok){
-      const sw=im.width/count;
-      // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
+      // 12-25 밤: v13 그림은 비율을 지킴 — 배경은 꽉 채우고(넘친 곳 잘라 냄), 생물은 칸 안에 맞춤
+      const sw=im.width/count,bg=name.startsWith("dive_bg"),s=(bg?Math.max:Math.min)(w/sw,h/im.height),dw=sw*s,dh=im.height*s;
+      c.imageSmoothingEnabled=sw>dw*1.5;
       const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      if(bg){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
+      c.translate(x,y);if(flip)c.scale(-1,1);
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,-dw/2,-dh/2,dw,dh);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -100,7 +102,8 @@
   var top=0.2, bottom=0.89;
   function game(lv,seed,noise){
     var rng=L.rng(seed),err=L.rng(seed+41),capacity=D.air[lv],wait=0;
-    var a={t:0,x:0.5,y:top,vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
+    var a={t:0,x:0.35,y:top,   // 33) 시작 자리 = 가운데 왼쪽(배는 오른쪽 x=700)
+vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
       hazards:[],shells:[],keys:{},cool:0,slow:0,turn:0,schools:[],nextSchool:1.2,fcool:0};
     for(var i=0;i<5;i++)a.shells.push({x:0.11+i*0.195,ready:0});
     for(i=0;i<D.hazards[lv];i++){
@@ -187,17 +190,31 @@
     g.draw=function(v){
       if(!a)a=game(lv,seed,false);
       const t=g.t,y=a.y;
-      art(v,"dive_bg_mid",450,H*.5,900,H);
-      art(v,"dive_bg_deep",450,H*(.89-.02*y),900,H*.32);
+      const V13=!!window.ASSET_MANIFEST.v13_dive_life;
+      if(window.ASSET_MANIFEST.v13_dive_bg_deep){
+        // 12-25 밤: 물속(위 물결 띠를 잘라 낸 그림)은 물 아래 전체, 바닥(윗부분이 투명→불투명)은 화면 아래에 비율대로 붙여 섞음
+        art(v,"dive_bg_mid",450,H*.2+H*.4,900,H*.8);
+        const dimg=K.image("v13_dive_bg_deep"),dh=dimg&&dimg.ok?900*dimg.height/dimg.width:H*.4;
+        art(v,"dive_bg_deep",450,H-dh/2+8*y,900,dh);
+      }else{
+        art(v,"dive_bg_mid",450,H*.5,900,H);
+        art(v,"dive_bg_deep",450,H*(.89-.02*y),900,H*.32);
+      }
       art(v,"dive_ray",365+44*Math.sin(t*.48),H*.432,610,H*.61,0,.31);
       a.schools.forEach(s=>{   // 물고기 떼(여러 마리가 무리 지어)
+        if(V13)return art(v,"dive_life",s.x*900-s.dir*45,s.y*H+5*Math.sin(t*3+s.ph),150,110,3,1,s.dir<0);   // 물고기 떼 그림 한 장(오른쪽을 봄 → 왼쪽으로 갈 때 뒤집음)
         for(let i=0;i<s.n;i++){
           const fx=s.x*900-s.dir*(i%3)*46-s.dir*Math.floor(i/3)*20,fy=s.y*H+((i%3)-1)*30+Math.floor(i/3)*24+5*Math.sin(t*4+s.ph+i);
           art(v,"dive_life",fx,fy,78,40,s.kind,1,s.dir>0);   // 물고기 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집음
         }
       });
-      art(v,"dive_bg_surface",450,H*.097,900,H*.20);
-      art(v,"dive_boat",434,H*.163+4*Math.cos(t*3),168,H*.135);
+      if(window.ASSET_MANIFEST.v13_dive_bg_surface){
+        // 수면 그림: 수평선 아래 물결 띠가 물 높이(H*.2)에 오도록 맞추고 위쪽만 보여 줌
+        const sim=K.image("v13_dive_bg_surface");
+        if(sim&&sim.ok){const sh=900*sim.height/sim.width,c=v.c;c.save();c.beginPath();c.rect(0,0,900,H*.2);c.clip();c.imageSmoothingEnabled=false;c.drawImage(sim,0,H*.2-sh*.47,900,sh);c.restore();}
+      }else art(v,"dive_bg_surface",450,H*.097,900,H*.20);
+      // 33) 배는 오른쪽에 — 토끼 시작 자리(가운데 왼쪽)와 겹치지 않게
+      art(v,"dive_boat",700,H*.163+4*Math.cos(t*3),168,H*.135);
       art(v,"dive_wave",450+17*Math.sin(t*2),H*.237,945,36,0,.87);
       a.shells.forEach(o=>{
         if(o.ready<=t)art(v,"dive_life",o.x*900,bottom*H,81,69,0);
@@ -205,8 +222,9 @@
       });
       a.hazards.forEach(o=>{
         if(o.net)art(v,"dive_net",o.x*900,o.y*H,163,64);
-        else art(v,"dive_life",o.x*900,o.y*H,89,82+7*Math.sin(t*4),1);
+        else art(v,"dive_life",o.x*900,o.y*H,89,82+7*Math.sin(t*4),V13?1+Math.floor(t*3)%2:1);   // 해파리 2동작
       });
+      if(V13&&y>top+.03)art(v,"dive_life",a.x*900+face*30,y*H-44-(t*36%40),34,56,4,.8);   // 물속에서는 물방울
       if(a.vx<-.03)face=-1;else if(a.vx>.03)face=1;
       art(v,"dive_swim",a.x*900,y*H,96,83,Math.floor(t*7)%4,a.cool>0||a.fcool>0?.67:1,face<0);
       v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");

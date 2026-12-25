@@ -126,7 +126,8 @@
       if(!breakTime&&span-time<.16)v.label("!",82,H*.22,28);
       v.box(55,H*.306,790*clamp(time/span),11,time<.65?"#ff9566":"#78efd7");
       // 그림 비율(한 칸 77:74) 그대로. 구령 사이 쉬는 동안은 맞으면 환호(5)·틀리면 갸우뚱(4)
-      const gh=H*.39,gw=Math.min(860,gh*77/74);
+      const gim=window.ASSET_MANIFEST.v13_gate_guard&&K.image("v13_gate_guard"),gr=gim&&gim.ok?gim.width/6/gim.height:77/74;   // 12-26 새 그림(칸 331×377) 비율 그대로
+      const gh=H*.39,gw=Math.min(860,gh*gr);
       art(v,"gate_guard",450,H*.568,gw,gh,breakTime>0?(streak?5:4):blue+white*2);
       for(const [x,on,name] of [[229,blue,"청기"],[671,white,"백기"]]){
         v.box(x-205,H*.822,410,H*.143,name==="청기"?"#2154ad":"#e1edff");

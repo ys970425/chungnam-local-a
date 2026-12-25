@@ -136,7 +136,7 @@
       if(!hasBg)art(v,"fish_rod",221,H*.45,351,184,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
       // 배경 토끼 낚싯대 끝(그림의 가로 0.438·세로 0.196)에서 찌·물속 물고기까지 줄. 기다릴 때는 느슨하게 처지고, 잠기거나 싸울 때는 팽팽하게
       function line(x2,y2,slack){
-        const x1=900*.438,y1=H*.196,c=v.c;
+        const x1=900*.435,y1=H*.194,c=v.c;   // 12-26 새 배경(소나무, 줄 없음)의 낚싯대 끝 고리 (728,182)/(1672×941)
         c.save();c.strokeStyle="#f4ecd8";c.globalAlpha=.85;c.lineWidth=2.2;c.beginPath();c.moveTo(x1,y1);
         c.quadraticCurveTo((x1+x2)/2+slack*.4,(y1+y2)/2+slack,x2,y2);c.stroke();c.restore();
       }

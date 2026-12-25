@@ -54,11 +54,12 @@
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
-      const sw=im.width/count;
+      const sw=im.width/count,bg=name==="mosi_bg",s=(bg?Math.max:Math.min)(w/sw,h/im.height),dw=sw*s,dh=im.height*s;   // 12-26: 비율 지킴(단계 그림은 정사각)
       // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
+      c.imageSmoothingEnabled=sw>dw*1.5;
       const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      if(bg){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-dw/2,y-dh/2,dw,dh);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -67,7 +68,7 @@
     }
     c.restore();
   }
-  L.playfield("mosi",card,Object.keys(sheets).map(s=>"v13_"+s).concat(ALT_IDS).join(" "),function(lv,rng){
+  L.playfield("mosi",card,Object.keys(sheets).map(s=>"v13_"+s).concat(ALT_IDS,["ui_scroll"]).join(" "),function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -122,13 +123,26 @@
       const i=noise&&rng()<.23?Math.floor(rng()*deck.length):deck.indexOf(seq[placed]);
       return {click:pos(i)};
     };
+    // 12-26 [32]: 글자가 베틀 그림 위에 겹쳐 안 보임 → 글 뒤에 두루마리(ui_scroll, CSS 와 같은 9칸 자르기)를 깜
+    function scroll(v,x,y,w,h){
+      const im=window.ASSET_MANIFEST.ui_scroll&&K.image("ui_scroll"),c=v.c;
+      if(!im||!im.ok){v.box(x-w/2,y-h/2,w,h,"#f3dfb2f0");return;}
+      const T=46,R=56,B=46,Lf=40,dt=Math.min(34,h*.3),dr=40,db=dt,dl=30,W=im.width,Hh=im.height,x0=x-w/2,y0=y-h/2;
+      const sx=[0,Lf,W-R,W],sy=[0,T,Hh-B,Hh],dx=[x0,x0+dl,x0+w-dr,x0+w],dy=[y0,y0+dt,y0+h-db,y0+h];
+      c.save();c.imageSmoothingEnabled=false;
+      for(let r=0;r<3;r++)for(let q=0;q<3;q++)c.drawImage(im,sx[q],sy[r],sx[q+1]-sx[q],sy[r+1]-sy[r],dx[q],dy[r],dx[q+1]-dx[q],dy[r+1]-dy[r]);
+      c.restore();
+    }
+    const INK="#4a2a10";
+    function ink(v,t,x,y,size,color){K.text(v.c,t,x,y,Math.round(size),{color:color||INK,weight:"800",stroke:"#fff4d8"});}
     g.draw=function(v){
       art(v,"mosi_bg",450,H/2,900,H);
       if(tour>=0){
         v.hud("모시 공방 견학   "+(tour+1)+" / 9     ·     "+Math.ceil(limit-g.t)+"초");
-        art(v,"mosi_steps",450,H*.365,411,Math.min(411,H*.423),tour);
-        v.label(names[tour],450,H*.647,38,"#ffdd97");
-        v.label(captions[tour],450,H*.748,30);
+        scroll(v,450,H*.43,520,H*.63);
+        art(v,"mosi_steps",450,H*.355,330,Math.min(330,H*.36),tour);
+        ink(v,names[tour],450,H*.6,36,"#7a2e0c");
+        ink(v,captions[tour],450,H*.67,26);
         button(v,158,H*.899,260,H*.12,"이전");
         button(v,586,H*.899,545,H*.12,tour===8?"순서 맞추기":"다음  →",true);return;
       }
@@ -140,7 +154,8 @@
         art(v,"mosi_steps",x,y-H*.027,138,H*.13,a);
         v.label(names[a],x,y+H*.064,H>900?32:24);
       });
-      v.label(transition>0?"한 필 완성!":hint>0?"다음은 "+names[seq[placed]]+" · "+captions[seq[placed]]:placed?names[seq[placed-1]]+" 다음은?":"가장 이른 과정을 골라요",450,H*.823,26,"#ffeda5");
+      scroll(v,450,H*.823,760,H*.085);
+      ink(v,transition>0?"한 필 완성!":hint>0?"다음은 "+names[seq[placed]]+" · "+captions[seq[placed]]:placed?names[seq[placed-1]]+" 다음은?":"가장 이른 과정을 골라요",450,H*.823,24);
       button(v,450,H*.922,462,H*.104,"견학 다시 보기");
     };
     const draw=g.draw;

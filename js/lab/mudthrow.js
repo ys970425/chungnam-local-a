@@ -39,7 +39,7 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"mud_bg":[1,"축제"],"mud_tgt_gim":[1,"김"],"mud_tgt_kijogae":[1,"키조개"],"mud_tgt_crab":[1,"꽃게"],"mud_tgt_oyster":[1,"굴"],"mud_tgt_octopus":[1,"주꾸미"],"mud_bonus":[1,"풍선"],"mud_arrow":[1,"촉"],"mud_ball":[3,"진흙"],"mud_hand":[3,"손"],"mud_splat":[4,"철퍽"],"mud_star":[1,"별"],"mud_ring":[1,"착지"]};
+  const sheets={"mud_bg":[1,"축제"],"mud_tgt_gim":[1,"김"],"mud_tgt_kijogae":[1,"키조개"],"mud_tgt_crab":[1,"꽃게"],"mud_tgt_oyster":[1,"굴"],"mud_tgt_octopus":[1,"주꾸미"],"mud_bonus":[1,"풍선"],"mud_arrow":[2,"촉"],"mud_ball":[3,"진흙"],"mud_hand":[3,"손"],"mud_splat":[4,"철퍽"],"mud_star":[1,"별"],"mud_ring":[1,"착지"]};
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
@@ -54,11 +54,11 @@
       if(name.includes("bg")){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
       c.drawImage(im,x-dw/2,y-dh/2,dw,dh);
     }else if(im && im.ok){
-      const sw=im.width/count;
-      // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
+      // 12-25 밤: v13 그림(굴·주꾸미 과녁, 화살표 2칸)은 비율을 지켜 칸 안에 맞춤
+      const sw=im.width/count,s=Math.min(w/sw,h/im.height),dw=sw*s,dh=im.height*s;
+      c.imageSmoothingEnabled=sw>dw*1.5;
       const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-dw/2,y-dh/2,dw,dh);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -197,7 +197,7 @@
         art(v,"mud_ring",p.x*900,p.y*H,59,38,0,.49);
         const t=arc(m.a,d,.20),c=v.c;
         c.save();c.translate(t.x*900,t.y*H);c.rotate(Math.atan2((t.y-.89)*H,(t.x-.5)*900)+(window.ASSET_MANIFEST.v13_mud_arrow?0:Math.PI));   // 대신 쓰는 화살은 왼쪽을 봄 → 뒤집음
-        art(v,"mud_arrow",0,0,60,32);c.restore();
+        art(v,"mud_arrow",0,0,70,36,window.ASSET_MANIFEST.v13_mud_arrow&&d>=.5?1:0);c.restore();   // 짧은 화살표 → 세게 당기면 긴 화살표
         v.label((10*d).toFixed(1)+"m",623,H*.87,34,"#fff892");
       }else{
         const r=clamp((b.t-.05)/(b.life-.05)),p=arc(b.a,b.d,r);

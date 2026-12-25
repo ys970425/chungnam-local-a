@@ -35,7 +35,11 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"memory_cards":[10,"갯벌"],"memory_bg":[1,"무창포"],"memory_tide":[1,"밀물"]};
+  // 12-25 밤: v13 카드 도착 — 앞면 12장 + 뒷면(13번째 칸) · 갯벌 배경 · 그림자용 생물 오림(memory_shapes, 앞면과 같은 순서)
+  const sheets={"memory_cards":[13,"갯벌"],"memory_bg":[1,"무창포"],"memory_tide":[1,"밀물"],"memory_shapes":[12,"그림자"]};
+  const BACK=12,FRONTS=12;
+  // 닮은 짝(초급에는 한 판에 같이 나오지 않게): 소라 1·5, 문어 2·10, 게 4·9 (앞면 칸 번호)
+  const LOOK={1:"a",5:"a",2:"b",10:"b",4:"c",9:"c"};
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
@@ -58,11 +62,11 @@
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
-      const sw=im.width/count;
-      // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
+      const sw=im.width/count,bg=name.endsWith("bg"),s=(bg?Math.max:Math.min)(w/sw,h/im.height),dw=sw*s,dh=im.height*s;   // 12-25 밤: 비율 지킴(배경은 덮고 잘라 냄)
+      c.imageSmoothingEnabled=false;
+      if(bg){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
       const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-dw/2,y-dh/2,dw,dh);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -95,10 +99,17 @@
     let h=660,first=null,second=null,delay=0,found=0,tide=0,think=0;
     let deck,pairs,preview,round=0,total=0,transition=0;
     function deal(){
-      pairs=Math.min(10,4+2*round);found=0;seen.clear();
+      // 초급은 닮은 짝을 빼면 9종이라 한 판 최대 8쌍(배치가 4칸씩 맞게)
+      pairs=Math.min(lv===0?8:10,4+2*round);found=0;seen.clear();
       preview=g.t+[4,1.7,0][lv];
+      const pool=shuffle(Array.from({length:FRONTS},(_,i)=>i)),ids=[];
+      for(const f of pool){
+        if(ids.length>=pairs)break;
+        if(lv===0&&LOOK[f]&&ids.some(o=>LOOK[o]===LOOK[f]))continue;
+        ids.push(f);
+      }
       deck=shuffle(Array.from({length:pairs*2},(_,i)=>({
-        id:i%pairs,shade:lv===2&&i>=pairs,done:false,flip:lv===2?0:1
+        id:ids[i%pairs],shade:lv===2&&i>=pairs,done:false,flip:lv===2?0:1
       })));
     }
     function layout(i){
@@ -150,12 +161,12 @@
     deal();
     const shadows=[];
     function shade(v,id,s){
-      const sheet=!!window.ASSET_MANIFEST.v13_memory_cards,alt=ALT["memory_cards:"+id];   // 12-25: 새 그림이 오기 전에는 대신 쓰는 그림의 그림자
-      const im=sheet?K.image("v13_memory_cards"):window.ASSET_MANIFEST[alt]&&K.image(alt);
+      const sheet=!!window.ASSET_MANIFEST.v13_memory_shapes,alt=ALT["memory_cards:"+id];   // 12-25 밤: 카드 앞면에서 물빛 바탕을 지운 생물 오림(memory_shapes)의 그림자
+      const im=sheet?K.image("v13_memory_shapes"):window.ASSET_MANIFEST[alt]&&K.image(alt);
       if(!im?.ok)return v.label("그림자"+(id+1),0,0,Math.min(24,s/4));
       if(!shadows[id]){
         const canvas=document.createElement("canvas");canvas.width=canvas.height=146;
-        const c=canvas.getContext("2d"),w=sheet?im.width/10:im.width;
+        const c=canvas.getContext("2d"),w=sheet?im.width/12:im.width;
         if(sheet)c.drawImage(im,id*w,0,w,im.height,0,0,146,146);
         else{const k=146/Math.max(im.width,im.height),dw=im.width*k,dh=im.height*k;c.drawImage(im,(146-dw)/2,(146-dh)/2,dw,dh);}
         c.globalCompositeOperation="source-in";c.fillStyle="#18263e";c.fillRect(0,0,146,146);
@@ -164,15 +175,25 @@
       v.c.drawImage(shadows[id],-s/2,-s/2,s,s);
     }
     g.draw=function(v){
-      h=H;art(v,"memory_bg",450,h/2,900,h);
+      h=H;const V13=!!window.ASSET_MANIFEST.v13_memory_cards;
+      art(v,"memory_bg",450,h/2,900,h);
       deck.forEach((o,i)=>{
         const {x,y,w,d}=layout(i),size=Math.min(w,d)*.87,c=v.c;
         c.save();c.translate(x,y);c.scale(Math.abs(Math.cos(o.flip*Math.PI)),1);
-        v.box(-w/2-2,-d/2-2,w+4,d+4,"#76b1ae");
-        v.box(-w/2,-d/2,w,d,o.done?"#83dbbc":o.flip>.5?"#f5e8ce":"#164365");
-        if(o.flip<=.5)v.label("?",0,0,44,"#f5da92");
-        else if(o.shade)shade(v,o.id,size);
-        else art(v,"memory_cards",0,0,size,size,o.id);
+        if(V13){
+          // 카드 그림이 곧 카드: 뒷면(조개 무늬)·앞면(물빛 바탕 + 생물). 그림자 카드는 밝은 바탕에 생물 실루엣
+          const cs=Math.min(w,d);
+          if(o.flip<=.5)art(v,"memory_cards",0,0,cs,cs,BACK);
+          else if(o.shade){v.box(-cs/2+3,-cs/2+3,cs-6,cs-6,"#f5e8ce");shade(v,o.id,cs*.8);}
+          else art(v,"memory_cards",0,0,cs,cs,o.id);
+          if(o.done){c.strokeStyle="#7dffb0";c.lineWidth=5;c.strokeRect(-cs/2+2,-cs/2+2,cs-4,cs-4);}
+        }else{
+          v.box(-w/2-2,-d/2-2,w+4,d+4,"#76b1ae");
+          v.box(-w/2,-d/2,w,d,o.done?"#83dbbc":o.flip>.5?"#f5e8ce":"#164365");
+          if(o.flip<=.5)v.label("?",0,0,44,"#f5da92");
+          else if(o.shade)shade(v,o.id,size);
+          else art(v,"memory_cards",0,0,size,size,o.id);
+        }
         c.restore();
       });
       v.hud("완성 "+round+" / 목표 "+goal+"판    ·    "+found+"/"+pairs+"쌍    ·    "+Math.max(0,Math.ceil(limit-g.t))+"초");

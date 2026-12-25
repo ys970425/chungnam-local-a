@@ -162,6 +162,9 @@
   add("guide.snake", "방향키·밀기·단추로 움직여요. 호두 3개를 모으면 ★ 길 끝으로 배달!", "Move with the arrow keys, swipes or buttons. Collect 3 walnuts and deliver them to the end of a ★ road!");
   add("guide.snake2", "호두 3개를 모아 ★ 길로 배달해요!", "Collect 3 walnuts and deliver them along a ★ road!");
   add("guide.ink", "뿌리기 단추·스페이스·화면 누르기로 먹물을 뿌려요. 먹물은 6개, 천천히 다시 차요. 붉은 먹물 방울은 피해요!", "Spray ink with the spray button, Space, or by tapping the screen. You have 6 inks, and they refill slowly. Avoid the red ink drops!");
+  // 12-26 서천 3판 관찰(새 그림: 어미 고니 3동작·풀숲)
+  add("seocheon.r3.item.mother", "어미 고니(오른쪽 = 뒤돌아봄)", "Mother swan (right = looking back)");
+  add("seocheon.r3.howto2", "왼쪽을 꾹 누르면(→) 탐방로를 걸어요. 어미 고니가 고개를 들면 오른쪽을 꾹 눌러(Space) 풀숲에 숨어요. 뒤돌아볼 때 들키면 기회가 줄어요. 관찰창에 도착하면 눌러서 사진을 찍어요.", "Hold the left side (→) to walk along the trail. When the mother swan lifts her head, hold the right side (Space) to hide in the grass. If she looks back and spots you, you lose a chance. At the viewing window, tap to take a photo.");
   // 언어 단추
   add("ui.lang", "언어 바꾸기 / Change language", "Change language");
 })(window.I18N_EN = window.I18N_EN || {});

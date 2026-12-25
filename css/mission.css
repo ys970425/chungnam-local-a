@@ -1066,3 +1066,22 @@ body.v10 .win10.result .btn-row.end-btns .btn { font-size: calc(var(--fs) * 1.15
 
 /* 12-25 [22]: 게임을 하는 동안 가로 스크롤바가 생기지 않게(숨은그림 확대 등은 그림 칸 안에서만) */
 body:has(.panel.play) { overflow-x: hidden; }
+
+/* 12-25 밤 [28]: 게임 화면이 창보다 높아 세로 스크롤바가 생김(1024×768 에서 20px 넘침).
+   판 높이는 kit6.js 가 창 높이에 꼭 맞게 재는데, 바깥 여백(.panel 아래 12px · 판 칸 위 2px · 빈 단추줄 앞 간격 6px)이 더해졌음 → PC 판 화면에서만 뺌 */
+@media (min-width: 720px) {
+  body.v10.v6-playing .panel.play.v6-play { margin-bottom: 0; }
+  body.v10.v6-playing .panel.v6-play .round-area { margin-top: 0; }
+  body.v10.v6-playing .kit-controls.v6:empty { display: none; }
+}
+/* 12-25 밤 [29]: 왼쪽 위 제목 아래 안내 글이 흐리고 위 막대에 붙어 겹쳐 보임 → 처음 3초만 크고 또렷하게(불투명 바탕) 보여 주고 없앰 */
+@media (min-width: 720px) {
+  body.v10 .panel.play:not(.top-stack) .play-top .play-say,
+  body.v10 .panel.play.top-stack .play-top .play-say {
+    font-size: 17px; line-height: 1.45; color: #3a2410; background: #fff6e2; border: 2px solid #8A5A2C; border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(40, 20, 8, .35); opacity: 1; animation: sayOut3 3.3s forwards;
+  }
+  body.v10 .panel.play:not(.top-stack) .play-top .play-say { top: calc(100% + 10px); padding: 6px 14px; z-index: 2; }
+  body.v10 .panel.play.top-stack .play-say.say-new { animation: sayOut3 3.3s forwards; }
+}
+@keyframes sayOut3 { 0%, 90% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }

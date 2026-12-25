@@ -169,7 +169,7 @@
         if(map[i]==="#"){if(!img(v,"v10_tex_wall",x,y,u,u))v.box(x-u/2,y-u/2,u,u,"#6b5a48");continue;}
         if(!img(v,"v10_tex_floor",x,y,u,u))v.box(x-u/2+1,y-u/2+1,u-2,u-2,"#365061");
         if(j<0)continue;
-        if(hasGoal){art(v,"soko_goal",x,y,u-2,u-2,j);continue;}
+        if(hasGoal){art(v,"soko_goal",x,y,u*.86,u*.86,j);badge(v,x,y,u*.14,j+1,COL[j],false);continue;}   // 12-26: 고리 색 = COL 순서(빨·파·초·노), 번호는 고리 가운데
         const c=v.c;c.save();   // 주문 칸: 색 점선 동그라미 + 번호(상자 번호표와 같은 색)
         c.fillStyle=COL[j]+"40";c.strokeStyle=COL[j];c.lineWidth=Math.max(3,u*.06);c.setLineDash([u*.12,u*.08]);
         c.beginPath();c.arc(x,y,u*.36,0,Math.PI*2);c.fill();c.stroke();c.restore();
