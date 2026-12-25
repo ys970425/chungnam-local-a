@@ -43,10 +43,30 @@
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
-  function art(v,name,x,y,w,h,index=0,alpha=1){
+  // 12-25 밤 [18]: v13 잠수 그림이 오기 전에는 있는 그림으로(비율 지켜 칸 안에 맞춤). [그림, 칸 수, 쓸 칸]
+  const ALT={dive_boat:["v10_sea_fishboat"],dive_swim:["v10_cr_rabbit_right"],dive_net:["v12_gf_net"],
+    "dive_life:0":["v12_mud_kijogae"],"dive_life:1":["jellyfish"],"dive_life:2":["v13_fish_species",5,3],"dive_life:3":["v13_fish_species",5,0],"dive_life:4":["v13_fish_species",5,1]};
+  const ALT_IDS=["jellyfish","v10_sea_fishboat","v10_cr_rabbit_right","v12_gf_net","v12_mud_kijogae","v13_fish_species","v10_sea_deep"];
+  function alt(v,name,x,y,w,h,index,alpha,flip){
+    if(window.ASSET_MANIFEST["v13_"+name])return false;
+    const a=ALT[name+":"+index]||ALT[name];if(!a)return false;
+    const im=window.ASSET_MANIFEST[a[0]]&&K.image(a[0]);if(!im||!im.ok)return false;
+    const n=a[1]||1,sw=im.width/n,s=Math.min(w/sw,h/im.height),dw=sw*s,dh=im.height*s,c=v.c;
+    c.save();c.globalAlpha=alpha;c.imageSmoothingEnabled=sw>dw;c.translate(x,y);if(flip)c.scale(-1,1);
+    c.drawImage(im,(a[2]||0)*sw,0,sw,im.height,-dw/2,-dh/2,dw,dh);c.restore();return true;
+  }
+  function art(v,name,x,y,w,h,index=0,alpha=1,flip=false){
+    if(alt(v,name,x,y,w,h,index,alpha,flip))return;
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
+    if(!(im && im.ok)&&!window.ASSET_MANIFEST[id]&&["dive_bg_mid","dive_bg_deep","dive_bg_surface","dive_ray","dive_wave"].includes(name)){
+      // 배경 그림이 없을 때: 글자 없이 물빛·모래빛만(수면은 v10_sea_deep 물결 그림)
+      if(name==="dive_bg_mid"){const gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"#2f8fc4");gr.addColorStop(1,"#0b3558");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);}
+      else if(name==="dive_bg_deep"){const gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"rgba(214,184,120,0)");gr.addColorStop(.45,"#c9a66b");gr.addColorStop(1,"#8d6c3f");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);}
+      else if(name==="dive_bg_surface"){const s=K.image("v10_sea_deep");if(s&&s.ok){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();c.imageSmoothingEnabled=false;c.drawImage(s,x-w/2,y-h/2-w*.3,w,w);}}
+      return c.restore();
+    }
     if(im && im.ok){
       const sw=im.width/count;
       // Prevent adjacent frames bleeding at fractional scale.
@@ -62,7 +82,7 @@
     }
     c.restore();
   }
-  L.playfield("dive",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+  L.playfield("dive",card,Object.keys(sheets).map(s=>"v13_"+s).concat(ALT_IDS).join(" "),function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -75,13 +95,13 @@
       v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
       v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
-    const END=75;
-  var D={air:[12,9,7.2], hazards:[2,3,4],speed:[0.65,0.92,1.2],goal:[12,18,23]};
+    const END=60;   // 12-25 밤 [18]: 75 → 60초. 목표를 채우면 바로 끝나고 남은 시간만큼 보너스
+  var D={air:[12,9,7.2], hazards:[2,3,4],speed:[0.65,0.92,1.2],goal:[12,18,18],school:[3.2,2.5,1.9]};   // school = 물고기 떼가 나오는 간격(초)
   var top=0.2, bottom=0.89;
   function game(lv,seed,noise){
     var rng=L.rng(seed),err=L.rng(seed+41),capacity=D.air[lv],wait=0;
     var a={t:0,x:0.5,y:top,vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
-      hazards:[],shells:[],keys:{},cool:0,slow:0,turn:0};
+      hazards:[],shells:[],keys:{},cool:0,slow:0,turn:0,schools:[],nextSchool:1.2,fcool:0};
     for(var i=0;i<5;i++)a.shells.push({x:0.11+i*0.195,ready:0});
     for(i=0;i<D.hazards[lv];i++){
       a.hazards.push({net:i%2===1,y:0.34+0.43*i/(D.hazards[lv]-1),phase:rng()*6.28});
@@ -113,6 +133,18 @@
         a.cool=1.05; a.slow=o.net?0.82:0.32;
         a.air-=o.net?0.35:1.1; a.grade="miss"; a.msg=o.net?"그물! 잠깐 느려져요":"해파리! 숨이 줄어요";
       });
+      // 12-25 밤 [18]: 물고기 떼 — 자주, 여러 무리가 지나감. 부딪히면 잠깐 느려짐(숨은 그대로)
+      a.fcool-=dt;
+      if(a.t>=a.nextSchool){
+        var dir=rng()<0.5?1:-1,nf=4+Math.floor(rng()*4);
+        a.schools.push({x:dir>0?-0.15:1.15,y:0.3+0.5*rng(),dir:dir,sp:0.17+0.12*rng()+lv*0.03,n:nf,kind:2+Math.floor(rng()*3),ph:rng()*6});
+        a.nextSchool=a.t+D.school[lv]*(0.7+0.6*rng());
+      }
+      a.schools=a.schools.filter(function(s){
+        s.x+=s.dir*s.sp*dt;
+        if(a.fcool<=0 && Math.abs(s.x-s.dir*0.05-a.x)<0.1 && Math.abs(s.y-a.y)<0.08){a.fcool=1.2;a.slow=Math.max(a.slow,0.45);a.grade="miss";a.msg="물고기 떼! 잠깐 느려져요";}
+        return s.x>-0.3 && s.x<1.3;
+      });
       if(a.y<=top+0.01){
         if(a.bag){a.count+=a.bag; a.msg="키조개 +"+a.bag; a.grade="perfect";}
         a.bag=0; a.air=capacity;
@@ -132,7 +164,7 @@
     };
     return a;
   }
-    let a,flash=0;
+    let a,flash=0,face=1;
     const seed=Math.floor(rng()*1e7);
     g.bot=noise=>({auto:true,noise});
     g.step=function(dt,k){
@@ -141,12 +173,16 @@
       a.keys={ArrowRight:k.x>0,ArrowLeft:k.x<0,ArrowUp:k.y<0,ArrowDown:k.y>0};
       if(k.target)a.target={x:k.target.x/900,y:k.target.y/H};
       else if(!k.auto)a.target=null;
-      const n=a.bag,score=a.count,cool=a.cool;
+      const n=a.bag,score=a.count,cool=a.cool,fc=a.fcool;
       a.step(dt,k.auto);
-      if(n!==a.bag||score!==a.count||cool<a.cool){
+      if(n!==a.bag||score!==a.count||cool<a.cool||fc<a.fcool){
         sound(a.count>score?"coin":a.bag>n?"splash":"miss");flash=.72;
       }
-      if(g.t>=END)finish(a.count>=a.goal,a.count/a.goal,"배로 가져온 키조개 "+a.count+"개");
+      if(a.count>=a.goal){   // 목표를 채우면 바로 끝: 700점 + 남은 1초마다 10점(최대 1000)
+        const left=Math.max(0,Math.ceil(END-g.t)),bonus=Math.min(300,left*10);
+        return finish(true,(700+bonus)/1000,"배로 가져온 키조개 "+a.count+"개! 남은 "+left+"초 보너스 +"+bonus+"점");
+      }
+      if(g.t>=END)finish(false,.7*a.count/a.goal,"배로 가져온 키조개 "+a.count+"개");
     };
     g.draw=function(v){
       if(!a)a=game(lv,seed,false);
@@ -154,7 +190,12 @@
       art(v,"dive_bg_mid",450,H*.5,900,H);
       art(v,"dive_bg_deep",450,H*(.89-.02*y),900,H*.32);
       art(v,"dive_ray",365+44*Math.sin(t*.48),H*.432,610,H*.61,0,.31);
-      art(v,"dive_life",1060-(t*83)%1250,H*(.42+.09*Math.cos(t)),240,91,2,.59);
+      a.schools.forEach(s=>{   // 물고기 떼(여러 마리가 무리 지어)
+        for(let i=0;i<s.n;i++){
+          const fx=s.x*900-s.dir*(i%3)*46-s.dir*Math.floor(i/3)*20,fy=s.y*H+((i%3)-1)*30+Math.floor(i/3)*24+5*Math.sin(t*4+s.ph+i);
+          art(v,"dive_life",fx,fy,78,40,s.kind,1,s.dir>0);   // 물고기 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집음
+        }
+      });
       art(v,"dive_bg_surface",450,H*.097,900,H*.20);
       art(v,"dive_boat",434,H*.163+4*Math.cos(t*3),168,H*.135);
       art(v,"dive_wave",450+17*Math.sin(t*2),H*.237,945,36,0,.87);
@@ -166,7 +207,8 @@
         if(o.net)art(v,"dive_net",o.x*900,o.y*H,163,64);
         else art(v,"dive_life",o.x*900,o.y*H,89,82+7*Math.sin(t*4),1);
       });
-      art(v,"dive_swim",a.x*900,y*H,96,83,Math.floor(t*7)%4,a.cool>0?.67:1);
+      if(a.vx<-.03)face=-1;else if(a.vx>.03)face=1;
+      art(v,"dive_swim",a.x*900,y*H,96,83,Math.floor(t*7)%4,a.cool>0||a.fcool>0?.67:1,face<0);
       v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");
       v.box(0,H>950?85:63,900*a.air/D.air[lv],10,a.air<2.6?"#fe9664":"#7ae2e2");
       if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.948,29,"#ffed89");

@@ -108,6 +108,13 @@
   add("soko.howto", "상자는 한 번에 하나씩 밀어요. 번호와 색이 같은 주문 칸에 넣어요. 막히면 ‘처음부터’를 눌러요. 5판을 다 배달하면 바로 끝나요.", "Push one crate at a time into the order spot with the same number and color. Press ‘Start over’ if stuck. Deliver all 5 rounds to finish right away.");
   add("fmt.soko", "{a}/{b}판   ·   배달 완료 {c}/{d}   ·   {n}초", "Round {a}/{b}   ·   Delivered {c}/{d}   ·   {n}s");
   add("towerdef.howto", "아래에서 허수아비·울타리·물뿌리개를 고르고 땅의 빈 자리(동그라미)에 놓아요. 놓은 곳을 다시 누르면 강화돼요. 준비가 되면 출발을 눌러요. 동물은 다치지 않고 놀라서 돌아가요.", "Pick a scarecrow, fence or sprinkler below and place it on an empty spot (circle) on the ground. Tap it again to upgrade. Press Start when ready. The animals aren't hurt — they just get startled and go back.");
+  // 보령 2판 잠수(12-25 [18])
+  add("dive.school", "물고기 떼! 잠깐 느려져요", "School of fish! Slowed briefly");
+  add("dive.bonus1", "배로 가져온 키조개 ", "Pen shells brought aboard ");
+  add("dive.bonus2", "개! 남은 ", "! Time left ");
+  add("dive.bonus3", "초 보너스 +", "s bonus +");
+  add("dive.bonus4", "점", " pts");
+  add("dive.howto", "방향키나 손가락으로 움직여요. 해파리와 그물을 피해 바닥에 잠깐 머물러요. 키조개를 두 개까지 담고 수면에 올라오면 숨도 다시 차요. 물고기 떼에 부딪히면 잠깐 느려져요. 목표 개수를 다 모으면 바로 끝나고 남은 시간만큼 점수를 더 받아요.", "Use the arrows or your finger. Avoid jellyfish and nets. Pause at the bottom to collect up to two pen shells. Surface to refill your air. Bumping into a school of fish slows you briefly. Collect the target number to finish right away and earn bonus points for the time left.");
   add("ns_pipes.start", "출발", "Start");
   add("ns_pipes.goal", "도착", "Goal");
   add("ns_pipes.hint", "여기서 출발 → 전망대까지 이어요", "Start here → connect to the lookout");
