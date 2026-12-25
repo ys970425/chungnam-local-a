@@ -36,7 +36,7 @@
     var inDiff = K.inDiff; K.inDiff = true;
     var v = b > a ? (K.ramp(t, { easy: 10, ramp: 40 }) - a) / (b - a) : 0;
     K.inDiff = inDiff;
-    return Math.max(0, Math.min(1, v));
+    return Math.max(0, Math.min(1, v)) * Math.min(1, Math.max(0, (t - 9) / 5));
   }
   function speedMax(cfg) { return (cfg && cfg.speedMax) || 1.5; }
   // 세로로 긴 화면(폰)은 장애물이 화면 폭에 비해 넓어 → 속도를 높이 기준으로 맞춤(넘는 시간이 어느 화면이든 같음)
@@ -162,22 +162,36 @@
     ["run_1", "run_2", "run_3", "run_4", "crouch", "jump_up", "jump_fall", "land", "duck_1", "duck_2", "hurt", "cheer"].forEach(function (n) { ids.push("v10_cow_" + n); });
     Object.keys(OBS).forEach(function (k) { OBS[k].img.forEach(function (i) { if (ids.indexOf(i) < 0) ids.push(i); }); });
     var SP = K.sprites(ids), fx = K.fx6();
-    var holding = false, duckBy = {}, over = false, dust = [];
+    var jumpBuffer = 0, holding = false, duckBy = {}, over = false, dust = [];
     function ducking() { return !!(duckBy.key || duckBy.btn); }
     var S = Sim(cfg, s.H / s.W, Math.random);
     run.cur = S;
-    function press(on) { holding = !!on; if (on && !over && !K.paused && S.jump()) K.sfx("jump"); }
+    function press(on) {
+      holding = !!on && !over && !K.paused;
+      if (!holding) return;
+      if (S.jump()) { jumpBuffer = 0; K.sfx("jump"); }
+      else if (S.cow.vy < 0) jumpBuffer = 0.11;
+    }
     var bJump = el("button", { class: "btn kit-btn wide primary", type: "button", text: "뛰기 ▲" });
     var bDuck = el("button", { class: "btn kit-btn wide", type: "button", text: "숙이기 ▼" });
+    bDuck.style.wordBreak = bJump.style.wordBreak = "keep-all";
     s.controls.appendChild(bDuck); s.controls.appendChild(bJump);
     function holdBtn(b, fn) {
-      b.addEventListener("pointerdown", function (e) { e.preventDefault(); fn(true); });
-      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, function () { fn(false); }); });
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); if (!K.paused && !over) fn(true); });
+      ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { fn(false); }); });
     }
     holdBtn(bJump, press); holdBtn(s.canvas, press);
     holdBtn(bDuck, function (on) { duckBy.btn = on; bDuck.classList.toggle("on", on); });
     function kd(on) { duckBy.key = !!on; }
-    api.cleanup(K.keys({ _hold: true, " ": press, ArrowUp: press, w: press, W: press, ArrowDown: kd, s: kd, S: kd }));
+    var unkey = K.keys({ _hold: true, " ": press, ArrowUp: press, w: press, W: press, ArrowDown: kd, s: kd, S: kd });
+    api.cleanup(unkey);
+    function releaseInput() { holding = false; jumpBuffer = 0; duckBy = {}; bDuck.classList.remove("on"); }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
 
     var off = { far: 0, near: 0 };
     function groundY() { return s.H * 0.84; }
@@ -186,6 +200,10 @@
     }
     function update(dt, inp) {
       S.ratio = s.H / s.W;
+      if (!inp && jumpBuffer > 0) {
+        if (!ducking() && S.jump()) { jumpBuffer = 0; K.sfx("jump"); }
+        else jumpBuffer = Math.max(0, jumpBuffer - dt);
+      }
       S.step(dt, inp || { hold: holding, duck: ducking() });
       var dx = S.dx, cx = CX * s.W, gy = groundY();
       off.near += dx * s.W; off.far += dx * s.W * 0.2;
@@ -262,7 +280,7 @@
       ctx.restore();
       var ns = Math.round(Math.max(14, Math.min(30, W / 45)));
       if (t < 2.5) K.text(ctx, "울타리·건초·바위·웅덩이를 뛰어넘어요!", W / 2, H * 0.2, ns);
-      if (K.at(t, 10)) K.text(ctx, "점점 빨라져요!", W / 2, H * 0.2, ns, { color: "#FFB4A8" });
+      if (t >= 10 && t < 11) K.text(ctx, "점점 빨라져요!", W / 2, H * 0.2, ns, { color: "#FFB4A8" });
       if (t > BIRD_T - 0.5 && t < BIRD_T + 2) K.text(ctx, "새가 와요! 낮은 새는 뛰고, 높은 새는 ▼ 숙여요", W / 2, H * 0.2, ns, { color: "#FFE066" });
     }
     if (K.ff()) K.fastForward(function (dt) { update(dt, S.bot()); }, K.ff());
