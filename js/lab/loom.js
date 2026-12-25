@@ -16,21 +16,33 @@
     [["0123-2-1", "3210-1-2", "L0--2-32", "L3--1-01", "B-12-3-0"], ["01232101", "32101232", "B-12B-30", "L02-3102", "L31-0231", "01B-32B-"]]
   ];
   function chart(lv, seed) {
-    var rnd = L.rng(seed), bpm = SONG.on ? SONG.bpm : BPM[lv], e = 30 / bpm, N = [], t = (SONG.on ? SONG.offset : 0) + Math.max(2.4, 8 * e), last = -1;
+    var rnd = L.rng(seed), bpm = SONG.on ? SONG.bpm : BPM[lv], e = 30 / bpm, N = [], t = (SONG.on ? SONG.offset : 0) + Math.max(2.4, 8 * e), last = -1, intro = 0;
     while (t < LEN - 4 * e * 2) {
-      var set = BAR[lv][t < LEN * 0.4 ? 0 : 1], b; do { b = Math.floor(rnd() * set.length); } while (b === last); last = b;
-      var s = set[b]; for (var i = 0; i < 8; i++) { var c = s[i]; if (c === "-") continue; if (c === "L") { N.push({ t: t + i * e, l: +s[++i], d: 3 * e }); continue; } if (c === "B") { var p = rnd() < 0.5 ? [0, 3] : [1, 2]; N.push({ t: t + i * e, l: p[0] }, { t: t + i * e, l: p[1] }); continue; } N.push({ t: t + i * e, l: +c }); }
+      var s;
+      if (t < 7) s = intro++ % 2 ? "3-2-1-0-" : "0-1-2-3-";
+      else {
+        var set = BAR[lv][t < LEN * 0.4 ? 0 : 1], b;
+        do { b = Math.floor(rnd() * set.length); } while (b === last);
+        s = set[b]; last = b;
+      }
+      for (var i = 0; i < 8; i++) { var c = s[i]; if (c === "-") continue; if (c === "L") { N.push({ t: t + i * e, l: +s[++i], d: 3 * e }); continue; } if (c === "B") { var p = rnd() < 0.5 ? [0, 3] : [1, 2]; N.push({ t: t + i * e, l: p[0] }, { t: t + i * e, l: p[1] }); continue; } N.push({ t: t + i * e, l: +c }); }
       t += 8 * e;
     }
     N.sort(function (a, b) { return a.t - b.t; }); N.forEach(function (n) { n.d = n.d || 0; n.st = 0; }); return { notes: N, beat: 60 / bpm, bpm: bpm };
   }
   function Sim(lv, seed) {
-    var C = chart(lv, seed), G = { C: C, T: 0, combo: 0, best: 0, sum: 0, max: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, ev: [], held: [null, null, null, null] }, W = WIN[lv];
+    var C = chart(lv, seed), G = { C: C, T: 0, combo: 0, best: 0, sum: 0, max: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, ev: [], held: [null, null, null, null] }, W = WIN[lv], introWin = [0.07, 0.12, 0.17];
     C.notes.forEach(function (n) { G.max += n.d ? 2 : 1; });
     function mark(n, j, hint) { G.cnt[j]++; G.sum += { perfect: 1, great: 0.8, good: 0.5, miss: 0 }[j]; G.combo = j === "miss" ? 0 : G.combo + 1; G.best = Math.max(G.best, G.combo); G.ev.push({ j: j, l: n.l, hint:hint }); }
-    G.down = function (l) { var b = null; C.notes.forEach(function (n) { if (n.l === l && !n.st && Math.abs(n.t - G.T) <= W[2] && (!b || n.t < b.t)) b = n; }); if (!b) return; var d = Math.abs(b.t - G.T), j = d <= W[0] ? "perfect" : d <= W[1] ? "great" : "good"; mark(b, j, j==="perfect"?"":G.T<b.t?"조금 빨라요":"조금 늦어요"); if (b.d) { b.st = 1; G.held[l] = b; } else b.st = 2; };
-    G.up = function (l) { var n = G.held[l]; if (!n) return; G.held[l] = null; var r = n.t + n.d - G.T; n.st = 2; mark(n, r <= W[1] * 1.6 ? "perfect" : r <= W[2] * 2 ? "good" : "miss", r>W[1]*1.6?"더 길게!":""); };
-    G.set = function (t) { G.T = t; C.notes.forEach(function (n) { if (!n.st && t - n.t > W[2]) { n.st = 3; mark(n, "miss"); if (n.d) mark(n, "miss"); } }); G.held.forEach(function (n, l) { if (n && t >= n.t + n.d) G.up(l); }); };
+    function windows(n) { return n.t < 7 ? introWin : W; }
+    G.down = function (l) { var b = null; C.notes.some(function (n) { if (n.l !== l || n.st || Math.abs(n.t - G.T) > windows(n)[2]) return false; b = n; return true; }); if (!b) return; var w = windows(b), d = Math.abs(b.t - G.T), j = d <= w[0] ? "perfect" : d <= w[1] ? "great" : "good"; mark(b, j, j==="perfect"?"":G.T<b.t?"조금 빨라요":"조금 늦어요"); if (b.d) { b.st = 1; G.held[l] = b; } else b.st = 2; };
+    G.up = function (l, releaseTime) { var n = G.held[l]; if (!n) return; G.held[l] = null; var r = n.t + n.d - (releaseTime === undefined ? G.T : releaseTime); n.st = 2; mark(n, r <= W[1] * 1.6 ? "perfect" : r <= W[2] * 2 ? "good" : "miss", r>W[1]*1.6?"더 길게!":""); };
+    G.set = function (t, regrip) {
+      G.T = t;
+      if (t < 0) return;
+      C.notes.forEach(function (n) { if (!n.st && t - n.t > windows(n)[2]) { n.st = 3; mark(n, "miss"); if (n.d) mark(n, "miss"); } });
+      G.held.forEach(function (n, l) { if (n && !(regrip && regrip[l]) && t >= n.t + n.d) G.up(l); });
+    };
     G.acc = function () { var d = G.cnt.perfect + G.cnt.great + G.cnt.good + G.cnt.miss; return d ? G.sum / d : 1; };
     G.score = function () { return Math.round(G.sum / G.max * 940 + Math.min(60, G.best)); };
     return G;
@@ -49,15 +61,70 @@
     // 12-25 [26]: 3·2·1 뒤에 시작(시계를 -3초부터). 음악도 0초가 될 때 틂 → 그림을 불러오느라 늦어져도 첫 실뭉치를 놓치지 않음
     var auTried = false; function startSong() { if (auTried || !SONG.on) return; auTried = true; au = new Audio(SONG.src); au.play().catch(function () { au = null; }); } api.cleanup(function () { if (au) au.pause(); });
     s.hudDefs([{ id: "a", icon: "v12_cloth_3", text: "100%" }, { id: "c", icon: "v12_rt_star", text: "0점" }]);
-    function dn(l) { if (over || K.paused) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }
-    var km = { _hold: true }; [["d", "D", "ㅇ"], ["f", "F", "ㄹ"], ["j", "J", "ㅓ"], ["k", "K", "ㅏ"]].forEach(function (a, l) { a.forEach(function (k) { km[k] = function (d) { if (d) dn(l); else up(l); }; }); }); api.cleanup(K.keys(km));
-    if (Store.testMode) L.G = G; s.canvas.style.touchAction = "none"; function lane(e) { var p = s.toLocal(e); return p.x < A.x || p.x > A.x + A.w ? -1 : Math.min(3, Math.floor((p.x - A.x) / A.w * 4)); }
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if(K.paused)return; var l = lane(e); if (l >= 0) { ptr[e.pointerId] = l; dn(l); } }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId] !== undefined) { up(ptr[e.pointerId]); delete ptr[e.pointerId]; } }); });
+    var pressed = {}, regrip = [null, null, null, null], grace = [0.34, 0.28, 0.22][lv];
+    function enabled() { return !over && !K.paused && !document.hidden && clock >= 0; }
+    function dn(l, source) {
+      if (!enabled() || pressed[source] !== undefined) return;
+      pressed[source] = l;
+      if (on[l]++ > 0) return;
+      fl[l] = 0.16;
+      if (regrip[l]) regrip[l] = null;
+      else if (!G.held[l]) G.down(l);
+    }
+    function up(source) {
+      var l = pressed[source];
+      if (l === undefined) return;
+      delete pressed[source];
+      if (--on[l] === 0 && enabled()) G.up(l);
+    }
+    function clearInput() {
+      pressed = {}; ptr = {}; on.fill(0);
+      G.held.forEach(function (n, l) { if (n && !regrip[l]) regrip[l] = { time: G.T, until: G.T + grace }; });
+    }
+    function pauseKey(e) { if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === "ㅔ") clearInput(); }
+    function pauseClick(e) { if (e.target.closest(".pause-btn, .pause-go")) clearInput(); }
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", clearInput);
+    document.addEventListener("keydown", pauseKey, true);
+    document.addEventListener("click", pauseClick, true);
+    api.cleanup(function () {
+      window.removeEventListener("blur", clearInput);
+      document.removeEventListener("visibilitychange", clearInput);
+      document.removeEventListener("keydown", pauseKey, true);
+      document.removeEventListener("click", pauseClick, true);
+    });
+    var km = { _hold: true }; [["d", "D", "ㅇ"], ["f", "F", "ㄹ"], ["j", "J", "ㅓ"], ["k", "K", "ㅏ"]].forEach(function (a, l) { a.forEach(function (k) { km[k] = function (d, e) { var source = "key:" + (e.code || l); if (d) dn(l, source); else up(source); }; }); }); api.cleanup(K.keys(km));
+    if (Store.testMode) L.G = G;
+    s.canvas.style.touchAction = "none";
+    function lane(e) {
+      layout();
+      var p = s.toLocal(e);
+      if (p.x < A.x || p.x > A.x + A.w || p.y < A.y || p.y > A.bot) return -1;
+      return Math.min(3, Math.floor((p.x - A.x) / A.w * 4));
+    }
+    s.canvas.addEventListener("pointerdown", function (e) {
+      if (!enabled() || e.button !== 0 || ptr[e.pointerId]) return;
+      var l = lane(e);
+      if (l < 0) return;
+      e.preventDefault();
+      ptr[e.pointerId] = true;
+      dn(l, "pointer:" + e.pointerId);
+      try { s.canvas.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (v) {
+      s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId]) { delete ptr[e.pointerId]; up("pointer:" + e.pointerId); } });
+    });
     function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.275, w: s.W * 0.45 }; A.y = s.H * (ph ? 0.245 : 0.19); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
     function update(dt) {
       fx.update(dt); layout(); clock += Math.min(dt, 0.1); if (clock >= 0) startSong(); if (au && !au.paused) { var at = au.currentTime; if (Math.abs(at - clock) > 0.03) clock = at; }   // 음악이 있으면 음악 시계를 따름
       if (au) { if (K.paused) au.pause(); }
-      if (!over) { G.set(clock); if (BOT) G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) { fl[n.l] = 0.16; G.down(n.l); } }); }
+      if (!over) {
+        G.set(clock, regrip);
+        regrip.forEach(function (pending, l) {
+          if (pending && clock >= pending.until) { regrip[l] = null; G.up(l, pending.time); }
+        });
+        if (BOT) G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) { fl[n.l] = 0.16; G.down(n.l); } });
+      }
       for (var l = 0; l < 4; l++) if (fl[l] > 0) fl[l] -= dt; if (shuttle > 0) shuttle -= dt;
       var b = Math.floor(clock / G.C.beat); if (b !== lastBeat) { lastBeat = b; if (METRO && !over) K.sfx(METRO); }
       G.ev.forEach(function (e) { var x = A.x + (e.l + 0.5) * A.w / 4; fx.judge(x, A.hit - s.H * 0.09, e.j, e.hint||"");
@@ -65,7 +132,7 @@
         void 0; if (e.j !== "miss") { shuttle = 0.25; if (e.j === "perfect") fx.ring(x, A.hit, A.w / 4); } }); G.ev.length = 0;
       s.hudSet("a", Math.round(G.acc() * 100) + "%"); s.hudSet("c", G.score() + "점");
       gauge += (Math.min(1, G.score() / 1000) - gauge) * Math.min(1, dt * 7); if (pop > 0) pop = Math.max(0, pop - dt * 6); if (party > 0) party -= dt; if (res) endT += dt;
-      if (!over && clock > LEN) { over = true; var full = !G.cnt.miss, p = G.score(); L.result("최고 "+G.best+"콤보 · 정확도 "+Math.round(G.acc()*100)+"%"); res = { k: full ? 4 : tier(p), full: full, p: p }; G.combo = 0; if (full) for (var y = 0; y < 6; y++) fx.burst(s.W * (0.2 + y * 0.12), s.H * 0.3, 8, "gold"); L.end(api, fx, s, p, full ? "화려하고 아름다운 베가 완성되었어요!" : WORD[res.k], "none", 4200); }
+      if (!over && clock >= LEN) { over = true; var full = !G.cnt.miss, p = G.score(); L.result("최고 "+G.best+"콤보 · 정확도 "+Math.round(G.acc()*100)+"%"); res = { k: full ? 4 : tier(p), full: full, p: p }; G.combo = 0; if (full) for (var y = 0; y < 6; y++) fx.burst(s.W * (0.2 + y * 0.12), s.H * 0.3, 8, "gold"); L.end(api, fx, s, p, full ? "화려하고 아름다운 베가 완성되었어요!" : WORD[res.k], "none", 4200); }
     }
     /* 안 바뀌는 것(배경·베틀 판·줄 사이 선)은 기기 픽셀 크기로 한 장에 한 번만 그려 두고 1:1 로 깔기 */
     var base = null, baseKey = "";

@@ -40,22 +40,24 @@
 };
   LabKit.playfield("ricesort",card,"v12_gar_sack v10_wj_stone v10_obs_hay gate_dangjin v10_road_hay v9_heart v12_rg_crate_2 v10_wj_rabbit_stand v10_wj_rabbit_walk_1 v10_wj_rabbit_walk_2 v10_fx_sparkle_gold v10_gi_star",function(lv,rng){
     const g={t:0,x:0.5,hp:3},drops=[];
-    let inv=0,next=0.7,row=0,bonus=0,think=0,dir=0,walk=0,lastGap=3;
-    const lane=i=>(i+0.5)/7, clamp=x=>Math.max(0.045,Math.min(0.955,x));
+    let inv=0,next=1.2,row=0,bonus=0,think=0,dir=0,walk=0,lastGap=3,feedback=null;
+    const lane=i=>(i+0.5)/7, clamp=x=>Math.max(0.055,Math.min(0.945,x));
     function rain(){
       const choices=[0,1,2,3,4,5,6];
-      const free=Math.min(6,Math.max(0,lastGap+Math.floor(5*rng())-2));
+      const early=g.t<10;
+      const free=row===0?3:Math.min(6,Math.max(0,lastGap+Math.floor(5*rng())-2));
       lastGap=free;choices.splice(free,1);
-      const v=0.29+lv*0.072+g.t*0.0038;
-      const count=2+lv+Math.floor(g.t/25);
+      const v=early?0.27+lv*0.022:0.29+lv*0.072+g.t*0.0038;
+      const count=early?1+(lv>0?1:0):2+lv+Math.floor(g.t/25);
       for(let i=0;i<count;i++){
         const k=choices.splice(Math.floor(choices.length*rng()),1)[0];
         drops.push({x:lane(k),y:-0.06,v,kind:Math.floor(rng()*3)});
       }
-      if(++row%6===0)drops.push({x:lane(free),y:-0.06,v,kind:3});
-      next+=1.24-lv*0.16-g.t*0.006;
+      if(row++%6===0)drops.push({x:lane(free),y:-0.06,v,kind:3});
+      next+=early?1.45:1.24-lv*0.16-g.t*0.006;
     }
     g.step=function(dt,key){
+      if(g.done)return;
       g.t+=dt;inv-=dt;
       if(g.t>=next)rain();
       const dx=key.target?key.target.x/900-g.x:key.x;
@@ -64,8 +66,13 @@
       for(let i=drops.length-1;i>=0;i--){
         const d=drops[i];d.y+=dt*d.v;
         if(Math.abs(d.y-0.87)<0.059 && Math.abs(d.x-g.x)<0.071){
-          if(d.kind===3){bonus++;if(g.live)LabKit.sfx("coin");}
-          else if(inv<=0){g.hp--;inv=1.5;if(g.live)LabKit.sfx("hit");}
+          if(d.kind===3){
+            bonus++;feedback={text:"+1 ★",color:"#ffe58c",until:g.t+0.7};
+            if(g.live)LabKit.sfx("coin");
+          }else if(inv<=0){
+            g.hp--;inv=1.5;feedback={text:"−1 ♥",color:"#ffd3bc",until:g.t+0.7};
+            if(g.live)LabKit.sfx("hit");
+          }
           drops.splice(i,1);
         }else if(d.y>1.08)drops.splice(i,1);
       }
@@ -92,6 +99,7 @@
       return {x:dir};
     };
     g.draw=function(v){
+      g.live=true;
       const h=v.h;
       v.back("gate_dangjin");v.box(0,0,900,h,"#1e1c39a6");
       for(let i=0;i<7;i++)v.pic("v12_rg_crate_2",lane(i)*900,h*1.025,133,0.15*h);
@@ -107,10 +115,52 @@
       }
       const pose=walk?"walk_"+(1+Math.floor(walk*9)%2):"stand";
       v.pic("v10_wj_rabbit_"+pose,g.x*900,h*0.87-4*Math.sin(walk*16),86,92,inv>0&&Math.floor(inv*10)%2?0.25:1);
+      if(feedback && g.t<feedback.until){
+        const x=Math.max(70,Math.min(830,g.x*900));
+        v.label(feedback.text,x,h*0.87-62-24*(1-(feedback.until-g.t)/0.7),36,feedback.color);
+      }
       v.hud(Math.floor(g.t)+"초 / 60초     황금 포대 "+bonus+"개",g.hp);
     };
-    // 12-25: 소리는 화면에 그려질 때만(검사용 빠른 시뮬레이션에서는 안 남)
-    const draw0=g.draw;g.draw=function(v){g.live=true;draw0(v);};
     return g;
   });
+  const run=MissionTemplates.lab_ricesort;
+  MissionTemplates.lab_ricesort=function(api,cfg){
+    run(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,drag=canvas.onpointermove,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null || e.button!==0 || MissionKit.paused || document.hidden)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.onpointermove=function(e){if(e.pointerId===owner)drag.call(canvas,e);};
+    canvas.addEventListener("pointerup",function(e){if(e.pointerId===owner)owner=null;});
+    function cancelDrag(e){
+      if(e.pointerId!==owner)return;
+      owner=null;
+      cancel.call(canvas);
+    }
+    canvas.addEventListener("pointercancel",cancelDrag);
+    canvas.addEventListener("lostpointercapture",cancelDrag);
+    function clearInput(){
+      owner=null;
+      cancel.call(canvas);
+      ["ArrowLeft","ArrowRight"].forEach(key=>document.dispatchEvent(new KeyboardEvent("keyup",{key})));
+    }
+    function pauseKey(e){if(e.key==="Escape" || e.key==="p" || e.key==="P" || e.key==="ㅔ")clearInput();}
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))clearInput();}
+    window.addEventListener("blur",clearInput);
+    document.addEventListener("visibilitychange",clearInput);
+    document.addEventListener("keydown",pauseKey,true);
+    document.addEventListener("click",pauseClick,true);
+    api.cleanup(function(){
+      clearInput();
+      window.removeEventListener("blur",clearInput);
+      document.removeEventListener("visibilitychange",clearInput);
+      document.removeEventListener("keydown",pauseKey,true);
+      document.removeEventListener("click",pauseClick,true);
+    });
+  };
 })();
