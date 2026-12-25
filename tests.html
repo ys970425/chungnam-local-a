@@ -68,27 +68,27 @@
 <script src="js/lab/ns_pipes.js"></script>
 <script src="js/lab/ns_match3.js"></script>
 <script src="js/lab/ns_lights.js"></script>
+<script src="js/lab/ferry.js"></script>
+<script src="js/lab/roast.js"></script>
+<script src="js/lab/gateflag.js"></script>
+<script src="js/lab/towerdef.js"></script>
 <script src="js/lab/lily.js"></script>
 <script src="js/lab/petals.js"></script>
 <script src="js/lab/sandwind.js"></script>
-<script src="js/lab/escape.js"></script>
 <script src="js/lab/ricesort.js"></script>
 <script src="js/lab/sokoban.js"></script>
 <script src="js/lab/harvest.js"></script>
 <script src="js/lab/hidden.js"></script>
 <script src="js/lab/mosi.js"></script>
-<script src="js/lab/picnic.js"></script>
 <script src="js/lab/fishing.js"></script>
 <script src="js/lab/tilt.js"></script>
 <script src="js/lab/memory.js"></script>
-<script src="js/lab/jigsaw.js"></script>
 <script src="js/lab/birdwatch.js"></script>
 <script src="js/lab/garlicfarm.js"></script>
 <script src="js/lab/loom.js"></script>
 <script src="js/lab/birds.js"></script>
   <script src="js/lab/dive.js"></script>
   <script src="js/lab/dune.js"></script>
-  <script src="js/lab/chestnut.js"></script>
 <script src="js/lab/water.js"></script>
 <script src="js/mission/engine.js"></script>
 <script>
@@ -193,9 +193,9 @@
   // 지역 판이 예전 틀로 돌아가거나 게임 파일 연결이 빠지면 바로 알린다.
   [["seosan", 2, "garlicfarm"], ["seosan", 3, "birds"],
    ["boryeong", 1, "mudthrow"], ["boryeong", 2, "dive"], ["taean", 1, "sandwind"], ["taean", 3, "hidden"],
-   ["gongju", 2, "chestnut"], ["gongju", 3, "picnic"], ["seocheon", 2, "mosi"],
-   ["geumsan", 1, "kart"], ["geumsan", 2, "escape"], ["geumsan", 3, "sokoban"], ["dangjin", 1, "ricesort"], ["dangjin", 3, "harvest"],
-   ["dangjin", 2, "fishing"], ["taean", 2, "tilt"], ["boryeong", 3, "memory"], ["gongju", 1, "jigsaw"], ["seocheon", 3, "birdwatch"]].forEach(function (spec) {
+   ["gongju", 2, "roast"], ["gongju", 3, "ferry"], ["seocheon", 2, "mosi"],
+   ["geumsan", 1, "kart"], ["geumsan", 2, "towerdef"], ["geumsan", 3, "sokoban"], ["dangjin", 1, "ricesort"], ["dangjin", 3, "harvest"],
+   ["dangjin", 2, "fishing"], ["taean", 2, "tilt"], ["boryeong", 3, "memory"], ["gongju", 1, "gateflag"], ["seocheon", 3, "birdwatch"]].forEach(function (spec) {
     var id = spec[0], n = spec[1], key = "lab_" + spec[2], ms = MISSIONS[id];
     var rd = ms && ms.rounds[n - 1];
     add("지역 연결", id + " " + n + "판 " + key,
@@ -432,7 +432,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 13곳(2026-12-23 공주 닫음 · 청양·논산계룡 엶)", act === "asan,boryeong,buyeo,cheonan,cheongyang,dangjin,geumsan,hongseong,nonsan_gyeryong,seocheon,seosan,taean,yesan", act);
+  add("regions.js", "활성 14곳 모두(2026-12-25 공주 다시 엶)", act === "asan,boryeong,buyeo,cheonan,cheongyang,dangjin,geumsan,gongju,hongseong,nonsan_gyeryong,seocheon,seosan,taean,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");

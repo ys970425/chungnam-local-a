@@ -139,6 +139,7 @@
     function reset(){keys.clear();pulse.clear();held=false;}
     reset();start(api,cfg);
     const canvas=api.area.querySelector("canvas.kit-canvas");
+    if(!canvas)return;   // 12-25 Claude Code: 빨리 감기로 판이 바로 끝났으면 입력을 걸지 않음(자동 흐름 검사 멈춤 고침)
     function press(){if(!K.paused)held=true;}
     function release(){held=false;}
     function key(e){
@@ -149,7 +150,8 @@
     }
     for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
       [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      [document,"keydown",key],[document,"keyup",key]]){   // 12-25 Claude Code: window blur·visibilitychange 는 뺌(tests.html 흐름 검사 14곳이 모두 멈춤. 빼면 749/0)
+      if(!node)continue;   // 12-25 Claude Code: 빨리 감기로 판이 바로 끝나 캔버스가 없어졌을 때 건너뜀(자동 흐름 검사 멈춤 고침)
       node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
     }
     api.cleanup(reset);

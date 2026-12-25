@@ -18,7 +18,6 @@
   var LAB = {
     dive: { steps: [st("arrows", "방향키로 헤엄치기"), st("drag", "화면을 눌러 이동하기"), st("tap", "조개를 담고 수면으로!")] },
     dune: { steps: [st("space", "낮은 모래는 점프"), st("tap", "높은 모래는 숙이기"), st("tap", "화면 단추로도 해요")] },
-    chestnut: { steps: [st("space", "꾹 누르다 놓아 흔들기"), st("lr", "바구니 움직이기"), st("drag", "손으로 끌어도 돼요")] },
     kart: { steps: [st("lr", "왼쪽·오른쪽으로 몰기"), st("tap", "화면 왼쪽·오른쪽 누르기"), st("lr", "앞 카트를 비켜서 앞지르기")] },
     mudthrow: { steps: [st("lr", "화살표로 방향 맞추기"), st("space", "꾹 눌렀다가 놓기"), st("drag", "화면에서 끌어도 돼요")], items: [it("v12_mud_tgt_crab", "꽃게"), it("v12_mud_tgt_kijogae", "키조개"), it("v10_balloon_gold", "보너스")] },
     fort: { steps: [st("arrows", "걷기·돌아보기"), st("drag", "화면을 밀어 돌아보기"), st(["▲ ▼ ◀ ▶"], "단추로도 움직여요")], items: [it("v10_fp_flag_red", "깃발 3개"), it("v12_fort_gate_1", "성문"), it("v10_fp_well", "문제를 맞혀요"), it("v12_fort_goose_chase_1", "거위 조심")] },
@@ -29,19 +28,16 @@
     birds: { steps: [st("tap", "화면을 톡 누르면 위로"), st("space", "스페이스도 날갯짓"), st("tap", "쉬면 아래로 · 장애물 피하기")], items: [it("v10_sea_gull_2", "함께 날 친구"), it("v10_px_cloud_2", "바람 구름"), it("v12_gar_weed", "높은 갈대")] },
     loom: { steps: [st(["D", "F", "J", "K"], "그 줄 누르기"), st("tap", "줄을 직접 누르기"), st("hold", "긴 실은 끝까지 누르기")], items: [it("v10_yarn_red", "실뭉치"), it("v10_ring_yellow", "맞추는 고리"), it("v12_cloth_5", "게이지가 찰수록 고운 모시")] },
     /* 2026-12-19 코덱스 PR #18~#25 게임(설명 단계·그림은 각 게임 카드와 같음) */
-    escape: { steps: [st("tap", "상자 조사"), st("tap", "설명 짝 맞추기"), st("tap", "번호 누르기")], items: [it("v12_rg_ginseng", "인삼"), it("v10_fp_chest", "문양"), it("v10_cr_key", "자물쇠")] },
     sokoban: { steps: [st("arrows", "한 칸씩 이동"), st("tap", "화살표 눌러 밀기"), st("Z", "한 수 되돌리기")], items: [it("v12_rg_crate_1", "인삼 상자"), it("v12_gf_tile_rock", "막힌 곳"), it("v12_gf_rabbit_down", "배달원")] },
     ricesort: { steps: [st("lr", "좌우로 피하기"), st("tap", "빈칸 눌러 이동"), st("lr", "별 포대만 받기")], items: [it("v10_wj_stone", "돌 피하기"), it("v10_obs_hay", "볏짚 피하기"), it("v12_gar_sack", "황금 포대")] },
     harvest: { steps: [st("tap", "날씨 주사위"), st("tap", "논에 물 주기"), st("tap", "골고루 키우기")], items: [it("v10_gi_star", "맑음"), it("v10_road_cloud", "흐림"), it("v12_irr_drop", "비")] },
     sandwind: { steps: [st("arrows", "네 방향으로 버티기"), st("drag", "가고 싶은 쪽으로 끌기"), st("lr", "바람 반대로 이동")], items: [it("v10_fx_dust", "모래 덩어리"), it("v10_obs_fence", "울타리 안쪽"), it("v10_hand_wind", "바람 주의")] },
     hidden: { steps: [st("tap", "목록 확인"), st("tap", "확대경 켜기"), st("tap", "숨은 물건 선택")], items: [it("v10_sea_gull_1", "갈매기"), it("v12_mud_shells", "조개껍데기"), it("v10_sea_sailboat", "돛단배")] },
     mosi: { steps: [st("drag", "카드 끌기"), st("arrows", "자리 고르기"), st("Enter", "선택과 놓기")], items: [it("v10_ramie_1", "모시"), it("v10_loom_shuttle", "베틀"), it("v12_cloth_5", "한 필")] },
-    picnic: { steps: [st("tap", "바람 방향 보기"), st("tap", "가림막 놓기"), st("tap", "무게추 올리기")], items: [it("v10_obs_fence", "가림막"), it("v10_cr_stone", "무게추"), it("plastic_bag", "포장지")] },
     /* 2026-12-22 코덱스 PR #26~#30 게임 */
     fishing: { steps: [st("tap", "쏙 잠기면 누르기"), st("hold", "누르면 팽팽하게"), st("space", "떼면 느슨하게")], items: [it("v10_sea_fish", "관찰 도감"), it("v10_balloon_red", "빨간 찌"), it("v10_cr_splash", "깊은 입질")] },
     tilt: { steps: [st("arrows", "판 기울이기"), st("drag", "가운데에서 끌기"), st("tap", "떼면 감속")], items: [it("v10_wj_gem", "소금 결정"), it("v10_obs_puddle", "물 조심"), it("asan_bucket", "목표 통")] },
     memory: { steps: [st("tap", "첫 카드 열기"), st("tap", "다음 카드 열기"), st("tap", "모든 짝 찾기")], items: [it("v12_mud_crab", "꽃게"), it("v12_mud_shells", "조개껍데기"), it("v12_mud_kijogae", "키조개")] },
-    jigsaw: { steps: [st("tap", "조각 하나 선택"), st("tap", "다른 조각과 교환"), st("tap", "고급은 한 번 더 눌러 회전")], items: [it("gate_gongju", "공주 풍경"), it("puzzle_piece", "조각"), it("v10_fx_sparkle", "제자리")] },
     birdwatch: { steps: [st("hold", "꾹 눌러 걷기"), st("space", "살필 때 손 떼기"), st("tap", "관찰창에서 찰칵")], items: [it("v10_fp_goose_1", "철새"), it("v10_obs_fence", "가림막"), it("v10_cr_rabbit_right", "관찰단")] },
     /* 2026-12-23 청양·논산계룡 새 게임(Claude Code, js/lab/cy_*.js · ns_*.js). 그림 v13_cy_*·v13_ns_* 가 오기 전에는 이름만 적힌 자리표시 */
     cy_shadow: { steps: [st("tap", "특산물 고르기"), st("tap", "같은 그림자 누르기"), st("tap", "모두 끼우면 다음 단계")], items: [it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자"), it("v13_cy_chestnut", "밤")] },
@@ -49,7 +45,12 @@
     cy_scale: { steps: [st("tap", "저울 고르기"), st("tap", "추 올리기·내리기"), st("tap", "모두 수평이면 다음 단계")], items: [it("v13_cy_scale", "나무 저울"), it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자")] },
     ns_pipes: { steps: [st("tap", "길 조각 누르기"), st("tap", "누를 때마다 한 번씩 돌기"), st("tap", "출발점부터 전망대까지")], items: [it("v13_ns_path_straight", "곧은 길"), it("v13_ns_path_curve", "굽은 길"), it("v13_ns_tower", "전망대")] },
     ns_match3: { steps: [st("tap", "특산물 하나 누르기"), st("tap", "옆 칸 눌러 바꾸기"), st("tap", "주문서 채우기")], items: [it("v13_ns_strawberry", "논산딸기"), it("v13_ns_jeotgal", "강경젓갈"), it("v13_ns_sweetpotato", "상월고구마")] },
-    ns_lights: { steps: [st("tap", "칸 누르기"), st("tap", "이웃 칸도 같이 바뀌어요"), st("tap", "모든 덮개 열기")], items: [it("v13_ns_house_open", "열린 칸(딸기)"), it("v13_ns_house_closed", "닫힌 칸"), it("v13_ns_strawberry", "논산딸기")] }
+    ns_lights: { steps: [st("tap", "칸 누르기"), st("tap", "이웃 칸도 같이 바뀌어요"), st("tap", "모든 덮개 열기")], items: [it("v13_ns_house_open", "열린 칸(딸기)"), it("v13_ns_house_closed", "닫힌 칸"), it("v13_ns_strawberry", "논산딸기")] },
+    /* 2026-12-25 코덱스 PR #40·#46~#48 게임(설명 단계는 각 게임 카드와 같음) */
+    towerdef: { steps: [st("tap", "아래 도구 고르기"), st("tap", "번호에 놓기 · 다시 눌러 강화"), st("tap", "출발 누르기")], items: [it("v13_td_towers", "허수아비·울타리·물뿌리개"), it("v13_td_animals", "돌려보낼 동물"), it("v13_td_map", "인삼밭 길")] },
+    gateflag: { steps: [st("lr", "← 청기 · → 백기 바꾸기"), st("tap", "아래 단추 눌러 바꾸기"), st("tap", "‘말고’ 뒤를 잘 듣기")], items: [it("v13_gate_bg", "공산성 성문"), it("v10_fp_flag_red", "구령대로 깃발")] },
+    roast: { steps: [st("tap", "빈 칸 눌러 칼집"), st("tap", "한 번 더 눌러 굽기"), st("tap", "초록일 때 뒤집고 담기")], items: [it("v13_chestnut_nut", "칼집 → 굽기 → 뒤집기"), it("v13_chestnut_stove", "화로"), it("v13_chestnut_bag", "봉지에 담기")] },
+    ferry: { steps: [st("lr", "← 왼 노 · → 오른 노"), st("tap", "번갈아 저어 속도 내기"), st("tap", "나루 앞에서 손 떼기")], items: [it("v13_ferry_boat", "나룻배"), it("v13_ferry_branch", "나뭇가지 피하기"), it("v13_ferry_wake", "물살")] }
   };
   /* 먼저 열린 4곳의 틀 */
   var OLD = {
@@ -125,13 +126,13 @@
   /* ---------- 금산 (2026-12-19 다시 엶: 카트 + 코덱스 escape·sokoban) ---------- */
   add("geumsan", {
     story: "금산 인삼 장날",
-    intro: "인삼밭 길을 카트로 달리고, 인삼 시장 창고의 비밀을 풀고, 장터에 인삼 상자를 배달하자!",
+    intro: "인삼밭 길을 카트로 달리고, 동물들로부터 인삼밭을 지키고, 장터에 인삼 상자를 배달하자!",
     end: "오늘 금산 인삼 장날을 준비했어요.",
     rounds: [
       R("kart", { title: "인삼밭 카트 레이싱", rule: "황금 인삼을 먹고 장애물을 피해 결승선까지 가요!", howto: "왼쪽·오른쪽으로 카트를 몰아요. 떠 있는 황금 인삼 밑으로 지나가면 3초 무적! 문을 지날 때마다 시간이 늘어요.", items: [it("v12_kart_ginseng_gold", "3초 무적"), it("v12_kart_barrier", "피해요"), it("v10_road_arch", "시간 추가")], imgs: ["v13_geumsan_ginseng|v10_item_ginseng"],
         fact: "금산은 1,500년 동안 인삼을 길러 온 고장이에요.",
         q: ["금산에서는 얼마나 오랫동안 인삼을 길러 왔을까요?", "1,500년", "50년", "100년", "300년", "금산은 1,500년 동안 인삼을 길러 왔어요."] }),
-      R("escape", { title: "인삼 상인의 비밀 창고", rule: "수삼·백삼·홍삼을 찾아 창고 자물쇠를 열어요!", howto: "금산 인삼·약초 시장의 작은 방에 갇혔어요. 수삼, 백삼, 홍삼을 찾아 설명 카드를 맞추고, 상자 문양과 자물쇠를 풀어 문을 열어요.", imgs: ["v12_rg_ginseng", "gate_geumsan"],
+      R("towerdef", { title: "인삼밭 지킴이", rule: "길가에 도구를 놓아 동물들이 돌아가게 해요!", howto: "아래에서 허수아비·울타리·물뿌리개를 고르고 번호 자리에 놓아요. 놓은 곳을 다시 누르면 강화돼요. 준비가 되면 출발을 눌러요. 동물은 다치지 않고 놀라서 돌아가요.", imgs: ["v13_td_map", "v13_td_towers"],
         fact: "수삼은 말리지 않은 인삼, 백삼은 익히지 않고 말린 인삼, 홍삼은 쪄서 말린 인삼이에요.",
         q: ["홍삼은 인삼을 어떻게 만든 것일까요?", "쪄서 말린 것", "말리지 않은 것", "익히지 않고 말린 것", "얼린 것", "홍삼은 인삼을 쪄서 말린 것이에요."] }),
       R("sokoban", { title: "인삼 장터 배송왕", rule: "인삼 상자를 주문 칸까지 밀어요!", howto: "상자는 한 번에 하나씩 밀어요. Z로 한 수 되돌려요. 중급부터는 번호와 색을 맞춰요.", imgs: ["v12_rg_crate_1", "mini_geumsan"],
@@ -216,24 +217,24 @@
 
   /* ---------- 공주 ---------- */
   add("gongju", {
-    story: "공주 고마나루 알밤 이야기",
-    intro: "공산성 풍경 조각을 맞추고, 바구니에 알밤을 받고, 고마나루 소나무 숲에서 피크닉을 지켜 보자!",
-    end: "공산성 풍경을 되살리고, 알밤을 받고, 고마나루 피크닉도 지켰어요.",
+    story: "공주 공산성과 고마나루 이야기",
+    intro: "공산성 성문에서 수문장 깃발 놀이를 하고, 겨울 장터에서 군밤을 굽고, 고마나루에서 나룻배를 저어 보자!",
+    end: "공산성 성문을 지키고, 군밤을 굽고, 고마나루까지 나룻배를 저었어요.",
     rounds: [
-      R("jigsaw", { title: "공산성 풍경 복원단", rule: "두 조각을 골라 자리를 바꿔 풍경을 완성해요!", howto: "원본을 보고 두 조각을 눌러 바꿔요. 초급은 번호 순서로, 고급은 같은 조각을 다시 눌러 오른쪽으로 돌려요.", imgs: ["gate_gongju", "puzzle_piece"],
-        fact: "공산성은 금강 가에 있는 백제 왕성이고 성벽이 2.6km 이어져요.",
+      R("gateflag", { title: "공산성 수문장 깃발 놀이", rule: "구령대로 깃발을 바꿔요. ‘말고’ 뒤를 잘 들어요!", howto: "구령을 듣고 청기·백기를 올리거나 내려요. ‘말고’가 나오면 뒤에 나온 말대로 해요. 그대로라면 기다려요.", imgs: ["v13_gate_bg", "gate_gongju"],
+        fact: "공산성은 금강 가에 있는 백제 왕성이고 성벽이 2.6km 이어져요. 공산성 금서루에서는 옛 수문병 교대식을 재현해요.",
         q: ["공산성 성벽은 얼마나 길게 이어져 있을까요?", "2.6km", "26m", "260m", "26km", "공산성 성벽은 2.6km 이어져요."] }),
-      R("chestnut", { title: "공주 알밤 털기", rule: "상상 속 나무를 흔들어 알밤만 받아요!", howto: "스페이스나 나무 흔들기 단추를 오래 눌렀다 놓으면 더 많이 떨어져요. 방향키나 손가락으로 바구니를 옮겨요. 실제로는 땅에 떨어진 알밤만 주워요.", items: [it("cheonan_walnut", "알밤 +1"), it("v10_wj_burr", "밤송이 −1"), it("v10_gi_basket", "바구니")], imgs: ["v10_gi_basket", "gate_gongju"],
-        fact: "공주는 밤(알밤)으로 알려져 있어요.",
-        q: ["공주에서 유명한 특산물은 무엇일까요?", "밤", "인삼", "딸기", "마늘", "공주는 밤(알밤)으로 알려져 있어요."] }),
-      R("picnic", { title: "고마나루 피크닉 지킴이", rule: "돌풍 전에 포장지를 지켜요!", howto: "바람 화살표를 보고 ＋에 가림막을 놓거나 포장지에 무게추를 올려요. 초록 체크가 뜨면 안전해요.", imgs: ["v10_obs_fence", "gate_gongju"],
+      R("roast", { title: "군밤 장인", rule: "화로마다 노릇한 순간을 맞춰 주문을 채워요!", howto: "빈 칸을 눌러 밤에 칼집을 내고, 한 번 더 눌러 구워요. 막대가 초록일 때 뒤집고, 다 익으면 봉지에 담아요. 너무 오래 두면 타요.", imgs: ["v13_chestnut_bg", "v13_chestnut_nut"],
+        fact: "공주에서는 겨울에 군밤축제가 열려요.",
+        q: ["공주에서 겨울에 열리는 축제는 무엇일까요?", "군밤축제", "머드축제", "연꽃축제", "고추축제", "공주에서는 겨울에 군밤축제가 열려요."] }),
+      R("ferry", { title: "고마나루 나룻배 사공", rule: "번갈아 저어 속도를 내고 나루 앞에서 멈춰요!", howto: "왼 노와 오른 노를 번갈아 저으면 앞으로 나가요. 한쪽을 더 저으면 방향이 바뀌어요. 나뭇가지를 피하고, 나루 앞에서 손을 떼고 멈춰요.", imgs: ["v13_ferry_bg", "v13_ferry_boat"],
         fact: "고마나루는 금강가에 소나무 숲이 있는 옛 강나루예요.",
         q: ["고마나루는 어느 강 가에 있을까요?", "금강", "한강", "낙동강", "섬진강", "고마나루는 금강가에 있는 옛 강나루예요."] })
     ],
     more: [
-      card("공산성", "백제 시대에 쌓은 왕성이에요.", "gate_gongju", "55% 40%", "https://www.gongju.go.kr/tour/sub01_01_02.do", "공주 문화관광"),
-      card("고마나루", "금강가에 소나무 숲이 있는 옛 강나루예요.", "gate_gongju", "15% 45%", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?ccbaCpno=1353400210000", "국가유산청 국가유산포털"),
-      card("공주 밤", "공주를 대표하는 특산물이에요.", "mini_gongju", "50% 50%", "https://www.gongju.go.kr/farming/sub03_01_01.do", "공주시 농업기술센터")
+      card("공산성 수문병 교대식", "공산성 금서루에서는 옛 수문병 교대식을 재현해요.", "v13_gate_bg", "50% 40%", "https://www.gongju.go.kr/prog/tursmCn/tour/sub02_03/view.do?cntno=14", "공주 문화관광"),
+      card("겨울공주 군밤축제", "공주에서는 겨울에 군밤축제가 열려요.", "v13_chestnut_bg", "50% 50%", "https://www.gongju.go.kr/prog/tursmCn/tour/sub02_03/view.do?cntno=198", "공주 문화관광"),
+      card("고마나루", "금강가에 소나무 숲이 있는 옛 강나루예요.", "v13_ferry_bg", "50% 50%", "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?ccbaCpno=1353400210000", "국가유산청 국가유산포털")
     ]
   });
 

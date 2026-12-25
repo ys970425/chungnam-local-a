@@ -167,6 +167,7 @@
     for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
       [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
       [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      if(!node)continue;   // 12-25 Claude Code: 빨리 감기로 판이 바로 끝나 캔버스가 없어졌을 때 건너뜀(자동 흐름 검사 멈춤 고침)
       node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
     }
     api.cleanup(reset);
