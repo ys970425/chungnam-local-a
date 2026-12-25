@@ -12,7 +12,7 @@ legacy = []
 if os.path.exists(MF):
     for line in io.open(MF, encoding="utf-8"):
         m = re.match(r'\s*"([^"]+)":\s*"([^"]+)",?\s*(//.*)?$', line)
-        if m and not m.group(2).startswith("assets/img/v6/") and not m.group(2).startswith("assets/img/v9/") and not m.group(2).startswith(("assets/img/v10/", "assets/img/v12/")):
+        if m and not m.group(2).startswith("assets/img/v6/") and not m.group(2).startswith("assets/img/v9/") and not m.group(2).startswith(("assets/img/v10/", "assets/img/v12/", "assets/img/v13/")):
             legacy.append((m.group(1), m.group(2), (m.group(3) or "").strip()))
 
 v6 = sorted(f[:-4] for f in os.listdir(V6) if f.endswith(".png"))
@@ -25,7 +25,10 @@ v10 = sorted(f[:-4] for f in os.listdir(V10) if f.endswith(".png")) if os.path.i
 # 12차: assets/img/v12/*.png → ID "v12_" + 파일 이름 (tools/v12_cut.py)
 V12 = os.path.join(ROOT, "assets", "img", "v12")
 v12 = sorted(f[:-4] for f in os.listdir(V12) if f.endswith(".png")) if os.path.isdir(V12) else []
-ids = set("v12_" + n for n in v12) | set(v6) | set("v9_" + n for n in v9) | set("v10_" + n for n in v10)
+# 13차: assets/img/v13/*.png → ID "v13_" + 파일 이름 (tools/v13_cut.py)
+V13 = os.path.join(ROOT, "assets", "img", "v13")
+v13 = sorted(f[:-4] for f in os.listdir(V13) if f.endswith(".png")) if os.path.isdir(V13) else []
+ids = set("v13_" + n for n in v13) | set("v12_" + n for n in v12) | set(v6) | set("v9_" + n for n in v9) | set("v10_" + n for n in v10)
 out = [
     "/* =====================================================================",
     "   에셋 목록(자동 생성) — 직접 고치지 말고 python tools/build_manifest_v6.py 실행",
@@ -47,6 +50,9 @@ for n in v10:
 out.append("  /* ---------- v12 (tools/v12_cut.py) ---------- */")
 for n in v12:
     out.append('  "v12_%s": "assets/img/v12/%s.png",' % (n, n))
+out.append("  /* ---------- v13 (tools/v13_cut.py) ---------- */")
+for n in v13:
+    out.append('  "v13_%s": "assets/img/v13/%s.png",' % (n, n))
 out.append("  /* ---------- 예전 그림 ---------- */")
 for (k, p, c) in legacy:
     if k in ids:
@@ -55,4 +61,4 @@ for (k, p, c) in legacy:
 out[-1] = out[-1].replace('",', '"', 1) if out[-1].endswith('",') else out[-1]
 out.append("};")
 io.open(MF, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
-print("v6", len(v6), "v9", len(v9), "v10", len(v10), "v12", len(v12), "legacy", len([l for l in legacy if l[0] not in ids]))
+print("v6", len(v6), "v9", len(v9), "v10", len(v10), "v12", len(v12), "v13", len(v13), "legacy", len([l for l in legacy if l[0] not in ids]))
