@@ -91,6 +91,15 @@
   add("fmt.berry", "딸기 {n}개", "{n} strawberries");
   add("fmt.coins", "엽전 {n}", "{n} coins");
   add("towerdef.place", "빈 자리를 눌러 설치하세요", "Tap an empty spot to place");
+  add("towerdef.how", "아래 도구 고르기 / 빈 자리에 놓기 · 다시 눌러 강화 / 출발 누르기", "Pick a tool below / Place it on an empty spot, tap again to upgrade / Press Start");
+  add("towerdef.step2", "빈 자리에 놓기 · 다시 눌러 강화", "Place on an empty spot · tap again to upgrade");
+  add("towerdef.info", "빈 자리에 놓기 · 놓은 도구를 누르면 강화", "Place on an empty spot · tap a placed tool to upgrade");
+  add("towerdef.e1", "맨 앞 1마리 쫓기", "Chase the front animal");
+  add("towerdef.e2", "4마리까지 느리게", "Slow up to 4");
+  add("towerdef.e3", "4마리까지 쫓기", "Chase up to 4");
+  add("towerdef.b1", "허수아비 30", "Scarecrow 30");
+  add("towerdef.b2", "울타리 22", "Fence 22");
+  add("towerdef.b3", "물뿌리개 38", "Sprinkler 38");
   add("fmt.ink", "먹물 {a}/{b}", "Ink {a}/{b}");
   add("fmt.straw", "볏짚 {a}/{b}", "Straw {a}/{b}");
   add("fmt.boost", "부스터 {a}/{b}", "Boost {a}/{b}");

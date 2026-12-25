@@ -47,7 +47,7 @@
     ns_match3: { steps: [st("tap", "특산물 하나 누르기"), st("tap", "옆 칸 눌러 바꾸기"), st("tap", "주문서 채우기")], items: [it("v13_ns_strawberry", "논산딸기"), it("v13_ns_jeotgal", "강경젓갈"), it("v13_ns_sweetpotato", "상월고구마")] },
     ns_lights: { steps: [st("tap", "칸 누르기"), st("tap", "이웃 칸도 같이 바뀌어요"), st("tap", "모든 덮개 열기")], items: [it("v13_ns_house_open", "열린 칸(딸기)"), it("v13_ns_house_closed", "닫힌 칸"), it("v13_ns_strawberry", "논산딸기")] },
     /* 2026-12-25 코덱스 PR #40·#46~#48 게임(설명 단계는 각 게임 카드와 같음) */
-    towerdef: { steps: [st("tap", "아래 도구 고르기"), st("tap", "번호에 놓기 · 다시 눌러 강화"), st("tap", "출발 누르기")], items: [it("v13_td_towers", "허수아비·울타리·물뿌리개"), it("v13_td_animals", "돌려보낼 동물"), it("v13_td_map", "인삼밭 길")] },
+    towerdef: { steps: [st("tap", "아래 도구 고르기"), st("tap", "빈 자리에 놓기 · 다시 눌러 강화"), st("tap", "출발 누르기")], items: [it("v13_td_towers", "허수아비·울타리·물뿌리개"), it("v13_td_animals", "돌려보낼 동물"), it("v13_td_map", "인삼밭 길")] },
     gateflag: { steps: [st("lr", "← 청기 · → 백기 바꾸기"), st("tap", "아래 단추 눌러 바꾸기"), st("tap", "‘말고’ 뒤를 잘 듣기")], items: [it("v13_gate_bg", "공산성 성문"), it("v10_fp_flag_red", "구령대로 깃발")] },
     roast: { steps: [st("tap", "빈 칸 눌러 칼집"), st("tap", "한 번 더 눌러 굽기"), st("tap", "초록일 때 뒤집고 담기")], items: [it("v13_chestnut_nut", "칼집 → 굽기 → 뒤집기"), it("v13_chestnut_stove", "화로"), it("v13_chestnut_bag", "봉지에 담기")] },
     ferry: { steps: [st("lr", "← 왼 노 · → 오른 노"), st("tap", "번갈아 저어 속도 내기"), st("tap", "나루 앞에서 손 떼기")], items: [it("v13_ferry_boat", "나룻배"), it("v13_ferry_branch", "나뭇가지 피하기"), it("v13_ferry_wake", "물살")] }

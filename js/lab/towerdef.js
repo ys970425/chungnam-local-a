@@ -6,7 +6,7 @@
   "soft": "geumsan",
   "title": "인삼밭 지킴이",
   "rule": "길가에 도구를 놓아 동물들이 돌아가게 해요!",
-  "how": "아래 도구 고르기 / 번호에 놓기 · 다시 눌러 강화 / 출발 누르기",
+  "how": "아래 도구 고르기 / 빈 자리에 놓기 · 다시 눌러 강화 / 출발 누르기",
   "fact": "금산에는 인삼 시장이 있어요.",
   "icon": "v13_td_map",
   "steps": [
@@ -16,7 +16,7 @@
     ],
     [
       "tap",
-      "번호에 놓기 · 다시 눌러 강화"
+      "빈 자리에 놓기 · 다시 눌러 강화"
     ],
     [
       "tap",
@@ -61,7 +61,14 @@
     }
     c.restore();
   }
-  L.playfield("towerdef",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+  // 12-25 밤: 효과 그림(있는 그림을 작게): 물방울 v12_irr_drop · 지푸라기 v10_wj_hay · 반짝 v10_fx_sparkle
+  function fxImg(v,id,x,y,w,h,alpha,rot){
+    const im=window.ASSET_MANIFEST[id]&&K.image(id);
+    if(!im||!im.ok)return;
+    const c=v.c;c.save();c.globalAlpha=clamp(alpha);c.imageSmoothingEnabled=false;
+    c.translate(x,y);c.rotate(rot||0);c.drawImage(im,-w/2,-h/2,w,h);c.restore();
+  }
+  L.playfield("towerdef",card,Object.keys(sheets).map(s=>"v13_"+s).join(" ")+" v12_irr_drop v10_wj_hay v10_fx_sparkle",function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -84,7 +91,8 @@
     });
     const prices=[30,22,38],names=["허수아비","울타리","물뿌리개"],waves=[5,7,10][lv];
     let money=84-lv*8,lives=6-lv,wave=0,choice=0,remaining=0,wait=0,think=.6,rest=8,msg="빈 자리를 눌러 설치하세요",hint=0;
-    const tools=sites.map(()=>null),herd=[];
+    const tools=sites.map(()=>null),herd=[],shots=[],sparks=[];
+    const effects=["맨 앞 1마리 쫓기","4마리까지 느리게","4마리까지 쫓기"];   // 실제 수치: 허수아비 1마리·센 힘, 울타리 4마리 51% 속도, 물뿌리개 4마리
     // The same transform is used for touch, bots and the painted board.
     const fieldHeight=()=>Math.min(H,704);
     const fieldY=y=>(H-fieldHeight())/2+y*fieldHeight()/640;
@@ -112,7 +120,7 @@
       if(p){
         const y=(p.y-(H-fieldHeight())/2)*640/fieldHeight();
         if(p.y>H*.815){
-          const i=Math.min(3,Math.floor(p.x/225));
+          const i=p.x>=750?3:Math.min(2,Math.floor(p.x/250));   // 12-25 밤: 도구 단추 3개(폭 240) + 출발(폭 140)
           if(i===3){if(rest>0)begin();}
           else if(i<3){choice=i;hint=0;sound("tap");}
         }else sites.forEach(([x,b],i)=>{if(Math.hypot(p.x-x,y-b)<62)build(i);});
@@ -133,12 +141,20 @@
           }).sort((a,b)=>b.d-a.d);
           if(!close.length)return;
           for(const a of close.slice(0,o.kind===0?1:4)){
+            // 12-25 밤: 보이는 공격(규칙·수치는 그대로) — 허수아비 지푸라기·물뿌리개 물방울이 날아가고, 울타리는 흔들림
+            if(o.kind!==1)shots.push({kind:o.kind,x:sites[i][0],y:sites[i][1]-20,a,t:0});
             if(o.kind===1)a.slow=1.4+.4*o.rank;
             a.calm+=[1.6,.28,.9][o.kind]*(.46+o.rank*.54);
             if(a.calm>=a.need){a.back=true;money+=3;sound("coin");}
           }
           o.cool=[.62,1.05,.8][o.kind];o.glow=g.t+.23;
+          if(o.kind===1)o.shake=g.t+.35;
         });
+        for(let i=shots.length-1;i>=0;i--){
+          const s=shots[i];
+          if((s.t+=dt)>=.26){const [x,y]=point(s.a.d);sparks.push({x:clamp(x,36,864),y,t:0});shots.splice(i,1);}
+        }
+        for(let i=sparks.length-1;i>=0;i--)if((sparks[i].t+=dt)>.35)sparks.splice(i,1);
         for(let i=herd.length-1;i>=0;i--){
           const a=herd[i];a.slow-=dt;
           a.d+=dt*(a.back?-3.8:(.68+lv*.11+wave*.035+[.15,-.05,0][a.kind])*(a.slow>0?.49:1));
@@ -160,7 +176,7 @@
       if(action>=plan.length)return {};
       const [i,type]=plan[action],o=tools[i];
       if(noise && rng()<.16){action++;return {};}
-      if(choice!==type)return {click:{x:110+225*type,y:H*.9}};
+      if(choice!==type)return {click:{x:125+250*type,y:H*.9}};
       if(money<(o?20*o.rank:prices[type]))return {};
       action++;return {click:{x:sites[i][0],y:fieldY(sites[i][1])}};
     };
@@ -184,8 +200,8 @@
           art(v,"td_towers",x,cy,58,58,choice,.38);
         }
         else{
-          const d=o.glow>g.t?83:73;
-          art(v,"td_towers",x,fieldY(y),d,d,o.kind);
+          const d=o.glow>g.t?83:73,sh=o.shake>g.t?6*Math.sin((o.shake-g.t)*60):0;   // 울타리는 막을 때 흔들림
+          art(v,"td_towers",x+sh,fieldY(y),d,d,o.kind);
           v.box(x-52,fieldY(y)+30,104,29,"#122035ed");
           v.label(o.rank===3?"최고":o.rank+"단 · ↑"+20*o.rank,x,fieldY(y)+44,19,"#fff7b8");
         }
@@ -193,22 +209,30 @@
       for(const a of herd){
         const [raw,y]=point(a.d),x=clamp(raw,36,864);
         art(v,"td_animals",x,fieldY(y),70,62,a.kind,a.back?.52:1);
-        v.box(x-31,fieldY(y)-35,62*clamp(a.calm/a.need),6,"#f3d177");
+        if(!a.back){   // 12-25 밤: 머리 위 체력바(남은 힘) 초록 → 노랑 → 빨강
+          const hp=1-clamp(a.calm/a.need),by=fieldY(y)-42;
+          v.box(x-27,by-1,54,9,"#1b1209d9");
+          v.box(x-26,by,52*hp,7,hp>.6?"#4fd06a":hp>.3?"#f2c94c":"#e5533d");
+        }
       }
+      for(const s of shots){   // 날아가는 지푸라기·물방울
+        const [tx,ty]=point(s.a.d),q=clamp(s.t/.26),sx=s.x+(clamp(tx,36,864)-s.x)*q,sy=s.y+(ty-s.y)*q-90*q*(1-q);
+        if(s.kind===2)fxImg(v,"v12_irr_drop",sx,fieldY(sy),24,33,1,Math.atan2(ty-s.y,tx-s.x)-Math.PI/2);
+        else fxImg(v,"v10_wj_hay",sx,fieldY(sy),36,30,1,q*7);
+      }
+      for(const s of sparks)fxImg(v,"v10_fx_sparkle",s.x,fieldY(s.y)-12,44+70*s.t,44+70*s.t,1-s.t/.35,0);   // 맞으면 반짝
       v.hud("웨이브 "+wave+"/"+waves+"     엽전 "+money+"     인삼 "+lives);
       const infoY=H>1024?fieldY(0)-42:fieldY(109);
       v.box(158,infoY-21,584,42,"#132338ed");
-      v.label(hint>0?msg:["한 마리 집중","무리 속도 감소","여러 마리 물 뿌리기"][choice]+" · 설치한 곳을 누르면 강화",450,infoY,H>950?30:24);
-      names.forEach((s,i)=>{   // 12-25 도구 단추에 도구 그림(v13_td_towers)
-        const bx=112+i*225,bh=.13*H,d=Math.min(bh*.86,82),hasArt=!!window.ASSET_MANIFEST.v13_td_towers;
-        button(v,bx,.9*H,212,bh,"",choice===i);
-        if(hasArt){
-          art(v,"td_towers",bx-58,.9*H,d,d,i);
-          v.label(s,bx+34,.9*H-bh*.17,Math.min(H>950?30:24,bh*.3),choice===i?"#fff4ad":"#fff");
-          v.label("엽전 "+prices[i],bx+34,.9*H+bh*.2,Math.min(H>950?26:20,bh*.26),"#f3d177");
-        }else v.label(s+" "+prices[i],bx,.9*H,Math.min(H>950?34:26,212/(s.length+3.7),bh*.56),choice===i?"#fff4ad":"#fff");
+      v.label(hint>0?msg:"빈 자리에 놓기 · 놓은 도구를 누르면 강화",450,infoY,H>950?30:24);
+      names.forEach((s,i)=>{   // 12-25 밤: [도구 그림] 이름 값 / 효과 한 줄(코드 수치와 같은 말)
+        const bx=125+i*250,bh=.13*H,d=Math.min(bh*.84,80),on=choice===i,tx=bx+38;
+        button(v,bx,.9*H,240,bh,"",on);
+        art(v,"td_towers",bx-78,.9*H,d,d,i);
+        v.label(s+" "+prices[i],tx,.9*H-bh*.2,Math.min(H>950?30:23,bh*.3),on?"#fff4ad":"#fff");
+        v.label(effects[i],tx,.9*H+bh*.18,Math.min(H>950?24:17,bh*.22,150/(effects[i].length+.5)),on?"#d8ffe6":"#cfe6ff");
       });
-      button(v,787,H*.9,212,.13*H,rest>0?"출발 "+Math.ceil(rest):"남음 "+(herd.length+remaining),rest>0);
+      button(v,825,H*.9,140,.13*H,rest>0?"출발 "+Math.ceil(rest):"남음 "+(herd.length+remaining),rest>0);
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
