@@ -35,7 +35,21 @@
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  const ALT={"mosi_bg":"v10_loom_bg","mosi_steps:0":null,"mosi_steps:1":null,"mosi_steps:2":null,"mosi_steps:3":null,"mosi_steps:4":null,"mosi_steps:5":null,"mosi_steps:6":null,"mosi_steps:7":"v10_loom_shuttle","mosi_steps:8":"v10_ramie_1"};
+  // 12-25 [23]: v13 그림이 오기 전에는 있는 그림으로(글자 상자 대신). 값 = 그림 ID 또는 [ID, 자를 x, y, 너비, 높이]. null = 그리지 않음(이름 글만)
+  const ALT_IDS=[...new Set(Object.values(ALT).filter(Boolean).map(a=>[].concat(a)[0]))];
+  function altArt(v,name,x,y,w,h,index,alpha){
+    if(window.ASSET_MANIFEST["v13_"+name])return false;
+    const key=(name+":"+index) in ALT?name+":"+index:name;if(!(key in ALT))return false;
+    if(ALT[key]===null)return true;
+    if(typeof ALT[key]==="function"){ALT[key](v,x,y,w,h,alpha);return true;}
+    const a=[].concat(ALT[key]),im=window.ASSET_MANIFEST[a[0]]&&K.image(a[0]);if(!im||!im.ok)return false;
+    const fw=(n,full)=>!n?full:n<=1?full*n:n,sx=a[1]||0,sy=a[2]||0,sw=fw(a[3],im.width),sh=fw(a[4],im.height),cover=/bg$/.test(name),s=cover?Math.max(w/sw,h/sh):Math.min(w/sw,h/sh),c=v.c;
+    c.save();c.globalAlpha=alpha;if(cover){c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip();}
+    c.imageSmoothingEnabled=s<1;c.drawImage(im,sx,sy,sw,sh,x-sw*s/2,y-sh*s/2,sw*s,sh*s);c.restore();return true;
+  }
   function art(v,name,x,y,w,h,index=0,alpha=1){
+    if(altArt(v,name,x,y,w,h,index,alpha))return;
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
@@ -53,7 +67,7 @@
     }
     c.restore();
   }
-  L.playfield("mosi",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+  L.playfield("mosi",card,Object.keys(sheets).map(s=>"v13_"+s).concat(ALT_IDS).join(" "),function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
