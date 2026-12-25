@@ -690,6 +690,7 @@ window.ASSET_MANIFEST = {
   "v13_birds_player": "assets/img/v13/birds_player.png",
   "v13_chestnut_bag": "assets/img/v13/chestnut_bag.png",
   "v13_chestnut_bg": "assets/img/v13/chestnut_bg.png",
+  "v13_chestnut_guest": "assets/img/v13/chestnut_guest.png",
   "v13_chestnut_nut": "assets/img/v13/chestnut_nut.png",
   "v13_chestnut_stove": "assets/img/v13/chestnut_stove.png",
   "v13_cy_bg_lake": "assets/img/v13/cy_bg_lake.png",
@@ -719,6 +720,7 @@ window.ASSET_MANIFEST = {
   "v13_ferry_bg": "assets/img/v13/ferry_bg.png",
   "v13_ferry_boat": "assets/img/v13/ferry_boat.png",
   "v13_ferry_branch": "assets/img/v13/ferry_branch.png",
+  "v13_ferry_dock": "assets/img/v13/ferry_dock.png",
   "v13_ferry_wake": "assets/img/v13/ferry_wake.png",
   "v13_fish_bg": "assets/img/v13/fish_bg.png",
   "v13_fish_bobber": "assets/img/v13/fish_bobber.png",
@@ -727,6 +729,9 @@ window.ASSET_MANIFEST = {
   "v13_fish_shadow": "assets/img/v13/fish_shadow.png",
   "v13_fish_species": "assets/img/v13/fish_species.png",
   "v13_gate_bg": "assets/img/v13/gate_bg.png",
+  "v13_gate_guard": "assets/img/v13/gate_guard.png",
+  "v13_geumsan_ginseng": "assets/img/v13/geumsan_ginseng.png",
+  "v13_geumsan_ginseng_root": "assets/img/v13/geumsan_ginseng_root.png",
   "v13_hidden_items": "assets/img/v13/hidden_items.png",
   "v13_hidden_lens": "assets/img/v13/hidden_lens.png",
   "v13_hidden_scene1": "assets/img/v13/hidden_scene1.png",
@@ -759,6 +764,7 @@ window.ASSET_MANIFEST = {
   "v13_td_animals": "assets/img/v13/td_animals.png",
   "v13_td_map": "assets/img/v13/td_map.png",
   "v13_td_towers": "assets/img/v13/td_towers.png",
+  "v13_wj_coin": "assets/img/v13/wj_coin.png",
   /* ---------- 예전 그림 ---------- */
   "guide_idle": "assets/img/gpt/guide_idle.png",  // S01
   "guide_wave": "assets/img/gpt/guide_wave.png",  // S01

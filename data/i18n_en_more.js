@@ -1,0 +1,108 @@
+/* data/i18n_en.js(코덱스 PR #49, 소스 f2e4f46) 뒤에 바뀌거나 새로 생긴 화면 글의 영어 (2026-12-25, Claude Code)
+ * 같은 꼴: window.I18N_EN[키] = {ko, en}. 사실은 한국어 원문 그대로 옮김(새 사실 없음).
+ * 빠진 글 찾기: python tools/i18n_missing.py */
+(function (C) {
+  var add = function (k, ko, en) { C["more." + k] = { file: "data/i18n_en_more.js", ko: ko, en: en }; };
+  // 공주(12-25 다시 열기)
+  add("gongju.story", "공주 공산성과 고마나루 이야기", "Gongju: Gongsanseong Fortress and Gomanaru");
+  add("gongju.intro", "공산성 성문에서 수문장 깃발 놀이를 하고, 겨울 장터에서 군밤을 굽고, 고마나루에서 나룻배를 저어 보자!", "Play the gatekeeper flag game at the Gongsanseong gate, roast chestnuts at the winter market, and row a ferry to Gomanaru!");
+  add("gongju.end", "공산성 성문을 지키고, 군밤을 굽고, 고마나루까지 나룻배를 저었어요.", "We guarded the Gongsanseong gate, roasted chestnuts, and rowed a ferry all the way to Gomanaru.");
+  add("gongju.r1.game", "1판: 공산성 수문장 깃발 놀이", "Round 1: Gongsanseong Gatekeeper Flag Game");
+  add("gongju.r1.title", "공산성 수문장 깃발 놀이", "Gongsanseong Gatekeeper Flag Game");
+  add("gongju.r1.fact.map", "공산성은 금강 가에 있는 백제 왕성이고, 성벽이 2.6km 이어져요. 금서루에서는 옛 수문병 교대식을 재현해요.", "Gongsanseong is a Baekje royal fortress by the Geumgang River, and its walls stretch 2.6 km. At Geumseoru, the old gate guard ceremony is reenacted.");
+  add("gongju.r1.fact", "공산성은 금강 가에 있는 백제 왕성이고 성벽이 2.6km 이어져요. 공산성 금서루에서는 옛 수문병 교대식을 재현해요.", "Gongsanseong is a Baekje royal fortress by the Geumgang River, and its walls stretch 2.6 km. At Geumseoru in Gongsanseong, the old gate guard ceremony is reenacted.");
+  add("gongju.r1.rule", "구령대로 깃발을 바꿔요. ‘말고’ 뒤를 잘 들어요!", "Change the flags as you are told. Listen carefully to what comes after ‘instead’!");
+  add("gongju.r1.howto", "구령을 듣고 청기·백기를 올리거나 내려요. ‘말고’가 나오면 뒤에 나온 말대로 해요. 그대로라면 기다려요.", "Listen to the call and raise or lower the blue and white flags. If you hear ‘instead’, follow the words after it. If nothing changes, wait.");
+  add("gongju.r2.game", "2판: 군밤 장인", "Round 2: Roasted Chestnut Master");
+  add("gongju.r2.topic", "군밤축제", "Roasted Chestnut Festival");
+  add("gongju.r2.fact", "공주에서는 겨울에 군밤축제가 열려요.", "Gongju holds a roasted chestnut festival in winter.");
+  add("gongju.r2.howto", "빈 칸을 눌러 밤에 칼집을 내고, 한 번 더 눌러 구워요. 막대가 초록일 때 뒤집고, 다 익으면 봉지에 담아요. 너무 오래 두면 타요.", "Tap an empty spot to score a chestnut, then tap again to roast it. Flip it when the bar is green, and put it in a bag when it is done. If you leave it too long, it burns.");
+  add("gongju.r2.q", "공주에서 겨울에 열리는 축제는 무엇일까요?", "Which festival is held in Gongju in winter?");
+  add("gongju.r2.a", "군밤축제", "Roasted Chestnut Festival");
+  add("gongju.r2.c3", "연꽃축제", "Lotus Festival");
+  add("gongju.r3.game", "3판: 고마나루 나룻배 사공", "Round 3: Gomanaru Ferry Rower");
+  add("gongju.r3.howto", "왼 노와 오른 노를 번갈아 저으면 앞으로 나가요. 한쪽을 더 저으면 방향이 바뀌어요. 나뭇가지를 피하고, 나루 앞에서 손을 떼고 멈춰요.", "Row the left and right oars in turn to move forward. Row one side more to turn. Avoid branches, and let go to stop in front of the ferry dock.");
+  add("gongju.more1", "공산성 수문병 교대식", "Gongsanseong Gate Guard Ceremony");
+  add("gongju.more1.text", "공산성 금서루에서는 옛 수문병 교대식을 재현해요.", "At Geumseoru in Gongsanseong, the old gate guard ceremony is reenacted.");
+  add("gongju.more2", "겨울공주 군밤축제", "Winter Gongju Roasted Chestnut Festival");
+  // 금산 2판(인삼밭 지킴이)
+  add("geumsan.r2.game", "2판: 인삼밭 지킴이", "Round 2: Ginseng Field Guardian");
+  add("geumsan.intro", "인삼밭 길을 카트로 달리고, 동물들로부터 인삼밭을 지키고, 장터에 인삼 상자를 배달하자!", "Race a kart along the ginseng field road, guard the field from animals, and deliver ginseng boxes to the market!");
+  add("geumsan.end", "오늘 금산 인삼 장날을 준비했어요.", "Today we got ready for Geumsan’s ginseng market day.");
+  add("geumsan.r2.howto", "아래에서 허수아비·울타리·물뿌리개를 고르고 번호 자리에 놓아요. 놓은 곳을 다시 누르면 강화돼요. 준비가 되면 출발을 눌러요. 동물은 다치지 않고 놀라서 돌아가요.", "Pick a scarecrow, fence or watering can below and place it on a numbered spot. Tap a placed one again to upgrade it. When you are ready, press Start. The animals are not hurt; they just get startled and go back.");
+  add("td.tools", "허수아비·울타리·물뿌리개", "Scarecrow · Fence · Watering can");
+  add("td.animals", "돌려보낼 동물", "Animals to send back");
+  add("td.path", "인삼밭 길", "Ginseng field road");
+  // 공주 게임 안내 칸
+  add("gf.s1", "← 청기 · → 백기 바꾸기", "← blue · → white");
+  add("gf.s2", "아래 단추 눌러 바꾸기", "Tap the buttons below");
+  add("gf.s3", "‘말고’ 뒤를 잘 듣기", "Listen after ‘instead’");
+  add("gf.i1", "공산성 성문", "Gongsanseong gate");
+  add("gf.i2", "구령대로 깃발", "Flags as called");
+  add("roast.s1", "칼집 → 굽기 → 뒤집기", "Score → roast → flip");
+  add("roast.s2", "봉지에 담기", "Put in a bag");
+  add("ferry.s1", "번갈아 저어 속도 내기", "Row in turn to speed up");
+  add("ferry.s2", "나루 앞에서 손 떼기", "Let go at the dock");
+  add("ferry.s3", "나뭇가지 피하기", "Avoid branches");
+  // 그 밖의 안내 칸
+  add("dune.s1", "낮은 모래는 점프", "Jump over low sand");
+  add("dune.s2", "높은 모래는 숙이기", "Duck under high sand");
+  add("dune.s3", "화면 단추로도 해요", "You can use the on-screen buttons too");
+  add("lab.lr", "좌우로 움직이기", "Move left and right");
+  add("lab.wrap", "화면 양옆은 이어져 있어요", "The left and right edges are connected");
+  add("lab.steam", "김 구름", "Steam cloud");
+  add("lab.cloud", "구름", "Cloud");
+  add("lab.pick", "닿으면 줍기", "Touch to pick up");
+  // 엔딩 끝말
+  add("seosan.end", "마늘밭을 지키고 철새 무리를 모았어요.", "We guarded the garlic field and gathered a flock of migratory birds.");
+  add("boryeong.end", "진흙을 던지고, 바닷속 키조개를 캐고, 갯벌 친구들의 짝도 찾았어요.", "We threw mud, dug up pen shells under the sea, and matched pairs of tidal flat friends.");
+  add("dangjin.end", "오늘 당진 들판에 풍년이 들었어요.", "Today the fields of Dangjin had a rich harvest.");
+  add("taean.end", "오늘 태안 바닷가에서 소금 결정을 모으고 사진첩도 채웠어요.", "Today we collected salt crystals on the Taean coast and filled the photo album.");
+  add("buyeo.end", "오늘 부여에서 백제의 옛이야기를 만났어요.", "Today we met old stories of Baekje in Buyeo.");
+  add("cheongyang.end", "청양 장터에서 고추와 구기자, 밤을 만났어요.", "At the Cheongyang market we met chili peppers, goji berries and chestnuts.");
+  add("nonsan.end", "탑정호 산책길을 이어 걸으며 호수와 다리를 만났어요.", "We connected and walked the Tapjeongho trail and saw the lake and the bridge.");
+  add("seocheon.end", "오늘 서천에서 고운 모시를 짜고 철새도 만났어요.", "Today in Seocheon we wove fine ramie cloth and met migratory birds.");
+  // 12-25 아침 지시로 바꾼 보기
+  add("cheongyang.r3.c1", "낮과 밤의 온도 차이가 큰 날씨", "Weather with a big temperature difference between day and night");
+  add("nonsan.r1.c1", "출렁다리", "Suspension bridge");
+  add("nonsan.r1.c2", "돌다리", "Stone bridge");
+  add("nonsan.r1.c3", "징검다리", "Stepping stones");
+  add("nonsan.r1.c4", "외나무다리", "Log bridge");
+  add("ui.loading", "그림 불러오는 중…", "Loading pictures…");
+  // 틀 문장({token} 안은 다시 번역)
+  add("fmt.end", "끝!", "The End!");
+  add("fmt.stars", "별 {n}개", "{n} stars");
+  add("fmt.pic", "{name} 그림", "Picture: {name}");
+  add("fmt.link", "{src} ↗", "{src} ↗");
+  // 14곳 영어 검사(tools/_peek/i18n_all.py)에서 빠진 글
+  add("fmt.quizN", "퀴즈 {a} / {b}", "Quiz {a} / {b}");
+  add("fmt.orderN", "{n}번째 주문", "Order {n}");
+  add("fmt.cells", "{n}칸", "{n} squares");
+  add("fmt.shadows", "{n}개의 그림자를 찾아요", "Find {n} shadows");
+  add("fmt.star", "★ {x}", "★ {x}");
+  add("fmt.lane", "{x} 줄", "{x} lane");
+  add("rhythm.d", "반죽 D", "Batter D");
+  add("rhythm.f", "팥 F", "Red bean F");
+  add("rhythm.j", "호두 J", "Walnut J");
+  add("rhythm.k", "굽기 K", "Bake K");
+  add("fmt.need", "그림 필요: {x}", "Picture needed: {x}");
+  add("fmt.swaps", "남은 바꾸기 {n}번", "{n} swaps left");
+  add("fmt.words", "낱말 {a}/{b}", "Words {a}/{b}");
+  add("fmt.berry", "딸기 {n}개", "{n} strawberries");
+  add("fmt.coins", "엽전 {n}", "{n} coins");
+  add("towerdef.place", "빈 자리를 눌러 설치하세요", "Tap an empty spot to place");
+  add("fmt.ink", "먹물 {a}/{b}", "Ink {a}/{b}");
+  add("fmt.straw", "볏짚 {a}/{b}", "Straw {a}/{b}");
+  add("fmt.boost", "부스터 {a}/{b}", "Boost {a}/{b}");
+  add("fmt.walnut", "호두 {a}/{b}", "Walnuts {a}/{b}");
+  add("fmt.orders", "주문서 {a} / {b}", "Orders {a} / {b}");
+  add("fmt.hearts", "하트 {n}개", "{n} hearts");
+  add("fmt.keep", "보관: {x}", "Kept at: {x}");
+  add("fmt.photo", "사진: {x}, 공공누리 제1유형", "Photo: {x}, KOGL Type 1");
+  add("guide.kart", "← → 로 몰아요. 황금 인삼은 3초 무적!", "Steer with ← →. Golden ginseng makes you invincible for 3 seconds!");
+  add("guide.snake", "방향키·밀기·단추로 움직여요. 호두 3개를 모으면 ★ 길 끝으로 배달!", "Move with the arrow keys, swipes or buttons. Collect 3 walnuts and deliver them to the end of a ★ road!");
+  add("guide.snake2", "호두 3개를 모아 ★ 길로 배달해요!", "Collect 3 walnuts and deliver them along a ★ road!");
+  add("guide.ink", "뿌리기 단추·스페이스·화면 누르기로 먹물을 뿌려요. 먹물은 6개, 천천히 다시 차요. 붉은 먹물 방울은 피해요!", "Spray ink with the spray button, Space, or by tapping the screen. You have 6 inks, and they refill slowly. Avoid the red ink drops!");
+  // 언어 단추
+  add("ui.lang", "언어 바꾸기 / Change language", "Change language");
+})(window.I18N_EN = window.I18N_EN || {});

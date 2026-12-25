@@ -39,12 +39,12 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[5,"그림자"]};   // 12-25: 그림자 = 물고기 5종과 같은 순서 실루엣
+  const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[5,"그림자"],"fish_fx":[1,"물보라"]};   // 12-25: 그림자 = 물고기 5종과 같은 순서 실루엣
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const [count,label]=sheets[name],id="v13_"+name;
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -130,25 +130,39 @@
     g.draw=function(v){
       const z=H>950?1.38:1,y=H*.54,match=phase==="fight";
       art(v,"fish_bg",450,H/2,900,H);
-      art(v,"fish_rod",221,H*.45,351,184,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
+      // 12-25 그림 맞춤: 배경 그림 속 토끼가 이미 낚싯대를 들고 있어 따로 그리던 낚싯대(fish_rod)는 그림이 없을 때만 그림.
+      // 찌는 배경의 낚싯줄이 물에 닿는 자리(가로 0.45, 세로 0.49)에, 그림 비율(83:92) 그대로.
+      const hasBg=window.ASSET_MANIFEST.v13_fish_bg&&K.image("v13_fish_bg").ok,bx=hasBg?405:505,by=hasBg?H*.49:y;
+      if(!hasBg)art(v,"fish_rod",221,H*.45,351,184,match?1+Math.floor(age*4)%2:phase==="dip"?1:0);
+      // 배경 토끼 낚싯대 끝(그림의 가로 0.438·세로 0.196)에서 찌·물속 물고기까지 줄. 기다릴 때는 느슨하게 처지고, 잠기거나 싸울 때는 팽팽하게
+      function line(x2,y2,slack){
+        const x1=900*.438,y1=H*.196,c=v.c;
+        c.save();c.strokeStyle="#f4ecd8";c.globalAlpha=.85;c.lineWidth=2.2;c.beginPath();c.moveTo(x1,y1);
+        c.quadraticCurveTo((x1+x2)/2+slack*.4,(y1+y2)/2+slack,x2,y2);c.stroke();c.restore();
+      }
+      if(hasBg&&(phase==="wait"||phase==="dip"))line(bx,by-44+10*bob(),phase==="dip"?2:22-6*bob());
+      if(hasBg&&match)line(bx+(fish-.5)*150,by+6,-6+18*Math.abs(fish-bar));
+      if(hasBg&&phase==="away")line(bx,by-40,30);
       if(phase==="wait"||phase==="dip"){
         const b=bob();
-        art(v,"fish_shadow",503+310*clamp((bite-age)/3),y+92+7*Math.sin(age*5),139,55,kind,.72);
-        art(v,"fish_bobber",505+Math.sin(age*20)*b*2,y+16*b,55,125,b);
+        art(v,"fish_shadow",bx+40+360*clamp((bite-age)/3),by+110+7*Math.sin(age*5),139,72,kind,.6);
+        art(v,"fish_bobber",bx+Math.sin(age*20)*b*2,by+10*b,96,106,b);
+        if(phase==="dip"&&age<.5)art(v,"fish_fx",bx,by+18,120*(.6+age),107*(.6+age),0,1-age*1.6);
       }
+      if(match&&hasBg)art(v,"fish_fx",bx+(fish-.5)*150,by+18,90,80,0,.35+.25*Math.sin(age*9));
       if(match){
         const top=H*.15,len=H*.61;
         v.box(542,top,180,len,"#091e32e8");
         v.box(546,top+(1-bar-radius)*len,172,2*radius*len,"#16ab71");
-        art(v,"fish_species",632,top+(1-fish)*len,113,53,kind);
+        art(v,"fish_species",632,top+(1-fish)*len,113,69,kind);
         v.box(745,top,38,len,"#132540");
         v.box(745,top+len*(1-meter),38,len*meter,"#ffd36b");
         button(v,287,H*.68,301,62,gaits[kind]+" · "+Math.floor(meter*100)+"%");
       }
-      if(phase==="log")art(v,"fish_species",480+age*110,y-120*Math.sin(age*1.8),190,96,kind,clamp(3-age*1.7));
+      if(phase==="log")art(v,"fish_species",480+age*110,y-120*Math.sin(age*1.8),190,115,kind,clamp(3-age*1.7));
       v.hud("도감  "+total+" / "+goal+" 마리     ·     "+Math.ceil(limit-g.t)+"초");
       book.forEach((n,i)=>{
-        if(n){art(v,"fish_species",65+91*i,103*z,72,43,i);v.label(n,94+91*i,124*z,23);}
+        if(n){art(v,"fish_species",65+91*i,103*z,72,44,i);v.label(n,94+91*i,124*z,23);}
       });
       const cue=match?"꾹 누르면 위로 · 떼면 아래로":phase==="dip"?"쑥! 지금 누르세요":phase==="log"?"도감에 기록하고 놓아줘요":phase==="away"?"놓쳤어요 · 다시 기다려요":bob()?"까딱! 아직 기다려요":"찌가 완전히 잠기면 눌러요";
       button(v,450,H-64*z,780,95*z,cue,match||phase==="dip");

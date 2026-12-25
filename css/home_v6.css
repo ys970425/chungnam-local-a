@@ -139,7 +139,12 @@ body.home .site-footer { background:#124567; color:#e2f7ff; margin:0; }
   .town-name { padding:.2em .48em; top:86%; }
   .town { width:15%; }
   .lock-name { padding:.15em .38em; }
+  /* 12-25 영어: 이름이 길어 3칸이면 넘침 → 2칸, 긴 이름은 줄바꿈 */
+  html[lang="en"] .open-btns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html[lang="en"] .open-btn { line-height:1.1; overflow-wrap:anywhere; }
 }
+html[lang="en"] .open-btns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(min-width:521px) and (max-width:899px) { html[lang="en"] .open-btns { grid-template-columns:repeat(3,minmax(0,1fr)); } html[lang="en"] .open-btn { font-size:clamp(13px,3.6cqw,20px); line-height:1.1; } }
 @media(prefers-reduced-motion:reduce) {
   .scenery,.gull,.wing { animation:none; }
   .gl1 { left:23%; }

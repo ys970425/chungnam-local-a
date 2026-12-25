@@ -31,12 +31,12 @@
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"gate_bg":[1,"공산성"],"gate_guard":[4,"수문장"]};
+  const sheets={"gate_bg":[1,"공산성"],"gate_guard":[6,"수문장"]};   // 12-25: 6포즈 = 둘 다 내림·청기·백기·둘 다 올림·갸우뚱(틀림)·환호(맞음)
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const [count,label]=sheets[name],id="v13_"+name;
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -125,7 +125,9 @@
       button(v,450,H*.225,790,H*.152,breakTime>0?reply:cmd,breakTime>0&&streak);
       if(!breakTime&&span-time<.16)v.label("!",82,H*.22,28);
       v.box(55,H*.306,790*clamp(time/span),11,time<.65?"#ff9566":"#78efd7");
-      art(v,"gate_guard",450,H*.568,Math.min(575,H*.57),H*.39,blue+white*2);
+      // 그림 비율(한 칸 77:74) 그대로. 구령 사이 쉬는 동안은 맞으면 환호(5)·틀리면 갸우뚱(4)
+      const gh=H*.39,gw=Math.min(860,gh*77/74);
+      art(v,"gate_guard",450,H*.568,gw,gh,breakTime>0?(streak?5:4):blue+white*2);
       for(const [x,on,name] of [[229,blue,"청기"],[671,white,"백기"]]){
         v.box(x-205,H*.822,410,H*.143,name==="청기"?"#2154ad":"#e1edff");
         v.label(name+(on?"  ↑  올라감":"  ↓  내려감"),x,H*.867,H>950?38:30);

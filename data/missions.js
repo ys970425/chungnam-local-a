@@ -380,7 +380,6 @@ window.MISSIONS.yesan = {
     story: "오늘 예산에서 세 가지 보물을 모두 찾았어요. 예산사과는 지리적표시 등록 특산물이에요. 추사 김정희의 옛집 추사고택이 예산에 있고, 대표 작품으로 세한도가 있어요. 예산 덕산 출신인 윤봉길은 고향에서 농민들에게 글을 가르치고 『농민독본』을 썼어요.",
     more: [
       { title: "추사고택", text: "추사 김정희의 옛집이에요.", img: "gate_yesan", pos: "50% 45%", url: "https://www.yesan.go.kr/prog/trrsrt/tour/sub02_01_03/view.do?trrsrtNo=8", src: "예산군 문화관광 · 예산10경" },
-      { title: "충의사", text: "윤봉길 의사를 기리는 사당과 기념관이 있어요.", photo: "assets/img/places/ys_chungui.jpg", photoBy: "국가유산청", img: "gate_yesan", pos: "85% 55%", url: "https://www.yesan.go.kr/prog/trrsrt/tour/sub02_01_02/view.do?trrsrtNo=7", src: "예산군 문화관광 · 예산10경" },
       { title: "예당호 출렁다리", text: "넓은 호수 위를 걸어서 건너는 출렁다리예요.", photo: "assets/img/places/ys_yedang.jpg", photoBy: "충청남도", img: "mini_yesan", pos: "50% 50%", url: "https://yesan.go.kr/bridge/sub03_02.do", src: "예산군 예당호출렁다리" }
     ]
   }

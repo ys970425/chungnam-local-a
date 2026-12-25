@@ -58,7 +58,7 @@
     function hud(){}
     function control(id,on){
       if(id==="duck")a.duck=on&&!K.paused;
-      else if(on&&!K.paused)a.leap();
+      else if(on&&!K.paused){if(!a.jump&&!a.duck)L.sfx("jump");a.leap();}
     }
     function jump(on){control("jump",on);}
     api.cleanup(K.keys({_hold:true,ArrowDown:function(on){control("duck",on);},ArrowUp:jump," ":jump}));
@@ -71,6 +71,7 @@
       while(acc>=STEP && a.t<END){
         a.step(STEP,bot); acc-=STEP;
         if(a.msg){
+          L.sfx(a.grade==="miss"?"miss":"coin");   // 12-25: 피함·부딪힘 소리
           fx.judge(s.W/2,s.H*0.28,a.grade||"great",a.msg);
           a.msg=""; a.grade="";
         }

@@ -181,7 +181,10 @@
       [0, 8].forEach(function (x) { L.put(c, I("wj_crenel"), (x + 0.5) * u, sy(M.H) + 2, u * 1.04, u * 0.8); });
       // 12-23 [2-2] 받침(토끼 그림은 몸 상자보다 0.72칸 아래에 그려지므로 받침도 그만큼 아래)
       M.ledges.forEach(function (g) { var yy = sy(g.y - 0.78); if (yy < -u || yy > s.H + u) return; L.put(c, I("wj_slab"), (g.side > 0 ? 8 - 0.45 : 1 + 0.45) * u, yy, u * 1.0, null); });
-      M.items.forEach(function (q, i) { if (!G.got[i]) { var k = q.g ? 1 : Math.abs(Math.cos(T * 3 + q.y)); L.put(c, I(q.g ? "wj_gem" : "wj_coin"), q.x * u, sy(q.y - 0.36) + Math.sin(T * 3 + i) * u * 0.05, u * 0.66 * Math.max(0.25, k), u * 0.68); } });
+      // 12-25: 새 금화(v13_wj_coin, 앞·비스듬·옆·반대 비스듬 4칸)가 있으면 칸을 돌려 그림(납작하게 누르지 않음)
+      var C13 = (window.ASSET_MANIFEST || {}).v13_wj_coin && K.image("v13_wj_coin");
+      M.items.forEach(function (q, i) { if (!G.got[i] && !q.g && C13 && C13.ok) { var fw = C13.width / 4, fr = Math.floor(((T * 3 + q.y) / (Math.PI / 2)) % 4 + 4) % 4, cw = u * 0.72, ch = cw * C13.height / fw, cy = sy(q.y - 0.36) + Math.sin(T * 3 + i) * u * 0.05; c.imageSmoothingEnabled = false; c.drawImage(C13, fr * fw + 1, 0, fw - 2, C13.height, q.x * u - cw / 2, cy - ch / 2, cw, ch); return; }
+        if (!G.got[i]) { var k = q.g ? 1 : Math.abs(Math.cos(T * 3 + q.y)); L.put(c, I(q.g ? "wj_gem" : "wj_coin"), q.x * u, sy(q.y - 0.36) + Math.sin(T * 3 + i) * u * 0.05, u * 0.66 * Math.max(0.25, k), u * 0.68); } });
       if (M.goal) L.put(c, I("wj_goal"), (M.ledges[M.ledges.length - 1].side > 0 ? 1.8 : 7.2) * u, sy(M.goal.y - 0.2), u * 1.5);
       M.traps.forEach(function (q) { var a = G.trapAt(q, G.T), im = q.k === "burr" ? "wj_burr" : q.k === "stone" ? "wj_stone" : "wj_tile", w = u * (q.k === "burr" ? 1.05 : 1.1); if (q.k === "tile" && !a.r && !a.warn) return; L.put(c, I(im), (a.x + (a.warn ? Math.sin(T * 40) * 0.05 : 0)) * u, sy(a.y - 0.42), w, null, { rot: q.k === "tile" ? (a.warn ? 0 : a.a) : 0, flip: q.k === "stone" && a.d > 0 }); });
       dust.forEach(function (d) { L.put(c, I("fx_dust"), d.x * u, sy(d.y) + u * 0.1, u * (0.6 + d.t), null, { alpha: 1 - d.t / 0.35 }); });

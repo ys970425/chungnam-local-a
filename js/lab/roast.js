@@ -44,7 +44,7 @@
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const [count,label]=sheets[name],id="v13_"+name;
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -130,7 +130,8 @@
       slots.forEach((o,i)=>{
         const {x,y}=pos(i),w=Math.min(242,900/n-17),cooking=o.state===2||o.state===3;
         art(v,"chestnut_stove",x,y,w*.91,w*.93,cooking?1:o.state===4?2:0);
-        if(o.state)art(v,"chestnut_nut",x,y-w*.16,w*.49,w*.46,
+        // 12-25 그림 맞춤: 밤 그림이 칸을 꽉 채워 화로만 하게 보였음 → 석쇠 위에 올라앉는 크기로
+        if(o.state)art(v,"chestnut_nut",x,y-w*.2,w*.33,w*.31,
           o.state===4?5:o.state===1?0:1+2*(o.state-2)+Number(ready(o)));
         const label=["칼집 내기","굽기","뒤집기","봉지 담기","치우기"][o.state];
         button(v,x,H*.902,w,H*.115,cooking&&!ready(o)?(o.state===2?"앞면 굽기":"뒷면 굽기"):label,cooking&&ready(o));

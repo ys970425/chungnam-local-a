@@ -77,6 +77,14 @@
       set(1);
       if ((window.innerWidth || 0) < 720 || false) return;
       if (box.classList.contains("result")) return;   // 12-22 밤 [1-4]: 엔딩은 줄이지 않고 안쪽을 스크롤(단추 줄은 아래에 붙어 있음)
+      // 12-25: 입구 화면은 글상자·단추가 쓰고 남은 높이를 그림이 다 씀(전체를 줄여 그림까지 작아지던 것 고침)
+      var pano = box.classList.contains("mission-intro") && body.querySelector(".panorama-stage");
+      if (pano) {   // 그림은 아래 줄(글상자·단추)이 쓰고 남은 높이를 다 씀(16:9 가로가 넘치지 않게). 그래도 넘치면 아래 줄만 줄임
+        pano.style.zoom = ""; pano.style.height = "120px";
+        var foot = body.querySelector(".intro-foot"), fh = foot ? foot.getBoundingClientRect().height : 0;
+        pano.style.height = Math.max(120, Math.min(body.clientHeight - fh - 22, body.clientWidth * 0.92 * 9 / 16)) + "px";
+        kids = kids.filter(function (k) { return k !== pano; });
+      }
       function tall() {
         var r = body.getBoundingClientRect(), h = 0, top = 1e9, bot = -1e9;
         kids.forEach(function (k) { var q = k.getBoundingClientRect(); if (q.height) { top = Math.min(top, q.top); bot = Math.max(bot, q.bottom); } });
@@ -189,13 +197,16 @@
       var panorama = el("div", { class: "panorama-stage panorama-intro" }, [
         U.img(mission.panoramaBg, region.name, "panorama-img")
       ]);
+      // 12-25: 그림을 크게 → 글상자와 단추를 그림 아래 한 줄(.intro-foot)에 나란히(좁은 화면은 위아래)
       stage.appendChild(win("mission-intro", mission.storyTitle, [
         panorama,
-        guide("wave", mission.intro),
-        el("div", { class: "btn-row center" }, [
-          el("button", { class: "btn primary big", type: "button", text: "시작하기", onclick: function () { showRoundIntro(0); } }),
-          el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
-          forceBtn("건너뛰기 ▶", function () { playRound(0); })
+        el("div", { class: "intro-foot" }, [
+          guide("wave", mission.intro),
+          el("div", { class: "btn-row center" }, [
+            el("button", { class: "btn primary big", type: "button", text: "시작하기", onclick: function () { showRoundIntro(0); } }),
+            el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
+            forceBtn("건너뛰기 ▶", function () { playRound(0); })
+          ])
         ])
       ]));
       seen("intro");
@@ -471,16 +482,28 @@
          확인 모드에서는 주소에 ready=1 이 있을 때만(자동 검사의 시간 계산을 흔들지 않게) */
       if (!AUTO && (!Store.testMode || /ready=1/.test(location.hash))) {
         var host = panel.querySelector(".kit-frame") || area;
-        var ov = el("div", { class: "ready-go", "aria-live": "polite" }, [judgeWord("ready")]);
+        // 12-25: 그림을 다 불러오기 전에는 "그림 불러오는 중…"(게임·시간 멈춤, 최대 15초) → 다 오면 READY → GO! → 시작
+        //        (배포 사이트에서 큰 그림이 늦게 와 검은 화면 동안 구령·시간이 흘러가던 것 고침)
+        var loading = window.MissionKit && MissionKit.waiting > 0;
+        var ov = el("div", { class: "ready-go", "aria-live": "polite" }, [loading ? el("p", { class: "ready-loading", text: "그림 불러오는 중…" }) : judgeWord("ready")]);
         host.appendChild(ov);
         paused = true; if (window.MissionKit) MissionKit.paused = true;
         var hold = /readyhold=1/.test(location.hash) && Store.testMode;   // 스크린샷용: READY 를 띄운 채 둠
-        var t1 = setTimeout(function () { ov.innerHTML = ""; ov.appendChild(judgeWord("go")); }, hold ? 1e9 : 900);
-        var t2 = setTimeout(function () {
-          if (ov.parentNode) ov.parentNode.removeChild(ov);
-          if (!pauseBox && !finished) { paused = false; if (window.MissionKit) MissionKit.paused = false; }
-        }, hold ? 1e9 : 1500);
-        timers.push(function () { clearTimeout(t1); clearTimeout(t2); });
+        var t1 = 0, t2 = 0, tw = 0, waited = 0;
+        function readyGo() {
+          ov.innerHTML = ""; ov.appendChild(judgeWord("ready"));
+          t1 = setTimeout(function () { ov.innerHTML = ""; ov.appendChild(judgeWord("go")); }, hold ? 1e9 : 900);
+          t2 = setTimeout(function () {
+            if (ov.parentNode) ov.parentNode.removeChild(ov);
+            if (!pauseBox && !finished) { paused = false; if (window.MissionKit) MissionKit.paused = false; }
+          }, hold ? 1e9 : 1500);
+        }
+        (function waitImages() {
+          if (!(window.MissionKit && MissionKit.waiting > 0) || waited >= 15000) { if (loading) readyGo(); return; }
+          waited += 100; tw = setTimeout(waitImages, 100);
+        })();
+        if (!loading) readyGo();
+        timers.push(function () { clearTimeout(t1); clearTimeout(t2); clearTimeout(tw); });
       }
       // 8차 확인용(#m=auto&pausetest=1, ?demo=1): 1판에서 멈춘 채 3초 → 남은 시간이 그대로인지, 그다음 "이 판 넘기기"로 넘어가는지
       // 스크린샷용(#m=auto&pauseshow=1): 1판에서 멈춘 판넬을 띄운 채 둠

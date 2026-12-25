@@ -78,7 +78,7 @@
         p.vy=p.whirl?0.35*Math.sin(g.t*3+p.phase):0;
         p.y=clamp(p.y+p.vy*dt);
         if(inv<=0 && Math.hypot((p.x-g.x)*1.6,p.y-g.y)<p.r){
-          g.hp--;inv=1.45;return false;
+          g.hp--;inv=1.45;if(g.live)LabKit.sfx("hit");return false;
         }
         return p.x> -0.13;
       });
@@ -142,6 +142,8 @@
       v.pic("v10_cr_rabbit_"+heading,g.x*900,top+span*g.y+Math.sin(g.t*14)*3,58,null,inv>0&&Math.floor(inv*10)%2?0.32:1);
       v.label(near?"곧 바람이 바뀌어요  "+winds[after][2]:"울타리 안 탐방로로만 다녀요",450,h*0.935,h>920?37:26,near?"#fff486":"#fff");
     };
+    // 12-25: 소리는 화면에 그려질 때만(검사용 빠른 시뮬레이션에서는 안 남)
+    var draw0=g.draw;g.draw=function(v){g.live=true;draw0(v);};
     return g;
   });
 })();

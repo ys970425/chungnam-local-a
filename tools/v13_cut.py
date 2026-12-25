@@ -39,6 +39,7 @@ SRC = {
     "frod": ("v13_fish_rod", 1, 5, "all"),   # 대와 줄 사이에 갇힌 크림 바탕도 지움
     "fspec": ("v13_fish_species", 2, 5),
     "ffx": ("v13_fish_fx", 1, 3),   # all 로 하면 물보라 흰 거품까지 지워짐 → out(물결 고리는 안쪽 크림이 남아 안 씀)
+    "coin": ("네 시점의 황금 별코인-16", 1, 4),   # 부여 성벽 금화(앞·비스듬·옆·반대 비스듬)
     "bpl": ("v13_birds_player", 1, 4),
     "bfl": ("v13_birds_flock", 1, 4),
 }
@@ -58,6 +59,7 @@ TILES = {
     "ns_path": ("잔디 위 네 가지 나무 길 타일-22", 1, 4, "ns_path_straight ns_path_curve ns_path_t ns_path_cross", 0, True),   # 보정본(나중 파일). 처음 것(-15)은 안 씀
     "ns_house": ("열린 딸기 온실과 닫힌 온실-13", 1, 2, "ns_house_open ns_house_closed", 0.006, True),
     # "cy_fact": ("토끼 탐험가의 천장호·칠갑산 모험-4", ...)  쓰지 않음: 토끼가 기준 모습과 다름(얼굴 큰 토끼) → 다시 뽑기
+    "geumsan_ginseng": ("고려인삼 수확과 그늘막 재배-10", 1, 2, "geumsan_ginseng_root geumsan_ginseng", 0.012, True),   # 왼 = 인삼 뿌리, 오른 = 그늘막 인삼밭(사실 카드)
     "ns_fact": ("v13_ns_fact", 1, 2, "ns_fact_bridge ns_fact_deck", 0.008, True),   # 보정본(토끼 고침). -10 은 안 씀
 }
 # 만들 그림: 이름 → (시트 열쇠, [칸 번호(왼→오, 위→아래)], 맞춤) 맞춤 bottom=같은 바닥선 / center=가운데
@@ -72,7 +74,8 @@ STRIPS = {
     "td_animals": ("animals", [0, 3, 6], "bottom"),
     "td_towers": ("towers", [0, 3, 6], "bottom"),
     # 공주 · 수문장 깃발(gateflag): 칸 = 청기 + 백기×2 → 둘 다 내림 · 청기만 · 백기만 · 둘 다 올림
-    # "gate_guard": ("guard", [0, 1, 2, 3], "bottom"),   # 쓰지 않음(12-25 사용자 지시): 토끼가 기존 화풍과 다름(검은 모자·큰 얼굴·쨍한 원색 깃발) → 다시 뽑기
+    # 12-25 저녁 사용자 지시로 다시 씀(아침엔 화풍이 달라 뺐음). 6포즈 = 둘 다 내림·청기만·백기(그림은 빨강)만·둘 다 올림·갸우뚱(틀림)·환호(맞음)
+    "gate_guard": ("guard", [0, 1, 2, 3, 4, 5], "keep"),
     # 공주 · 군밤 장인(roast): 밤 = 칼집·앞면 굽는 중·노릇·뒷면 굽는 중·완성·탐 / 화로 = 식음·불·식음 / 손님 / 봉지 = 빈·찬·찬
     "chestnut_nut": ("nut", [1, 1, 2, 2, 3, 4], "bottom"),
     "chestnut_stove": ("nut", [5, 6, 5], "bottom"),
@@ -93,6 +96,9 @@ STRIPS = {
     "fish_shadow": ("fspec", [5, 6, 7, 8, 9], "center"),
     "fish_fx": ("ffx", [0], "center"),   # 물보라만. 물결 고리(안쪽 크림이 바탕색과 같아 깨끗이 못 지움)·셋째 칸(글상자 틀)은 쓰지 않음
     # 서산 · 철새(birds): 가창오리 4 · 큰기러기 4 (날갯짓)
+    "wj_coin": ("coin", [0, 1, 2, 3], "center"),
+    # 공주 · 군밤 손님(12-25 저녁 사용자 지시로 다시 씀): 손님 두 포즈를 번갈아
+    "chestnut_guest": ("nut", [9, 10, 9, 10], "bottom"),
     "birds_player": ("bpl", [0, 1, 2, 3], "keep"),
     "birds_flock": ("bfl", [0, 1, 2, 3], "keep"),
 }
@@ -270,7 +276,22 @@ def bg(name):
     (S if how == "alpha" else S.convert("RGB")).save(os.path.join(OUT, name + ".png"), optimize=True); print("%-16s 배경 가짜픽셀 %.2f 진짜 %dx%d ×%d → %dx%d" % (name, per, W, H, k, S.width, S.height))
 
 
+def dock():
+    """ferry_dock: 정리된 ferry_bg 의 왼쪽 위 나루(나무 잔교)만 잘라, 나무(갈색)·테두리(어두운 색) 말고는 투명으로. 새로 그리지 않음"""
+    im = Image.open(os.path.join(OUT, "ferry_bg.png")).convert("RGBA"); w, h = im.size
+    box = (round(w * 287 / 1672), round(h * 250 / 941), round(w * 379 / 1672), round(h * 337 / 941))
+    q = im.crop(box); px = q.load()
+    for y in range(q.height):
+        for x in range(q.width):
+            r, g, b, a = px[x, y]
+            wood = r > g + 6 and r > b + 25
+            dark = max(r, g, b) < 75 and r >= b
+            if not (wood or dark): px[x, y] = (0, 0, 0, 0)
+    q = C.trim(q); q.save(os.path.join(OUT, "ferry_dock.png"), optimize=True); print("ferry_dock       나루 잘라냄", q.size)
+
+
 if __name__ == "__main__":
+    if "ferry_dock" in sys.argv[1:]: dock()
     want = sys.argv[1:]
     for n in STRIPS:
         if not want or n in want: strip(n)

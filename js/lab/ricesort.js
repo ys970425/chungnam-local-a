@@ -64,8 +64,8 @@
       for(let i=drops.length-1;i>=0;i--){
         const d=drops[i];d.y+=dt*d.v;
         if(Math.abs(d.y-0.87)<0.059 && Math.abs(d.x-g.x)<0.071){
-          if(d.kind===3)bonus++;
-          else if(inv<=0){g.hp--;inv=1.5;}
+          if(d.kind===3){bonus++;if(g.live)LabKit.sfx("coin");}
+          else if(inv<=0){g.hp--;inv=1.5;if(g.live)LabKit.sfx("hit");}
           drops.splice(i,1);
         }else if(d.y>1.08)drops.splice(i,1);
       }
@@ -109,6 +109,8 @@
       v.pic("v10_wj_rabbit_"+pose,g.x*900,h*0.87-4*Math.sin(walk*16),86,92,inv>0&&Math.floor(inv*10)%2?0.25:1);
       v.hud(Math.floor(g.t)+"초 / 60초     황금 포대 "+bonus+"개",g.hp);
     };
+    // 12-25: 소리는 화면에 그려질 때만(검사용 빠른 시뮬레이션에서는 안 남)
+    const draw0=g.draw;g.draw=function(v){g.live=true;draw0(v);};
     return g;
   });
 })();

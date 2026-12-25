@@ -130,8 +130,8 @@
       cam += (Math.max(0, G.r - rows * 0.36) - cam) * Math.min(1, dt * 5);
       function X(x) { return x * u; } function Y(r) { return s.H - (r + 0.5 - cam) * u; }
       G.ev.forEach(function (e) {
-        if (e === "splash" || e === "cart") { H.set(G.hearts); fx.shake(0.5); fx.judge(X(L.clamp(G.x, 1, COLS - 1)), Y(G.r) - u * 0.7, "miss", ""); if (e === "splash") sp.push({ x: G.x, r: G.r, t: 0 }); api.say(e === "splash" ? "물에 빠졌어요! 풀밭에서 다시 가요." : "부딪혔어요! 풀밭에서 다시 가요.", "sad"); }
-        if (e === "key") { fx.pop(X(G.x), Y(G.r) - u * 0.5, "열쇠 +20"); fx.burst(X(G.x), Y(G.r), 6, "gold"); }
+        if (e === "splash" || e === "cart") { L.sfx(e === "splash" ? "splash" : "hit"); H.set(G.hearts); fx.shake(0.5); fx.judge(X(L.clamp(G.x, 1, COLS - 1)), Y(G.r) - u * 0.7, "miss", ""); if (e === "splash") sp.push({ x: G.x, r: G.r, t: 0 }); api.say(e === "splash" ? "물에 빠졌어요! 풀밭에서 다시 가요." : "부딪혔어요! 풀밭에서 다시 가요.", "sad"); }
+        if (e === "key") { L.sfx("coin"); fx.pop(X(G.x), Y(G.r) - u * 0.5, "열쇠 +20"); fx.burst(X(G.x), Y(G.r), 6, "gold"); }
         if (e === "new" && G.best % 10 === 0) fx.judge(s.W / 2, s.H * 0.3, G.best % 20 ? "great" : "perfect", G.best + "칸!");
         if (e === "over") { over = true; L.end(api, fx, s, G.score(), G.best + "칸을 갔어요!", "good"); }
       }); G.ev.length = 0;

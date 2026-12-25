@@ -57,6 +57,7 @@
 <script src="js/mission/templates/runner.js"></script>
 <script src="js/lab/labkit.js"></script>
 <script src="js/lab/playfield.js"></script>
+<script src="js/lab/alias13.js"></script>
 <script src="js/lab/kart.js"></script>
 <script src="js/lab/mudthrow.js"></script>
 <script src="js/lab/fort.js"></script>
@@ -630,6 +631,7 @@
     (window.REGIONS || []).forEach(function (r) { corpus.push(r.name); });
     // 13차: 실제로 있는 이름(충남 밖의 것 포함) — 지어낸 이름이 아님을 사람이 확인한 것만 적음
     corpus.push("삼길포항", "갈대밭", "동백나무 숲", "세계지질공원", "촛대바위와 거북바위", "코끼리바위와 사자바위", "선녀바위와 장군바위");
+    corpus.push("돌다리", "징검다리", "외나무다리");   // 12-25 논산 1판 보기(사용자 지정): 땅이름이 아니라 다리의 종류
     var all = nz(corpus.join("|"));
     var PLACE = /(행궁|읍성|산성|항|마을|고택|기념관|해수욕장|사|바위|다리|공원|장터|온천|사구|갈대밭|토굴|광장|인삼관|삼거리|숲|궁|지)$/;
     var odd = [], seen = 0;
