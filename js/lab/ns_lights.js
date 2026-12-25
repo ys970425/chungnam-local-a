@@ -48,8 +48,10 @@
     function points() { return Math.max(0, Math.min(1000, Math.round(650 * cleared / 3 + (g.win ? 350 : 0) - over * 8))); }
     function layout() {
       var P2 = h > 950; z = P2 ? 1.45 : 1;
-      var size = P2 ? Math.min(780, h - 470) : Math.min(470, h - 236);
-      cs = size / n; Gx = 450 - size / 2; Gy = P2 ? 220 : 120;
+      // 12-25 [25]: 칸을 조금 크게(힌트 단추가 없는 단계는 더 크게), 위 안내 글과 판 테두리 사이를 띄움
+      Gy = P2 ? 240 : 134;
+      var size = P2 ? Math.min(820, h - Gy - (P.hints ? 200 : 90)) : Math.min(560, h - Gy - (P.hints ? 92 : 34));
+      cs = size / n; Gx = 450 - size / 2;
       hb = { x: 450 - 150 * z, y: Gy + size + (P2 ? 70 : 20), w: 300 * z, h: 58 * z };
     }
     g.step = function (dt, k) {
@@ -89,12 +91,17 @@
       var size = cs * n, open = on.filter(Boolean).length;
       V.panel(v, Gx - 12, Gy - 12, size + 24, size + 24, "rgba(40,30,14,.72)", "#2A1A0C", 3, 16);
       on.forEach(function (o, i) {
-        var r = Math.floor(i / n), c = i % n, x = Gx + c * cs + 4, y = Gy + r * cs + 4, w = cs - 8, a = anim[i], sq = 1 - 0.12 * Math.sin(a * Math.PI);
+        var r = Math.floor(i / n), c = i % n, x = Gx + c * cs + 3, y = Gy + r * cs + 3, w = cs - 6, a = anim[i], sq = 1 - 0.12 * Math.sin(a * Math.PI);
         var glow = hintT > 0 && hintI === i && Math.floor(hintT * 6) % 2 === 0;
         if (glow) V.panel(v, x - 6, y - 6, w + 12, w + 12, "rgba(255,236,120,.9)", null, 0, 16);
         var cx = x + w / 2, cy = y + w / 2, ww = w * sq;
         var id = o ? "v13_ns_house_open" : "v13_ns_house_closed";
-        if (V.has(id)) v.pic(id, cx, cy, ww, ww);
+        // 12-25 [25]: 열린 칸 = 밝은 노란 바탕 + 흰 테두리 + 빛, 닫힌 칸 = 어둡게
+        if (V.has(id)) {
+          if (o) { v.c.save(); v.c.shadowColor = "rgba(255,230,90,.95)"; v.c.shadowBlur = 18 * z; V.panel(v, cx - ww / 2, cy - ww / 2, ww, ww, "#FFE86A", "#FFFFFF", 5 * z, 12); v.c.restore(); }
+          v.pic(id, cx, cy, ww * (o ? 0.9 : 1), ww * (o ? 0.9 : 1));
+          if (!o) V.panel(v, cx - ww / 2, cy - ww / 2, ww, ww, "rgba(10,20,30,.5)", "#1C2A1A", 3, 12);
+        }
         else {
           V.panel(v, cx - ww / 2, cy - ww / 2, ww, ww, o ? "#F6E3B4" : "#5F7F55", o ? "#C9852E" : "#2F4A2A", 3, 14);
           if (o) V.pic(v, "v13_ns_strawberry", cx, cy - ww * 0.06, ww * 0.58, ww * 0.52, "딸기");
@@ -104,7 +111,7 @@
       v.hud(Math.min(stage + 1, 3) + "단계 / 3    ·    열린 칸 " + open + " / " + n * n + (P.time ? "    ·    " + Math.max(0, Math.ceil(P.time + 1.4 - stT)) + "초" : ""), 0);
       if (P.hints) V.button(v, hb, "힌트 (" + hints + ")", { off: hints <= 0, size: 26 * z });
       var tip = msgT > 0 && msg ? msg : "누르면 이웃 칸도 같이 바뀌어요  ·  누른 수 " + taps;
-      V.text(v, tip, 450, Gy - 26 * z, 24 * z, msgT > 0 ? "#FFF3B0" : "#F3E6CC");
+      V.text(v, tip, 450, Gy - 40 * z, 24 * z, msgT > 0 ? "#FFF3B0" : "#F3E6CC");
       if (banner > 0 && stage < 3) V.banner(v, (stage + 1) + "번째 하우스", "모든 덮개를 열어요", banner);
     };
     next();
