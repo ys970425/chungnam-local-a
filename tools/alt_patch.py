@@ -24,7 +24,11 @@ ALTS = {
     "harvest": '{"harvest_weather:0":' + (DIE % "맑음") + ',"harvest_weather:1":"v12_irr_drop","harvest_weather:2":"v10_px_cloud_1","harvest_weather:3":"v13_cy_snd_wind","harvest_weather:4":"v12_irr_field_dry","harvest_weather:5":"v12_irr_field_over",'
                '"harvest_field:0":"v12_irr_field_dry","harvest_field:1":"v12_irr_field_dry","harvest_field:2":"v12_irr_field_wet","harvest_field:3":"v12_irr_field_wet","harvest_field:4":"v12_irr_field_wet",'
                '"harvest_cards:0":"v10_irr_gate_open","harvest_cards:1":"v10_irr_gate","harvest_cards:2":"v10_irr_rock","harvest_cards:3":"v10_wj_hay","harvest_cards:4":"v10_tgt_scarecrow","harvest_cards:5":"v12_gar_sack"}',
-    "petals": '{"petals_bg":"v10_road_pond","petals_drop:0":"v10_cr_lotus","petals_drop:1":"v10_fx_petals","petals_drop:2":"v10_cr_lily_flower","petals_rabbit":"v10_cr_rabbit_right"}',
+    "memory": '{"memory_bg":function(v,x,y,w,h){const c=v.c,gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"#3f7f8f");gr.addColorStop(1,"#7a6448");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);},'
+              '"memory_tide":function(v,x,y,w,h,alpha){const c=v.c;c.save();c.globalAlpha=.78*alpha;c.fillStyle="#2f86b8";c.fillRect(x-w/2,y-h/2,w,h);c.globalAlpha=alpha;c.fillStyle="#d8f1ff";c.fillRect(x-w/2,y-h/2,w,6);c.restore();},'
+              '"memory_cards:0":"v12_mud_crab","memory_cards:1":"v12_mud_kijogae","memory_cards:2":"v12_mud_shells","memory_cards:3":"v12_mud_gim","memory_cards:4":"v12_mud_gim_bundle",'
+              '"memory_cards:5":"v10_sea_gull_1","memory_cards:6":"v10_sea_fish","memory_cards:7":"v10_sea_sailboat","memory_cards:8":"v10_sea_fishboat","memory_cards:9":"jellyfish"}',
+    "petals":'{"petals_bg":"v10_road_pond","petals_drop:0":"v10_cr_lotus","petals_drop:1":"v10_fx_petals","petals_drop:2":"v10_cr_lily_flower","petals_rabbit":"v10_cr_rabbit_right"}',
 }
 for name, alt in ALTS.items():
     p = os.path.join(ROOT, "js", "lab", name + ".js")
