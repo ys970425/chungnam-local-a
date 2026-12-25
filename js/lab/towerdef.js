@@ -1,0 +1,181 @@
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
+  "use strict";
+  const card={
+  "extraGame": true,
+  "soft": "geumsan",
+  "title": "인삼밭 지킴이",
+  "rule": "길가에 도구를 놓아 동물들이 돌아가게 해요!",
+  "how": "아래 도구 고르기 / 번호에 놓기 · 다시 눌러 강화 / 출발 누르기",
+  "fact": "금산에는 인삼 시장이 있어요.",
+  "icon": "v13_td_map",
+  "steps": [
+    [
+      "tap",
+      "아래 도구 고르기"
+    ],
+    [
+      "tap",
+      "번호에 놓기 · 다시 눌러 강화"
+    ],
+    [
+      "tap",
+      "출발 누르기"
+    ]
+  ],
+  "items": [
+    [
+      "v13_td_map",
+      "인삼밭"
+    ],
+    [
+      "v13_td_animals",
+      "동물"
+    ],
+    [
+      "v13_td_towers",
+      "도구"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"td_map":[1,"인삼밭"],"td_animals":[3,"동물"],"td_towers":[3,"도구"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=name==='td_animals'?['고라니','멧돼지','두더지'][index]:name==='td_towers'?['허수아비','울타리','물뿌리개'][index]:label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("towerdef",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const path=[[0,180],[224,180],[224,430],[448,430],[448,170],[681,170],[681,423],[900,423]];
+    const sites=[[120,299],[331,213],[339,339],[558,307],[569,435],[787,285]];
+    const prices=[30,22,38],names=["허수아비","울타리","물뿌리개"],waves=[5,7,10][lv];
+    let money=84-lv*8,lives=6-lv,wave=0,choice=0,remaining=0,wait=0,think=.6,rest=8,msg="번호를 골라 설치하세요",hint=0;
+    const tools=sites.map(()=>null),herd=[];
+    function point(d){
+      const i=Math.min(6,Math.floor(d)),a=path[i],b=path[i+1];
+      return [a[0]+(b[0]-a[0])*(d-i),a[1]+(b[1]-a[1])*(d-i)];
+    }
+    function build(i){
+      const o=tools[i],cost=o?20*o.rank:prices[choice];
+      if(o?.rank===3 || money<cost){
+        msg=o?.rank===3?"최고 단계예요":"엽전 "+cost+"개가 필요해요";hint=1.4;return;
+      }
+      money-=cost;
+      if(o)o.rank++;else tools[i]={kind:choice,rank:1,cool:0};
+      sound(o?"level":"tap");
+    }
+    function begin(){wave++;remaining=4+wave;wait=.25;rest=0;sound("tick");}
+    g.step=function(dt,k){
+      g.t+=dt;hint-=dt;
+      const p=k.click;
+      if(p){
+        const y=p.y/H*640;
+        if(y>519){
+          const i=Math.min(3,Math.floor(p.x/225));
+          if(i===3){if(rest>0)begin();}
+          else if(i<3){choice=i;hint=0;sound("tap");}
+        }else sites.forEach(([x,b],i)=>{if(Math.hypot(p.x-x,y-b)<62)build(i);});
+      }
+      if(rest>0){
+        if((rest-=dt)<=0)begin();
+      }else{
+        if(remaining && (wait-=dt)<=0){
+          const kind=Math.floor(rng()*3);
+          herd.push({kind,d:0,slow:0,calm:0,need:2+wave*.61+lv*.5+(kind===1?1.5:0)});
+          remaining--;wait=.96-.025*wave;
+        }
+        tools.forEach((o,i)=>{
+          if(!o||(o.cool-=dt)>0)return;
+          const close=herd.filter(a=>{
+            const [x,y]=point(a.d);
+            return !a.back && Math.hypot(x-sites[i][0],y-sites[i][1])<155+o.rank*18;
+          }).sort((a,b)=>b.d-a.d);
+          if(!close.length)return;
+          for(const a of close.slice(0,o.kind===0?1:4)){
+            if(o.kind===1)a.slow=1.4+.4*o.rank;
+            a.calm+=[1.6,.28,.9][o.kind]*(.46+o.rank*.54);
+            if(a.calm>=a.need){a.back=true;money+=3;sound("coin");}
+          }
+          o.cool=[.62,1.05,.8][o.kind];o.glow=g.t+.23;
+        });
+        for(let i=herd.length-1;i>=0;i--){
+          const a=herd[i];a.slow-=dt;
+          a.d+=dt*(a.back?-3.8:(.68+lv*.11+wave*.035+[.15,-.05,0][a.kind])*(a.slow>0?.49:1));
+          if(a.d>=7){lives--;sound("miss");}
+          if(a.d<0||a.d>=7)herd.splice(i,1);
+        }
+        if(!remaining&&!herd.length && wave<waves){rest=4;money+=10;sound("level");}
+      }
+      if(lives<=0||g.t>=204||wave===waves&&!remaining&&!herd.length){
+        const win=lives>0&&g.t<204;
+        finish(win,win?1:(wave-1)/waves,"지킨 인삼 "+Math.max(0,lives)+"개");
+      }
+    };
+    const plan=[[2,0],[3,2],[1,1],[2,0],[3,2],[0,0],[5,2],[2,0],[3,2],[4,0],[5,2],[0,0]];
+    let action=0;
+    g.bot=function(noise){
+      if((think-=1/60)>0)return {};
+      think=noise?1+rng()*2:.46;
+      if(action>=plan.length)return {};
+      const [i,type]=plan[action],o=tools[i];
+      if(noise && rng()<.16){action++;return {};}
+      if(choice!==type)return {click:{x:110+225*type,y:H*.9}};
+      if(money<(o?20*o.rank:prices[type]))return {};
+      action++;return {click:{x:sites[i][0],y:sites[i][1]*H/640}};
+    };
+    g.draw=function(v){
+      art(v,"td_map",450,H/2,900,H);
+      const scale=H/640;
+      if(!window.ASSET_MANIFEST.v13_td_map)path.slice(1).forEach(([x,y],i)=>{
+        const [a,b]=path[i];
+        v.box(Math.min(x,a)-14,(Math.min(y,b)-14)*scale,Math.abs(x-a)+28,(Math.abs(y-b)+28)*scale,"#a8855a");
+      });
+      sites.forEach(([x,y],i)=>{
+        const o=tools[i];
+        if(!o)button(v,x,y*scale,92,70,"＋ "+(i+1));
+        else{
+          const d=o.glow>g.t?88:72;
+          art(v,"td_towers",x,y*scale,d,d,o.kind);
+          v.label(o.rank===3?"최고":o.rank+"단 · ↑"+20*o.rank,x,y*scale+44,19,"#fff7b8");
+        }
+      });
+      for(const a of herd){
+        const [raw,y]=point(a.d),x=clamp(raw,36,864);
+        art(v,"td_animals",x,y*scale,70,58,a.kind,a.back?.52:1);
+        v.box(x-31,y*scale-35,62*clamp(a.calm/a.need),6,"#f3d177");
+      }
+      v.hud("웨이브 "+wave+"/"+waves+"     엽전 "+money+"     인삼 "+lives);
+      v.label(hint>0?msg:["한 마리 집중","무리 속도 감소","여러 마리 물 뿌리기"][choice]+" · 설치한 곳을 누르면 강화",450,105*scale,24);
+      names.forEach((s,i)=>button(v,112+i*225,.9*H,212,.13*H,s+" "+prices[i],choice===i));
+      button(v,787,H*.9,212,.13*H,rest>0?"출발 "+Math.ceil(rest):"남음 "+(herd.length+remaining),rest>0);
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+})(LabKit,MissionKit);
