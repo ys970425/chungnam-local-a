@@ -21,7 +21,7 @@
   var HERO_V = 3;   // 토끼 칸/초
   function D(t) { return K.ramp(t, { easy: 10, ramp: 40 }); }
   /* 닭 빠르기: 깨어나면 토끼의 (ratio×0.85) → ratio 까지. 늘 토끼보다 느림 */
-  function chickV(t, cfg) { cfg = cfg || {}; var r = cfg.chickRatio || 0.75, d = D(t); return d > 0 ? HERO_V * r * K.lerp(0.85, 1, Math.min(1, d)) : 0; }
+  function chickV(t, cfg) { cfg = cfg || {}; var r = cfg.chickRatio || 0.75, d = D(t); return t >= 10 && d > 0 ? HERO_V * r * K.lerp(0.85, 1, Math.min(1, d)) : 0; }
   /* 닭 수: 깨어나면 1마리 → 곡선을 따라 cfg.chicks 마리까지 */
   function chickN(t, cfg) { cfg = cfg || {}; var n = cfg.chicks || 2, d = D(t); return d > 0 ? Math.min(n, 1 + Math.floor(Math.min(1, d) * n)) : 1; }
   var DIR0 = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -78,11 +78,23 @@
     var walker = K.heroWalker({ dir: "down" });   // 9차 [6]
     var fx = K.fx6();
     var held = { up: 0, down: 0, left: 0, right: 0 };
-    function hk(k) { return function (on) { held[k] = on ? 1 : 0; }; }
+    var pending = null;
+    function press(k, on) {
+      held[k] = on && !K.paused ? 1 : 0;
+      if (held[k]) pending = k;
+    }
+    function hk(k) { return function (on) { press(k, on); }; }
     var unkey = K.keys({ _hold: true, ArrowUp: hk("up"), ArrowDown: hk("down"), ArrowLeft: hk("left"), ArrowRight: hk("right"),
       w: hk("up"), s: hk("down"), a: hk("left"), d: hk("right"), W: hk("up"), S: hk("down"), A: hk("left"), D: hk("right") });
     api.cleanup(unkey);
-    K.holdButtons(s.controls, [{ id: "left", label: "◀" }, { id: "up", label: "▲" }, { id: "down", label: "▼" }, { id: "right", label: "▶" }], function (id, on) { held[id] = on ? 1 : 0; });
+    function releaseInput() { held.up = held.down = held.left = held.right = 0; pending = null; if (P) P.down = false; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
+    K.holdButtons(s.controls, [{ id: "left", label: "◀" }, { id: "up", label: "▲" }, { id: "down", label: "▼" }, { id: "right", label: "▶" }], press);
     var P = K.pointer(s.canvas, s);
     var DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     var WALL = { up: "n", down: "s", left: "w", right: "e" };
@@ -127,9 +139,10 @@
     function spawnChick() {
       var dist = bfs(hero.x, hero.y), far = [];
       for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) if (dist[y][x] >= 6) far.push([x, y]);
-      if (!far.length) return;
+      if (!far.length) return false;
       var c = far[Math.floor(Math.random() * far.length)];
       chicks.push({ x: c[0], y: c[1], fx: c[0], fy: c[1], tx: c[0], ty: c[1], home: c, face: 1 });
+      return true;
     }
     function hud() {
       var left = straws.filter(function (q) { return !q.dead; }).length;
@@ -139,8 +152,11 @@
     }
 
     function wantDir() {
+      var tap = pending;
+      pending = null;
+      if (tap && canGo(hero.x, hero.y, tap)) return tap;
       var order = ["up", "down", "left", "right"].filter(function (d) { return held[d]; });
-      if (!order.length && P.down) {
+      if (!order.length && (P.down || P.taps.length)) {
         var c = cellPx(), hx = (hero.fx + 0.5) * c - cam.x, hy = (hero.fy + 0.5) * c - cam.y;
         var dx = P.x - hx, dy = P.y - hy;
         if (Math.hypot(dx, dy) > c * 0.3) order = Math.abs(dx) > Math.abs(dy) ? [dx > 0 ? "right" : "left", dy > 0 ? "down" : "up"] : [dy > 0 ? "down" : "up", dx > 0 ? "right" : "left"];
@@ -159,6 +175,7 @@
       if (arrived) {
         hero.x = hero.tx; hero.y = hero.ty;
         var d = hero.stun > 0 ? null : wantDir();
+        P.taps.length = 0;
         if (d) { hero.tx = hero.x + DIR[d][0]; hero.ty = hero.y + DIR[d][1]; hero.dx = DIR[d][0]; hero.dy = DIR[d][1]; }
       }
       hero.moving = !(Math.abs(hero.fx - hero.tx) < 1e-3 && Math.abs(hero.fy - hero.ty) < 1e-3);
@@ -193,11 +210,12 @@
       }
       // 닭
       var want = chickN(T, cfg);
-      while (chicks.length < want) spawnChick();
+      while (chicks.length < want && spawnChick()) { /* stop if there is no safe tile */ }
       var cv = chickV(T, cfg) * dt * (power > 0 ? 0.6 : 1);   // 도망갈 때는 더 느림
       var distH = null;
       chicks.forEach(function (ch) {
         if (cv <= 0) return;
+        if (ch.rest > 0) { ch.rest -= dt; return; }
         if (Math.abs(ch.fx - ch.tx) < 1e-3 && Math.abs(ch.fy - ch.ty) < 1e-3) {
           ch.x = ch.tx; ch.y = ch.ty;
           distH = distH || bfs(hx, hy);
@@ -216,6 +234,7 @@
         if (touch && power > 0) {   // 반격: 닭을 집으로 쫓아 보냄
           var pc = toScreen(ch.fx, ch.fy);
           score += 50; fx.burst(pc.x, pc.y, 8, "gold"); fx.judge(pc.x, pc.y - 30, "great", "+50"); K.sfx("coin");
+          ch.rest = 1;
           ch.fx = ch.tx = ch.x = ch.home[0]; ch.fy = ch.ty = ch.y = ch.home[1];
           hud();
           return;
@@ -223,10 +242,11 @@
         if (touch && hero.safe <= 0) {
           hero.stun = 0.35; hero.safe = 2;   // 잠깐 멈칫 + 2초 무적(깜빡임)
           run.last.hits++;
-          score = Math.max(0, score - 30);
+          var loss = Math.min(score, 30);
+          score -= loss;
           var p = toScreen(hero.fx, hero.fy);
           fx.shake(1); api.shake(); K.sfx("bad");
-          fx.judge(p.x, p.y - 40, "miss", "-30");
+          fx.judge(p.x, p.y - 40, "miss", loss ? String(-loss) : "");
           if (got > 0) {   // 볏짚 하나를 떨어뜨림 → 가까운 빈칸에 다시 놓임
             got--;
             var dist2 = bfs(hx, hy), cand = [];
@@ -334,7 +354,7 @@
       fx.draw(ctx);
       ctx.restore();
       if (T < 3) K.text(ctx, "볏짚을 모두 모아 초가집으로!", W / 2, H * 0.08, Math.round(Math.max(16, W / 26)));
-      if (K.at(T, 10)) K.text(ctx, "닭이 깨어났어요", W / 2, H * 0.08, Math.round(Math.max(15, W / 30)), { color: "#FFB4A8" });
+      if (K.at(T, 15)) K.text(ctx, "닭이 깨어났어요", W / 2, H * 0.08, Math.round(Math.max(15, W / 30)), { color: "#FFB4A8" });
       if (power > 0) K.text(ctx, "반격 " + Math.ceil(power) + "초", W / 2, H * 0.08, Math.round(Math.max(15, W / 30)), { color: "#FFE066" });
     }
 

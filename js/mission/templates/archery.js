@@ -18,7 +18,7 @@
   var K = window.MissionKit;
   var el = window.U.el;
 
-  function D(t) { return K.ramp(t, { easy: 10, ramp: 35 }); }
+  function D(t) { return K.ramp(t, { easy: 15 / (K.LV && K.LV.easyMul || 1), ramp: 35 }); }
   function windMax(t) { return K.lerp(1, 4, D(t)); }
   function swayK(t) { return K.lerp(0.2, 0.5, D(t)); }
   // 과녁 그림(232×266) 안의 가운데와 띠 반지름(그림 폭 비율) → 10·8·6·4·2점
@@ -41,12 +41,20 @@
     var bFire = el("button", { class: "btn kit-btn wide primary", type: "button", text: "활 놓기 ➶" });
     s.controls.appendChild(bFire);
     K.holdButtons(s.controls, [{ id: "r", label: "▶" }], function (id, on) { held.r = on ? 1 : 0; });
-    bFire.addEventListener("click", function () { fire(); });
+    bFire.addEventListener("pointerdown", function (e) { e.preventDefault(); fire(); });
+    bFire.addEventListener("click", function (e) { if (!e.detail) fire(); });
     var unkey = K.keys({ _hold: true,
       ArrowLeft: function (on) { held.l = on ? 1 : 0; }, a: function (on) { held.l = on ? 1 : 0; }, A: function (on) { held.l = on ? 1 : 0; },
       ArrowRight: function (on) { held.r = on ? 1 : 0; }, d: function (on) { held.r = on ? 1 : 0; }, D: function (on) { held.r = on ? 1 : 0; },
       " ": function (on) { if (on) fire(); }, Enter: function (on) { if (on) fire(); } });
     api.cleanup(unkey);
+    function releaseInput() { held.l = held.r = 0; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
     s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); fire(); });
 
     var T = 0, shot = 0, sum = 0, streak = 0, bestStreak = 0, level = 1, wind = 0, aim = 0, over = false, freeze = 0, recoil = 0;
@@ -73,7 +81,7 @@
     function aimPt() { var g = TG(), so = sway(); return { x: g.cx + aim * g.R + so.x, y: g.cy + so.y }; }
 
     function fire() {
-      if (over || flying || shot >= ARROWS || freeze > 0) return;
+      if (K.paused || over || flying || shot >= ARROWS || freeze > 0) return;
       var g = TG(), a = aimPt();
       var drift = wind * g.R * 0.09;   // 바람 1마다 과녁 폭의 9%만큼 밀림
       flying = { t: 0, sx: s.W / 2, sy: s.H + 10, tx: a.x + drift, ty: a.y };
@@ -95,11 +103,11 @@
         if (pts === 10) { fx.ring(f.tx, f.ty, g.R * 0.7); fx.burst(f.tx, f.ty, 14, "gold"); fx.shake(0.5); K.sfx("gold"); }
         else { fx.burst(f.tx, f.ty, 6); K.sfx("hit"); }
         // 9차 [4]: 판정 글자(10점 PERFECT · 8점 GREAT · 그 밖 GOOD, 3연속부터 COMBO)
-        fx.judge(f.tx, f.ty - 30, pts === 10 ? "perfect" : pts >= 8 ? "great" : "good", "+" + pts);
+        fx.judge(U.clamp(f.tx, 76, s.W - 76), f.ty - 30, pts === 10 ? "perfect" : pts >= 8 ? "great" : "good", "+" + pts);
         if (streak >= 3) fx.judge(s.W / 2, s.H * 0.72, "combo", "× " + streak);
       } else {
         fx.shake(0.6); api.shake(); K.sfx("bad");
-        fx.judge(f.tx, f.ty - 24, "miss");
+        fx.judge(U.clamp(f.tx, 76, s.W - 76), f.ty - 24, "miss");
         if (shot <= 3) api.say("과녁 밖이에요. 위의 바람 글씨를 보고 반대쪽을 겨눠요!", "point");   // 알림 상자는 과녁을 가려 쓰지 않음
       }
       if (shot % 5 === 0 && shot < ARROWS) {
@@ -198,7 +206,7 @@
       var wtxt = wind === 0 ? "바람 없음" : (wind < 0 ? "← 바람 " : "바람 ") + Math.abs(wind) + (wind > 0 ? " →" : "");
       K.text(ctx, wtxt, W / 2, fs * 0.9 + 16, fs, { color: wind === 0 ? "#FFF4D6" : Math.abs(wind) >= 3 ? "#FFB4A8" : "#FFE066" });
       if (wind) {   // 바람 세기만큼 긴 화살표
-        var ay = fs * 1.75, len = Math.min(W * 0.4, W * 0.07 * Math.abs(wind)), dir = wind > 0 ? 1 : -1;
+        var ay = fs * 1.65 + 29, len = Math.min(W * 0.4, W * 0.07 * Math.abs(wind)), dir = wind > 0 ? 1 : -1;
         ctx.save(); ctx.strokeStyle = "#FFF4D6"; ctx.fillStyle = "#FFF4D6"; ctx.lineWidth = 5; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(W / 2 - dir * len / 2, ay); ctx.lineTo(W / 2 + dir * len / 2, ay); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(W / 2 + dir * (len / 2 + 12), ay); ctx.lineTo(W / 2 + dir * (len / 2 - 4), ay - 9); ctx.lineTo(W / 2 + dir * (len / 2 - 4), ay + 9); ctx.closePath(); ctx.fill();
@@ -206,7 +214,7 @@
       }
       // 9차 [0]: 판정(MISS 등)은 fx.judge 가 v9 판정 그림으로 보여 주므로 여기는 점수 숫자만
       if (last && last.t < 1.1 && last.pts) K.text(ctx, "+" + last.pts, W / 2, H * 0.62, Math.round(Math.max(22, W / 18)), { color: last.pts >= 8 ? "#FFE066" : last.pts ? "#C8F0A8" : "#FF9C8C" });
-      if (T < 3) K.text(ctx, "◀ ▶ 로 바람 반대쪽을 겨누고 활 놓기!", W / 2, H * 0.55, Math.round(Math.max(15, W / 30)));
+      if (T < 3 && !shot) K.text(ctx, "◀ ▶ 로 바람 반대쪽을 겨누고 활 놓기!", W / 2, H * 0.55, Math.round(Math.max(15, W / 30)));
     }
 
     function end(msg) {
@@ -230,7 +238,11 @@
     }
     var loop = K.loop(function (dt) { if (!over) update(dt); draw(); });
     api.cleanup(function () { loop.stop(); });
-    api.timer(DUR, function (left) { if (left === 10) api.say("10초 남았어요! 남은 화살을 쏘아요.", "point"); }, function () { end("시간 끝!"); });
+    api.timer(DUR, function (left) { if (left === 10) api.say("10초 남았어요! 남은 화살을 쏘아요.", "point"); }, function () {
+      // Count an arrow released before the deadline, exactly once.
+      if (flying) { var finalShot = flying; flying = null; land(finalShot); }
+      end("시간 끝!");
+    });
     api.say("위의 바람 글씨를 보고, ◀ ▶ 로 바람 반대쪽을 겨눈 뒤 활 놓기!", "point");
   }
 
