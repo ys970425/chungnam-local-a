@@ -44,7 +44,7 @@
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const [count,label]=sheets[name],id="v13_"+name;
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -113,6 +113,17 @@
     g.draw=function(v){
       for(const [name,rate,cy,h] of [["far",.075,.5,1],["mid",.25,.57,.58],["near",.57,.887,.226]]){
         const offset=scroll*rate%901;
+        // 12-25 근경(B5)이 오기 전: 단색 띠 대신 중경 그림 아래쪽(논두렁)을 이어 붙임. 글자 없음.
+        if(name==="near"&&!window.ASSET_MANIFEST.v13_birds_bg_near&&window.ASSET_MANIFEST.v13_birds_bg_mid){
+          const im=K.image("v13_birds_bg_mid");
+          if(im&&im.ok){
+            const sy=Math.round(im.height*.8),sh=im.height-sy,top=H*.8,c=v.c;
+            c.save();c.imageSmoothingEnabled=false;
+            for(let i=0;i<2;i++)c.drawImage(im,0,sy,im.width,sh,i*901-offset,top,902,H-top);
+            c.restore();
+          }
+          continue;
+        }
         if(!window.ASSET_MANIFEST["v13_birds_bg_"+name]){
           art(v,"birds_bg_"+name,450,H*cy,900,H*h);continue;
         }
