@@ -1,0 +1,174 @@
+/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
+(function(L,K){
+  "use strict";
+  const card={
+  "extraGame": true,
+  "soft": "gongju",
+  "title": "고마나루 나룻배 사공",
+  "rule": "번갈아 저어 속도를 내고 나루 앞에서 멈춰요!",
+  "how": "← 왼 노 · → 오른 노 / 한쪽을 더 저어 방향 바꾸기 / 나루에서 손 떼기",
+  "fact": "고마나루는 금강가에 소나무 숲이 있는 옛 강나루예요.",
+  "icon": "v13_ferry_boat",
+  "steps": [
+    [
+      "tap",
+      "← 왼 노 · → 오른 노"
+    ],
+    [
+      "tap",
+      "한쪽을 더 저어 방향 바꾸기"
+    ],
+    [
+      "tap",
+      "나루에서 손 떼기"
+    ]
+  ],
+  "items": [
+    [
+      "v13_ferry_boat",
+      "나룻배"
+    ],
+    [
+      "v13_ferry_branch",
+      "나뭇가지"
+    ],
+    [
+      "v13_ferry_dock",
+      "나루"
+    ]
+  ]
+};
+  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
+  const sheets={"ferry_bg":[1,"금강"],"ferry_boat":[3,"나룻배"],"ferry_branch":[2,"나뭇가지"],"ferry_dock":[1,"나루"],"ferry_wake":[2,"물살"]};
+  const keys=new Set(), pulse=new Set();
+  let held=false;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  function art(v,name,x,y,w,h,index=0,alpha=1){
+    const [count,label]=sheets[name],id="v13_"+name;
+    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
+    c.save();c.globalAlpha=alpha;
+    if(im && im.ok){
+      const sw=im.width/count;
+      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+    }else{
+      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
+      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
+      const text=label+(count>1?Math.floor(index+1):"");
+      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+    }
+    c.restore();
+  }
+  L.playfield("ferry",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+    const g={t:0};
+    let H=660,live=false;
+    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
+    function finish(win,fraction,msg){
+      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
+      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    }
+    function button(v,x,y,w,h,text,on=false){
+      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
+      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
+      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    }
+    const length=425+lv*75,limit=107,dock=255+Math.floor(rng()*390),zone=117-21*lv;
+    const logs=Array.from({length:7+lv*3},(_,i)=>({
+      distance:(i+1)*(length-64)/(7+lv*3),x:145+610*rng(),phase:rng()*6
+    }));
+    let x=450,dx=0,speed=0,travel=0,side=0,last=-1,chain=0,wind=0,drift=0;
+    let bump=0,mooring=0,think=0,notice="",flash=0;
+    function logX(o){return o.x+52*Math.sin(g.t*1.35+o.phase);}
+    function row(dir){
+      if(g.t-last<.17||bump>0)return;
+      const even=dir!==side&&g.t-last<.92;
+      chain=even?chain+1:0;
+      speed=Math.min(12.8,speed+(even?4.95:1.95));
+      dx-=dir*131;side=dir;last=g.t;sound(even?"splash":"tap");
+    }
+    g.step=function(dt,k){
+      g.t+=dt;flash-=dt;bump-=dt;
+      const left=pulse.delete("ArrowLeft"),right=pulse.delete("ArrowRight");
+      const dir=k.stroke||(k.click?k.click.x<450?-1:1:left?-1:right?1:0);
+      if(dir)row(dir);
+      const remain=length-travel;
+      wind=(22+15*lv)*Math.sin(g.t*.66);
+      drift=(28+13*lv)*Math.sin(.046*travel+1);
+      dx*=1-dt*2.3;
+      x=clamp(x+(dx+wind+drift)*dt*(remain<12?.56:1),61,839);
+      speed*=1-dt*(remain<12?2.5:.87);
+      travel=Math.min(length,travel+speed*dt);
+      for(const o of logs){
+        if(o.passed || Math.abs(o.distance-travel)>4 || Math.abs(logX(o)-x)>91)continue;
+        o.passed=true;speed*=.25;bump=1.1;chain=0;sound("miss");
+        notice="나뭇가지! 잠시 속도가 줄어요";flash=1.1;
+      }
+      if(remain<3.5 && Math.abs(dock-x)<zone && speed<2.3){
+        mooring+=dt;
+      }else mooring=0;
+      if(mooring>.72||g.t>=limit)finish(mooring>.72,mooring>.72?1:.9*travel/length,
+        mooring>.72?"나루에 무사히 도착!":"나루까지 "+Math.ceil(length-travel)+"m");
+    };
+    g.bot=function(noise){
+      if((think-=1/60)>0)return {};
+      think=noise?.31+rng()*.65:.36;
+      const remain=length-travel;
+      const obstacle=logs.find(o=>!o.passed&&o.distance>travel-3&&o.distance<travel+31);
+      let aim=remain<72?dock:450;
+      if(obstacle)aim=clamp(logX(obstacle)+(x>logX(obstacle)?169:-169),90,810);
+      const off=aim-x-dx*.33;
+      if(remain<3.5 && Math.abs(off)<zone*.67)return {};
+      return {stroke:Math.abs(off)>65?-Math.sign(off):side===1?-1:1};
+    };
+    g.draw=function(v){
+      const y=H*.68,r=length-travel,scale=H*.009;
+      art(v,"ferry_bg",450,H/2,900,H);
+      const flow=wind+drift;
+      for(let i=0;i<4;i++){
+        const top=H*(.22+((g.t*.05+travel*.006+i*.25)%1)*.52);
+        art(v,"ferry_wake",115+i*224,top,100,49,flow>0?1:0,.54);
+      }
+      if(r<56){
+        const pierY=Math.max(H*.28,y-r*scale-76);
+        art(v,"ferry_dock",dock,pierY,zone*2,85);
+        if(mooring>0)v.box(dock-zone,pierY+43,zone*2*mooring/.72,9,"#78ebbd");
+      }
+      for(const o of logs){
+        const py=y-(o.distance-travel)*scale;
+        if(py>H*.27&&py<H*.82)art(v,"ferry_branch",logX(o),py,124,51,Math.floor(o.phase)%2,o.passed?.32:1);
+      }
+      const c=v.c;
+      c.save();c.translate(x,y);c.rotate(clamp(dx/920,-.36,.36));
+      art(v,"ferry_boat",0,0,117,134,g.t-last>.3?0:side<0?1:2);c.restore();
+      v.hud("남은 거리 "+Math.ceil(r)+"m   ·   "+Math.ceil(limit-g.t)+"초   ·   "+chain+"연속");
+      const steer=r<3.5?Math.abs(x-dock)<zone?"손 떼고 정박!":x<dock?"왼 노로 오른쪽 →":"오른 노로 왼쪽 ←":"번갈아 저어요";
+      const arrows=n=>n<0?"←":"→";
+      button(v,450,H*.188,810,H*.085,flash>0?notice:steer+"     바람 "+arrows(wind)+"   물살 "+arrows(drift));
+      button(v,225,H*.909,415,H*.133,"← 왼 노",r<3.5?x<dock-zone:side!==-1);
+      button(v,675,H*.909,415,H*.133,"오른 노 →",r<3.5?x>dock+zone:side!==1);
+    };
+    const draw=g.draw;
+    g.draw=function(v){H=v.h;live=true;draw(v);};
+    return g;
+  });
+  // 입력 이벤트는 판이 닫힐 때 해제한다.
+  const start=MissionTemplates.lab_ferry;
+  MissionTemplates.lab_ferry=function(api,cfg){
+    function reset(){keys.clear();pulse.clear();held=false;}
+    reset();start(api,cfg);
+    const canvas=api.area.querySelector("canvas.kit-canvas");
+    function press(){if(!K.paused)held=true;}
+    function release(){held=false;}
+    function key(e){
+      if(e.type==="keyup"){keys.delete(e.code);return;}
+      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
+      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
+      keys.add(e.code);pulse.add(e.code);
+    }
+    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
+      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
+      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
+      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    }
+    api.cleanup(reset);
+  };
+})(LabKit,MissionKit);
