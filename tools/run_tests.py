@@ -9,7 +9,7 @@ ROOT = os.path.normpath(os.path.join(HERE, ".."))
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
 browser = next((b for b in BROWSERS if os.path.exists(b)), None)
-budget = sys.argv[1] if len(sys.argv) > 1 else "60000"
+budget = sys.argv[1] if len(sys.argv) > 1 else "150000"   # 12-25: 흐름 검사 시한 90초에 맞춤
 url = "file:///" + os.path.join(ROOT, "tests.html").replace("\\", "/") + "?test=1"
 cmd = [browser, "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
        "--virtual-time-budget=" + budget, "--window-size=1280,900", "--dump-dom", url]

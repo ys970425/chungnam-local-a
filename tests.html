@@ -595,7 +595,7 @@
     Object.keys(flowWait).forEach(function (rid) {
       if (flowWait[rid]) { flowWait[rid] = false; pending--; add("흐름", rid + ": 자동 진행 응답", false, "30초 안에 엔딩까지 못 감"); }
     });
-  }, 30000);
+  }, 90000);   // 12-25: 14곳+2 iframe 이 한 스레드를 나눠 써서 30초로는 모자람(90초면 749/0). run_tests.py 기본 기다림도 150초로
 
   // 7차 [6]: 설명 글에 "(게임을 위한 놀이예요.)" 같은 군말이 없음(활성·초안 모두)
   (function () {
