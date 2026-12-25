@@ -61,8 +61,20 @@
     }
     c.restore();
   }
-  L.playfield("birds",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
-    const g={t:0};
+  // 12-25 [21] 피할 것 그림: v13_birds_obstacles(돌풍·눈구름)가 오기 전에는 있는 그림으로. 갈매기 떼·풍선 다발은 늘 있는 그림
+  const OBS_IDS=["v13_cy_snd_wind","v10_px_cloud_1","v10_sea_gull_1","v10_sea_gull_2","v10_balloon_red","v10_balloon_blue","v10_balloon_gold"];
+  function pic(v,id,x,y,w,flip){
+    const im=window.ASSET_MANIFEST[id]&&K.image(id);if(!im||!im.ok)return;
+    const h=w*im.height/im.width,c=v.c;c.save();c.imageSmoothingEnabled=false;c.translate(x,y);if(flip)c.scale(-1,1);c.drawImage(im,-w/2,-h/2,w,h);c.restore();
+  }
+  function obs(v,type,x,y,frame){
+    if(type===1)pic(v,"v13_cy_snd_wind",x,y,140);
+    else if(type===2){v.c.save();v.c.filter="brightness(.8) saturate(.6)";pic(v,"v10_px_cloud_1",x,y,150);v.c.restore();}
+    else if(type===3)[[-34,-22],[0,0],[34,-18],[-18,24],[22,26]].forEach((d,i)=>pic(v,(frame+i)%2?"v10_sea_gull_2":"v10_sea_gull_1",x+d[0],y+d[1],38,true));
+    else [["v10_balloon_red",-22,-8],["v10_balloon_blue",20,-14],["v10_balloon_gold",0,10]].forEach(b=>pic(v,b[0],x+b[1],y+b[2],46));
+  }
+  L.playfield("birds",card,Object.keys(sheets).map(s=>"v13_"+s).concat(OBS_IDS).join(" "),function(lv,rng){
+    const g={t:0,dbg:{miss:[],hit:[]}};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
     function finish(win,fraction,msg){
@@ -76,12 +88,24 @@
     }
     const D=L.D.birds,goal=D.goal[lv],beat=70/(D.friends[lv]-1);
     const events=[],trail=[];
+    /* 12-25 [21] 피할 것 종류·수 늘림: 1 돌풍(아래) 2 눈구름(위) 3 갈매기 떼(위아래로 출렁) 4 풍선 다발(아래에서 떠오름).
+       뒤로 갈수록 친구 사이에 피할 것이 하나 더(초급은 절반 뒤부터, 중급은 6번째·고급은 4번째부터) */
+    const FIRST=[Math.floor(D.friends[lv]/2),5,3][lv];
+    function obstacle(at,i){
+      const kinds=i<2?[1,2]:[1,2,3,4],type=kinds[Math.floor(rng()*kinds.length)];
+      const y0=type===1?.72:type===2?.3+rng()*.18:type===3?.32+rng()*.36:.45+rng()*.25;
+      events.push({at:at,y:y0,type:type,ph:rng()*6});
+    }
     for(let i=0;i<D.friends[lv];i++){
       events.push({at:3+i*beat,y:.27+rng()*.44,type:0});
       if(i<D.friends[lv]-1){
-        const low=rng()<.5;events.push({at:3+(i+.5)*beat,y:low?.72:.31+rng()*.2,type:low?1:2});
+        obstacle(3+(i+.5)*beat,i);
+        if(i>=FIRST)obstacle(3+(i+.28)*beat,i);
       }
     }
+    events.sort((a,b)=>a.at-b.at);
+    // 움직이는 것: 갈매기 떼는 출렁, 풍선은 지나가기 전까지 아래에서 떠오름(부딪힘은 지나가는 순간의 높이로 봄)
+    const yAt=(e,t)=>e.type===3?e.y+.07*Math.sin(t*2.6+e.ph):e.type===4?Math.min(.9,e.y+Math.max(0,e.at-t)*.09):e.y;
     let y=.48,vy=0,count=0,chain=0,index=0,flash=0,bias=0,scroll=0,boost=0;
     g.step=function(dt,k){
       const flap=k.flap||k.click||pulse.delete("Space")||pulse.delete("ArrowUp");
@@ -93,21 +117,21 @@
       const e=events[index];
       if(e&&g.t>=e.at){
         index++;bias=(rng()-.5)*.235;
-        const gap=Math.abs(y-e.y);
+        const gap=Math.abs(y-yAt(e,e.at));
         if(!e.type){
           if(gap<D.gap[lv]){
             count++;chain++;flash=.7;sound("coin");
             if(chain%3===0){boost=2.4;sound("whoosh");}
-          }else chain=0;
+          }else{chain=0;g.dbg.miss.push(Math.round(g.t)+":"+gap.toFixed(2));}
         }else if(gap<.142){
-          chain=0;count=Math.max(0,count-1);sound("miss");
+          chain=0;count=Math.max(0,count-1);sound("miss");g.dbg.hit.push(Math.round(g.t)+":t"+e.type);g.hitAt=g.t;
         }
       }
       if(g.t>=75)finish(count>=goal,count/goal,count+"마리와 도착했어요!");
     };
     g.bot=function(noise){
       const e=events[index];
-      const aim=e?(e.type===1?.38:e.type===2?e.y+.26:e.y):.5;
+      const ey=e?yAt(e,e.at):.5,aim=e?(!e.type?ey:e.type===1?.38:ey<.5?ey+.27:ey-.3):.5;
       return {flap:y>aim+(noise?bias:0)+.045 && vy>=0};
     };
     g.draw=function(v){
@@ -138,10 +162,13 @@
       for(const e of events){
         const x=355+(e.at-g.t)*900*(D.speed[lv]+g.t*.0012);
         if(x>1000||e.at<g.t)continue;
-        art(v,e.type?"birds_obstacles":"birds_flock",x,e.y*H,e.type?136:80,e.type?125:61,e.type?e.type-1:frame);
+        const ey=yAt(e,g.t)*H;
+        if(e.type>=3||(e.type&&!window.ASSET_MANIFEST.v13_birds_obstacles))obs(v,e.type,x,ey,frame);
+        else art(v,e.type?"birds_obstacles":"birds_flock",x,ey,e.type?136:80,e.type?125:61,e.type?e.type-1:frame);
       }
       v.hud(count+" / "+goal+"마리    ·    연속 "+chain+"    ·    "+Math.ceil(75-g.t)+"초");
-      if(boost>0)v.label("순풍!  "+chain+"연속",450,H*.92,32,"#ffea91");
+      if(g.hitAt!==undefined&&g.t-g.hitAt<.9)v.label(["","돌풍","눈구름","갈매기 떼","풍선"][events[index-1]?.type||0]+"에 부딪혔어요!  −1",450,H*.92,32,"#ffb0a0");
+      else if(boost>0)v.label("순풍!  "+chain+"연속",450,H*.92,32,"#ffea91");
       else if(g.t<5)v.label("누르면 날갯짓",450,H*.92,30);
     };
     const draw=g.draw;

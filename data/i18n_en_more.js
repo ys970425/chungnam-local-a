@@ -133,6 +133,13 @@
   add("gf.m1", "그물 길이 +1", "Net length +1");
   add("gf.m2", "빨라졌어요", "Faster!");
   add("gf.m3", "그물 수 +1", "Net count +1");
+  // 서산 3판 철새(12-25 [21])
+  add("birds.howto", "화면이나 스페이스를 톡톡 눌러 날갯짓해요. 친구와 높이를 맞추면 무리가 길어져요. 돌풍·눈구름·갈매기 떼·풍선 다발에 닿으면 맨 뒤 친구가 떠나요. 갈매기 떼는 위아래로 출렁이고 풍선은 아래에서 떠올라요. 뒤로 갈수록 피할 것이 많아져요. 세 마리를 이어서 모으면 순풍이 불어요.", "Tap the screen or Space to flap. Match a friend's height to grow your flock. Touch a gust, snow cloud, flock of gulls, or bunch of balloons and the last friend leaves. Gulls bob up and down, and balloons rise from below. More things to avoid appear later. Gather three in a row for a tailwind.");
+  add("birds.hit", "에 부딪혔어요!  −1", " hit!  −1");
+  add("birds.o1", "돌풍", "Gust");
+  add("birds.o2", "눈구름", "Snow cloud");
+  add("birds.o3", "갈매기 떼", "Flock of gulls");
+  add("birds.o4", "풍선", "Balloons");
   // 보령 2판 잠수(12-25 [18])
   add("dive.school", "물고기 떼! 잠깐 느려져요", "School of fish! Slowed briefly");
   add("dive.bonus1", "배로 가져온 키조개 ", "Pen shells brought aboard ");
