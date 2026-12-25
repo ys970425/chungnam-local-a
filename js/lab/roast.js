@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -81,7 +84,7 @@
     customer();
     function notify(text,s){message=text;wait=1.1;sound(s);}
     function ready(o){return o.t>=o.cook;}
-    function pos(i){return {x:(i+.5)*900/n,y:H*.62};}
+    function pos(i){return {x:(i+.5)*900/n,y:H*.59};}
     function tap(o){
       if(o.state===4){o.state=0;sound("pop");return;}
       if(o.state>=2&&!ready(o)){notify("조금 더 구워요","tick");return;}
@@ -117,17 +120,17 @@
       return i<0?{}:{click:pos(i)};
     };
     g.draw=function(v){
-      art(v,"chestnut_bg",450,H/2,900,H);
+      v.back("v13_chestnut_bg");
       v.hud("주문 "+served+"/"+goal+"   ·   실수 "+(burnt+miss)+"/6    ·    "+Math.ceil(limit-g.t)+"초");
-      art(v,"chestnut_guest",155,H*.247,145,H*.225,served%4);
-      art(v,"chestnut_bag",749,H*.244,123,H*.168,bag);
+      art(v,"chestnut_guest",155,H*.247,145,Math.min(164,H*.205),served%4);
+      art(v,"chestnut_bag",749,H*.244,116,129,Math.min(bag,2));
       button(v,450,H*.217,400,H*.113,"봉지에 "+bag+" / "+order+"개",true);
       v.box(256,H*.29,388*clamp(patience/(9+order*2-lv*1.25)),10,"#ffcb71");
-      if(wait>0)v.label(message,450,H*.37,27,"#fff3a0");
+      if(wait>0)button(v,450,H*.359,397,49,message);
       slots.forEach((o,i)=>{
         const {x,y}=pos(i),w=Math.min(242,900/n-17),cooking=o.state===2||o.state===3;
-        art(v,"chestnut_stove",x,y,w,w*.67,cooking?1:o.state===4?2:0);
-        if(o.state)art(v,"chestnut_nut",x,y-w*.107,w*.59,w*.46,
+        art(v,"chestnut_stove",x,y,w*.91,w*.93,cooking?1:o.state===4?2:0);
+        if(o.state)art(v,"chestnut_nut",x,y-w*.16,w*.49,w*.46,
           o.state===4?5:o.state===1?0:1+2*(o.state-2)+Number(ready(o)));
         const label=["칼집 내기","굽기","뒤집기","봉지 담기","치우기"][o.state];
         button(v,x,H*.902,w,H*.115,cooking&&!ready(o)?(o.state===2?"앞면 굽기":"뒷면 굽기"):label,cooking&&ready(o));

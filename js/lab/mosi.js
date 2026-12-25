@@ -41,7 +41,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -109,7 +112,7 @@
       art(v,"mosi_bg",450,H/2,900,H);
       if(tour>=0){
         v.hud("모시 공방 견학   "+(tour+1)+" / 9     ·     "+Math.ceil(limit-g.t)+"초");
-        art(v,"mosi_steps",450,H*.365,411,H*.423,tour);
+        art(v,"mosi_steps",450,H*.365,411,Math.min(411,H*.423),tour);
         v.label(names[tour],450,H*.647,38,"#ffdd97");
         v.label(captions[tour],450,H*.748,30);
         button(v,158,H*.899,260,H*.12,"이전");

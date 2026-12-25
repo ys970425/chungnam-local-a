@@ -49,7 +49,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -110,7 +113,7 @@
       for(let i=0;i<stage;i++){
         const a=450+258*(i-(stage-1)/2),m=i===spy?phase:0;
         art(v,"watch_mother",a,H*.32,181,Math.min(196,H*.286),m);
-        art(v,"watch_chick",a+83,H*.45,70,58,Math.floor(g.t*2)%2);
+        art(v,"watch_chick",a+109,H*.435,60,51,Math.floor(g.t*2)%2);
         v.label(["돌봄","고개를 들어요","살피는 중"][m],a,H*.502,24,m?"#ffd182":"#fff");
       }
       v.hud(stage+"단계   ·   남은 기회 "+(allowed-mistakes)+"   ·   "+Math.ceil(88-g.t)+"초");

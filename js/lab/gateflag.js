@@ -41,7 +41,10 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -117,12 +120,12 @@
       return {};
     };
     g.draw=function(v){
-      art(v,"gate_bg",450,H/2,900,H);
+      v.back("v13_gate_bg");
       v.hud(Math.min(round+1,length)+" / "+length+"     ·     정답 "+hit+" / 목표 "+goal);
       button(v,450,H*.225,790,H*.152,breakTime>0?reply:cmd,breakTime>0&&streak);
-      if(!breakTime&&span-time<.16)v.label("!",48,H*.22,28);
+      if(!breakTime&&span-time<.16)v.label("!",82,H*.22,28);
       v.box(55,H*.306,790*clamp(time/span),11,time<.65?"#ff9566":"#78efd7");
-      art(v,"gate_guard",450,H*.568,Math.min(575,H*.64),H*.448,blue+white*2);
+      art(v,"gate_guard",450,H*.568,Math.min(575,H*.57),H*.39,blue+white*2);
       for(const [x,on,name] of [[229,blue,"청기"],[671,white,"백기"]]){
         v.box(x-205,H*.822,410,H*.143,name==="청기"?"#2154ad":"#e1edff");
         v.label(name+(on?"  ↑  올라감":"  ↓  내려감"),x,H*.867,H>950?38:30);

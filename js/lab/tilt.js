@@ -49,7 +49,15 @@
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
       const sw=im.width/count;
-      c.drawImage(im,Math.floor(index%count)*sw,0,sw,im.height,x-w/2,y-h/2,w,h);
+      // Prevent adjacent frames bleeding at fractional scale.
+      c.imageSmoothingEnabled=sw>w;
+      const inset=count>1 && sw>4 ? 1 : 0;
+      if(name==="salt_tiles" && index===0){
+        // Use the salt bed inside the decorative rim as the walkable floor.
+        c.drawImage(im,62,62,sw-124,im.height-124,x-w/2,y-h/2,w,h);
+      }else{
+        c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
+      }
     }else{
       const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
       v.box(x-w/2,y-h/2,w,h,bg?"#20475c":name==="salt_tiles"&&index===4?"#956e14":name==="salt_tiles"&&index===2?"#2550a1":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
@@ -132,8 +140,9 @@
       return dir;
     };
     g.draw=function(v){
-      const c=v.c,s=Math.min(1.04,(H-176)/458);
-      art(v,"salt_themes",450,H/2,900,H,stage%3);
+      const c=v.c,s=Math.min(1.04,(H-160)/458);
+      const width=Math.max(900,H*319/234);
+      art(v,"salt_themes",450,H/2,width,width*234/319,stage%3);
       c.save();c.translate(450,H/2);c.scale(s,s);c.transform(1,ax*mirror*.035,ay*.04,1,0,0);
       const px=a=>400+mirror*(a-400);
       c.translate(-400,-220);
@@ -145,12 +154,17 @@
       }
       for(const [a,b,w,h] of walls()){
         const d=Math.min(h,440-b);
-        art(v,"salt_tiles",px(a+w/2),b+d/2,w,d,1);
+        // Tile the fence across its collision area instead of stretching one sprite.
+        c.save();c.translate(px(a+w/2),b+d/2);c.rotate(Math.PI/2);
+        v.box(-d/2-2,-w/2-2,d+4,w+4,"#543c29");
+        const count=Math.ceil(d/w);
+        for(let i=0;i<count;i++)art(v,"salt_tiles",-d/2+(i+.5)*d/count,0,d/count+1,w,1);
+        c.restore();
       }
       pools().forEach(([a,b])=>art(v,"salt_tiles",px(a),b,91,80,2));
       bins.forEach(o=>art(v,"salt_tiles",px(720),o.y,98,94,4,o.done?.28:1));
       if(window.ASSET_MANIFEST.v13_salt_crystal){
-        c.save();c.translate(px(x),y);c.rotate(angle*mirror);art(v,"salt_crystal",0,0,51,51);c.restore();
+        c.save();c.translate(px(x),y);c.rotate(angle*mirror);c.shadowColor="#173b65";c.shadowBlur=10;c.shadowOffsetY=2;art(v,"salt_crystal",0,0,58,38);c.restore();
       }else{v.box(px(x)-26,y-20,52,40,"#fff");v.label("소금",px(x),y,21);}
       c.restore();
       v.hud((stage+1)+"단계    ·    완료 "+stage+" / "+goal+"    ·    "+Math.ceil(limit-g.t)+"초");
