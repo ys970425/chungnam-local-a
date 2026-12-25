@@ -108,6 +108,19 @@
   add("soko.howto", "상자는 한 번에 하나씩 밀어요. 번호와 색이 같은 주문 칸에 넣어요. 막히면 ‘처음부터’를 눌러요. 5판을 다 배달하면 바로 끝나요.", "Push one crate at a time into the order spot with the same number and color. Press ‘Start over’ if stuck. Deliver all 5 rounds to finish right away.");
   add("fmt.soko", "{a}/{b}판   ·   배달 완료 {c}/{d}   ·   {n}초", "Round {a}/{b}   ·   Delivered {c}/{d}   ·   {n}s");
   add("towerdef.howto", "아래에서 허수아비·울타리·물뿌리개를 고르고 땅의 빈 자리(동그라미)에 놓아요. 놓은 곳을 다시 누르면 강화돼요. 준비가 되면 출발을 눌러요. 동물은 다치지 않고 놀라서 돌아가요.", "Pick a scarecrow, fence or sprinkler below and place it on an empty spot (circle) on the ground. Tap it again to upgrade. Press Start when ready. The animals aren't hurt — they just get startled and go back.");
+  // 부여 2판 성벽 오르기(12-25 [16])
+  add("wj.howto", "토끼가 벽의 돌 받침까지 내려와 서면 눌러요. 그러면 금화가 줄지어 놓인 무지개 길로 날아가요. 서둘러 누르면 너무 높이 날아 금화를 놓쳐요. 금화를 많이 모을수록 점수가 높아요. 위로 갈수록 빨라져요: 받침이 금방 무너지고, 벽 사이가 좁아지고, 움직이는 받침·떨어지는 돌·밤송이 가시가 나와요. 떨어지면 그 구간 처음부터 다시 해요.", "When the rabbit slides down to a stone ledge, tap. It flies along a rainbow of coins. Tap too early and you fly too high and miss the coins. More coins mean more points. It gets faster as you climb: ledges crumble quickly, the walls get closer, and moving ledges, falling rocks, and chestnut burrs appear. If you fall, you restart that section.");
+  add("wj.i3", "밤송이 가시 피하기", "Avoid chestnut burrs");
+  add("wj.i4", "떨어지는 돌 피하기", "Avoid falling rocks");
+  add("wj.n1", "벽이 가까워져요", "The walls get closer");
+  add("wj.n2", "벽이 멀어져요", "The walls move apart");
+  add("wj.n3", "받침이 금방 무너져요", "Ledges crumble quickly");
+  add("wj.n4", "더 빨라져요", "Faster now");
+  add("wj.n5", "움직이는 받침", "Moving ledges");
+  add("wj.n6", "떨어지는 돌 조심", "Watch for falling rocks");
+  add("wj.n7", "밤송이 가시 조심", "Watch for chestnut burrs");
+  add("wj.fall", "떨어졌어요! 이 구간 처음부터 다시", "You fell! Restart this section");
+  add("wj.crack", "받침이 무너졌어요! 받침에 서면 바로 뛰어요", "The ledge crumbled! Jump as soon as you land");
   // 보령 2판 잠수(12-25 [18])
   add("dive.school", "물고기 떼! 잠깐 느려져요", "School of fish! Slowed briefly");
   add("dive.bonus1", "배로 가져온 키조개 ", "Pen shells brought aboard ");
