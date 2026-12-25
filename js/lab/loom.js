@@ -44,9 +44,10 @@
   };
   function run(api, cfg) {
     L.begin();
-    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), fx = K.fx6(), G = Sim(lv, L.seed()), clock = 0, over = false, BOT = L.bot(), fl = [0, 0, 0, 0], on = [0, 0, 0, 0], ptr = {}, lastBeat = -1, au = null, shuttle = 0, A = {}, gauge = 0, pop = 0, party = 0, endT = 0, res = null;
+    var lv = L.lv(cfg), s = K.stage6(api, { aspect: 0.62, aspectPhone: 1.35, flex: 1.0, flexPhone: 1.3 }), fx = K.fx6(), G = Sim(lv, L.seed()), clock = K.ff() ? 0 : -3, over = false, BOT = L.bot(), fl = [0, 0, 0, 0], on = [0, 0, 0, 0], ptr = {}, lastBeat = -1, au = null, shuttle = 0, A = {}, gauge = 0, pop = 0, party = 0, endT = 0, res = null;
     var I = L.imgs("loom_bg yarn_red yarn_yellow yarn_green yarn_blue ring_red ring_yellow ring_green ring_blue janggu loom_shuttle loom_sparkle v12_rt_combo v12_rt_full v12_rt_gauge v12_rt_bar v12_rt_star 0 1 2 3 4 5 6 7 8 9 ".replace(/ (\d)/g, " v12_rt_$1") + CLOTH.join(" "));
-    if (SONG.on) { au = new Audio(SONG.src); au.play().catch(function () { au = null; }); api.cleanup(function () { if (au) au.pause(); }); }
+    // 12-25 [26]: 3·2·1 뒤에 시작(시계를 -3초부터). 음악도 0초가 될 때 틂 → 그림을 불러오느라 늦어져도 첫 실뭉치를 놓치지 않음
+    var auTried = false; function startSong() { if (auTried || !SONG.on) return; auTried = true; au = new Audio(SONG.src); au.play().catch(function () { au = null; }); } api.cleanup(function () { if (au) au.pause(); });
     s.hudDefs([{ id: "a", icon: "v12_cloth_3", text: "100%" }, { id: "c", icon: "v12_rt_star", text: "0점" }]);
     function dn(l) { if (over || K.paused) return; if (!on[l]) { on[l] = 1; fl[l] = 0.16; G.down(l); } } function up(l) { on[l] = 0; if (!over) G.up(l); }
     var km = { _hold: true }; [["d", "D", "ㅇ"], ["f", "F", "ㄹ"], ["j", "J", "ㅓ"], ["k", "K", "ㅏ"]].forEach(function (a, l) { a.forEach(function (k) { km[k] = function (d) { if (d) dn(l); else up(l); }; }); }); api.cleanup(K.keys(km));
@@ -54,7 +55,7 @@
     s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); if(K.paused)return; var l = lane(e); if (l >= 0) { ptr[e.pointerId] = l; dn(l); } }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (v) { s.canvas.addEventListener(v, function (e) { if (ptr[e.pointerId] !== undefined) { up(ptr[e.pointerId]); delete ptr[e.pointerId]; } }); });
     function layout() { var ph = s.W < s.H; A = ph ? { x: s.W * 0.06, w: s.W * 0.88, ph: true } : { x: s.W * 0.275, w: s.W * 0.45 }; A.y = s.H * (ph ? 0.245 : 0.19); A.hit = s.H * 0.83; A.bot = s.H * 0.965; }
     function update(dt) {
-      fx.update(dt); layout(); clock += dt; if (au && !au.paused) { var at = au.currentTime; if (Math.abs(at - clock) > 0.03) clock = at; }   // 음악이 있으면 음악 시계를 따름
+      fx.update(dt); layout(); clock += Math.min(dt, 0.1); if (clock >= 0) startSong(); if (au && !au.paused) { var at = au.currentTime; if (Math.abs(at - clock) > 0.03) clock = at; }   // 음악이 있으면 음악 시계를 따름
       if (au) { if (K.paused) au.pause(); }
       if (!over) { G.set(clock); if (BOT) G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) { fl[n.l] = 0.16; G.down(n.l); } }); }
       for (var l = 0; l < 4; l++) if (fl[l] > 0) fl[l] -= dt; if (shuttle > 0) shuttle -= dt;
@@ -116,10 +117,10 @@
       G.held.forEach(function(n,i){
         if(n && !over)L.text(c,"꾹",A.x+(i+0.5)*lw,A.hit,Math.max(14,lw*0.23),"#FFEB83");
       });
-      fx.draw(c); if (clock < 2.2) L.text(c, "고리에 닿을 때 눌러요!", A.x + A.w / 2, H * 0.42, Math.max(15, A.w / 14)); c.restore();
+      fx.draw(c); if (clock < 0) K.text(c, String(Math.ceil(-clock)), A.x + A.w / 2, H * 0.3, Math.round(Math.min(H * 0.16, A.w / 3)), { color: "#FFF4D6", weight: "800", stroke: "#4A2410" }); if (clock < 2.2) L.text(c, "고리에 닿을 때 눌러요!", A.x + A.w / 2, H * 0.42, Math.max(15, A.w / 14)); c.restore();
     }
     if (K.ff()) for (; clock < K.ff(); clock += 1 / 60) { G.set(clock); G.C.notes.forEach(function (n) { if (!n.st && clock >= n.t) G.down(n.l); }); G.ev.length = 0; }
-    var loop = K.loop(function (dt) { update(dt); draw(); }); api.cleanup(function () { loop.stop(); }); api.timer(LEN, null, null);
+    var loop = K.loop(function (dt) { update(dt); draw(); }); api.cleanup(function () { loop.stop(); }); api.timer(LEN + (K.ff() ? 0 : 3), null, null);
     api.say("실뭉치가 고리에 닿을 때 D·F·J·K 또는 그 줄을 눌러요!", "point");
   }
   (window.MissionTemplates = window.MissionTemplates || {}).lab_loom = run;

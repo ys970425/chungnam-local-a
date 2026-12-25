@@ -435,7 +435,9 @@
               el("button", { class: "btn", type: "button", text: "처음부터", onclick: function () { closePause(true); finished = true; timers.forEach(function (f) { f(); }); state.scores = []; state.quizBonus = []; state.forced = false; if (mission.lab) playRound(0); else showIntro(); } }),
               el("a", { class: "btn", href: mission.home || "index.html", text: mission.home ? "게임 선택" : "지도로" }),
               el("button", { class: "btn force-btn pause-skip", type: "button", text: "이 판 넘기기 ▶", onclick: function () { state.forced = true; closePause(true); api.finish(0); } })
-            ])
+            ]),
+            // 12-25 [27]: 게임 중에는 오른쪽 위 언어 단추를 숨기고(위쪽 줄과 겹침) 여기서 바꿈
+            window.I18N ? el("button", { class: "btn pause-lang", type: "button", "data-i18n-skip": "", text: window.I18N.lang() === "en" ? "한국어로 보기" : "English", onclick: function () { var en = window.I18N.lang() === "en"; window.I18N.set(en ? "ko" : "en"); this.textContent = en ? "English" : "한국어로 보기"; } }) : null
           ])
         ]);
         document.body.appendChild(pauseBox);

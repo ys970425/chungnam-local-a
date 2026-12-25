@@ -163,6 +163,9 @@
     // 게임 화면: 오른쪽 위에 전체화면(right 8)·소리(right 62) 단추가 있음 → 그 왼쪽
     + "body.i18n-game .lang-btn{top:12px;right:118px}"
     + "body.i18n-game:has(.demo-next) .lang-btn{top:62px;right:8px}"   // 검사(test=1) 때 보이는 '다음 게임' 단추와 겹치지 않게
+    // 12-25 [27]: 게임을 하는 동안(일시정지 단추가 있을 때)은 숨김 → 위쪽 줄(하트·점수)을 가리지 않음. 언어는 일시정지 메뉴에서 바꿈
+    + "body.i18n-game:has(.pause-btn) .lang-btn{display:none}"
+    + ".pause-lang{display:block;margin:14px auto 0;min-width:10em}"
     // 홈 좁은 화면: 제목이 가운데 위에 있어 단추와 겹침 → 제목을 조금 내림
     + "@media(max-width:899px){body.home .title-ribbon{padding-top:30px}}";
   function boot() {
