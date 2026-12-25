@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var V = window.V13;
-  var GOODS = [{ id: "v13_cy_pepper", name: "청양고추" }, { id: "v13_cy_gugija", name: "구기자" }, { id: "v13_cy_chestnut", name: "밤" }];
+  var GOODS = [{ id: "v13_cy_pepper", name: "청양고추" }, { id: "v13_cy_gugija", name: "구기자" }, { id: "v13_cy_chestnut_nut", name: "밤" }];
   var card = {
     title: "청양 장터 무게 저울", extraGame: true, soft: "cheongyang", icon: "v13_cy_scale",
     rule: "특산물 무게만큼 추를 올려 저울을 수평으로!",

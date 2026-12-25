@@ -6,7 +6,7 @@
   "use strict";
   var V = window.V13;
   var ITEMS = [
-    { id: "v13_cy_pepper", name: "청양고추" }, { id: "v13_cy_gugija", name: "구기자" }, { id: "v13_cy_chestnut", name: "밤" },
+    { id: "v13_cy_pepper", name: "청양고추" }, { id: "v13_cy_gugija", name: "구기자" }, { id: "v13_cy_chestnut_nut", name: "밤" },
     { id: "v13_cy_shiitake", name: "표고버섯" }, { id: "v13_cy_tomato", name: "토마토" }, { id: "v13_cy_maekmundong", name: "맥문동" }
   ];
   var card = {
@@ -15,7 +15,7 @@
     how: "아래 쟁반에서 특산물을 하나 누른 다음, 위 판에서 같은 모양의 그림자를 눌러 끼워요. 단계가 올라가면 개수가 늘어나요. 고급은 그림자가 천천히 돌아요.",
     fact: "청양고추와 구기자는 청양의 특산물이에요. 청양은 전국에서 구기자를 가장 많이 생산해요.",
     steps: [["tap", "특산물 고르기"], ["tap", "같은 그림자 누르기"], ["tap", "모두 끼우면 다음 단계"]],
-    items: [["v13_cy_pepper", "청양고추"], ["v13_cy_gugija", "구기자"], ["v13_cy_chestnut", "밤"]]
+    items: [["v13_cy_pepper", "청양고추"], ["v13_cy_gugija", "구기자"], ["v13_cy_chestnut_nut", "밤"]]
   };
   var IMGS = ITEMS.map(function (o) { return o.id; }).concat(["v13_cy_bg_table"]).join(" ");
   var LV = [{ stages: [3, 3, 4], time: 0, spin: 0 }, { stages: [4, 5, 5], time: 90, spin: 0 }, { stages: [5, 6, 6], time: 60, spin: 0.55 }];

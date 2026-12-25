@@ -40,7 +40,7 @@
     memory: { steps: [st("tap", "첫 카드 열기"), st("tap", "다음 카드 열기"), st("tap", "모든 짝 찾기")], items: [it("v12_mud_crab", "꽃게"), it("v12_mud_shells", "조개껍데기"), it("v12_mud_kijogae", "키조개")] },
     birdwatch: { steps: [st("hold", "꾹 눌러 걷기"), st("space", "살필 때 손 떼기"), st("tap", "관찰창에서 찰칵")], items: [it("v10_fp_goose_1", "철새"), it("v10_obs_fence", "가림막"), it("v10_cr_rabbit_right", "관찰단")] },
     /* 2026-12-23 청양·논산계룡 새 게임(Claude Code, js/lab/cy_*.js · ns_*.js). 그림 v13_cy_*·v13_ns_* 가 오기 전에는 이름만 적힌 자리표시 */
-    cy_shadow: { steps: [st("tap", "특산물 고르기"), st("tap", "같은 그림자 누르기"), st("tap", "모두 끼우면 다음 단계")], items: [it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자"), it("v13_cy_chestnut", "밤")] },
+    cy_shadow: { steps: [st("tap", "특산물 고르기"), st("tap", "같은 그림자 누르기"), st("tap", "모두 끼우면 다음 단계")], items: [it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자"), it("v13_cy_chestnut_nut", "밤")] },
     cy_simon: { steps: [st("tap", "소리를 잘 듣기"), st("tap", "같은 차례로 누르기"), st("tap", "다시 듣기 단추")], items: [it("v13_cy_snd_water", "물소리"), it("v13_cy_snd_bird", "새소리"), it("v13_cy_snd_bridge", "다리 삐걱"), it("v13_cy_snd_wind", "바람")] },
     cy_scale: { steps: [st("tap", "저울 고르기"), st("tap", "추 올리기·내리기"), st("tap", "모두 수평이면 다음 단계")], items: [it("v13_cy_scale", "나무 저울"), it("v13_cy_pepper", "청양고추"), it("v13_cy_gugija", "구기자")] },
     ns_pipes: { steps: [st("tap", "길 조각 누르기"), st("tap", "누를 때마다 한 번씩 돌기"), st("tap", "출발점부터 전망대까지")], items: [it("v13_ns_path_straight", "곧은 길"), it("v13_ns_path_curve", "굽은 길"), it("v13_ns_tower", "전망대")] },

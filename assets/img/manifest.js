@@ -697,6 +697,7 @@ window.ASSET_MANIFEST = {
   "v13_cy_bg_market": "assets/img/v13/cy_bg_market.png",
   "v13_cy_bg_table": "assets/img/v13/cy_bg_table.png",
   "v13_cy_chestnut": "assets/img/v13/cy_chestnut.png",
+  "v13_cy_chestnut_nut": "assets/img/v13/cy_chestnut_nut.png",
   "v13_cy_entry": "assets/img/v13/cy_entry.png",
   "v13_cy_gugija": "assets/img/v13/cy_gugija.png",
   "v13_cy_maekmundong": "assets/img/v13/cy_maekmundong.png",
