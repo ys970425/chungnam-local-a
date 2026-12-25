@@ -43,17 +43,39 @@
     var unkey = K.keys({ _hold: true, ArrowLeft: hk("l"), ArrowRight: hk("r"), a: hk("l"), d: hk("r"), A: hk("l"), D: hk("r"),
       " ": function (on) { if (on) shoot(); }, Enter: function (on) { if (on) shoot(); } });
     api.cleanup(unkey);
+    function releaseInput() { keys.l = keys.r = 0; drag = pointerId = null; }
+    window.addEventListener("blur", releaseInput);
+    document.addEventListener("visibilitychange", releaseInput);
+    api.cleanup(function () {
+      window.removeEventListener("blur", releaseInput);
+      document.removeEventListener("visibilitychange", releaseInput);
+    });
     K.holdButtons(s.controls, [{ id: "l", label: "◀" }], function (id, on) { keys.l = on ? 1 : 0; });
     var bShoot = el("button", { class: "btn kit-btn wide primary", type: "button", text: "먹물 뿌리기" });
+    bShoot.style.wordBreak = "keep-all";
+    bShoot.style.paddingInline = "4px";
     bShoot.addEventListener("pointerdown", function (e) { e.preventDefault(); shoot(); });
     s.controls.appendChild(bShoot);
     K.holdButtons(s.controls, [{ id: "r", label: "▶" }], function (id, on) { keys.r = on ? 1 : 0; });
-    var drag = null;
-    s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); var p = s.toLocal(e); drag = p.x / s.W; shoot(); });
-    s.canvas.addEventListener("pointermove", function (e) { if (drag !== null) drag = s.toLocal(e).x / s.W; });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { s.canvas.addEventListener(n, function () { drag = null; }); });
+    var drag = null, pointerId = null;
+    s.canvas.addEventListener("pointerdown", function (e) {
+      if (over || K.paused || pointerId !== null) return;
+      e.preventDefault();
+      pointerId = e.pointerId;
+      s.canvas.setPointerCapture(pointerId);
+      drag = s.toLocal(e).x / s.W;
+      shoot();
+    });
+    s.canvas.addEventListener("pointermove", function (e) {
+      if (pointerId === e.pointerId && !K.paused) drag = s.toLocal(e).x / s.W;
+    });
+    ["pointerup", "lostpointercapture", "pointercancel"].forEach(function (n) {
+      s.canvas.addEventListener(n, function (e) {
+        if (pointerId === e.pointerId) drag = pointerId = null;
+      });
+    });
 
-    var hero = { x: 0.5, moving: 0, hurt: 0 }, inks = [], bombs = [], waves = [], T = 0, score = 0, waveT = 0.8, over = false;
+    var hero = { x: 0.5, moving: 0, hurt: 0 }, inks = [], bombs = [], waves = [], T = 0, score = 0, waveT = 2.5, over = false;
     var ink = INKMAX, refillT = 0, banner = null, cheer = 0;
     function base() { return Math.min(s.W, s.H); }
     function needLetters() { var out = []; word.forEach(function (ch, i) { if (!have[i]) out.push(ch); }); return out; }
@@ -89,6 +111,7 @@
     function isNeed(ch) { for (var i = 0; i < word.length; i++) if (!have[i] && word[i] === ch) return i; return -1; }
 
     function shoot() {
+      if (K.paused) return;
       if (over || ink < 1) { if (!over && ink < 1) K.sfx("bad"); return; }
       ink--;
       inks.push({ x: hero.x, y: 0.84 });
@@ -112,12 +135,15 @@
           word = WORDS[wi].split(""); have = word.map(function () { return false; });
           row.reset(word);
           waves.forEach(function (w) { w.fade = true; });
+          bombs.length = 0;
+          waveT = 2.2;
         }
       } else if (word.indexOf(t.ch) >= 0) {
         fx.pop(px, py, "이미 모았어요", "#FFF4D6");
       } else {
-        score = Math.max(0, score - 30);
-        fx.burst(px, py, 3, "ink"); fx.judge(px, py, "miss", "-30"); fx.shake(0.5); K.sfx("bad");
+        var loss = Math.min(score, 30);
+        score -= loss;
+        fx.burst(px, py, 3, "ink"); fx.judge(px, py, "miss", loss ? "-" + loss : ""); fx.shake(0.5); K.sfx("bad");
       }
       hud();
     }
@@ -148,7 +174,7 @@
         w.tiles.forEach(function (t) {
           if (t.dead || !t.on || w.fade) return;
           // 틀린 글자판은 먹물 방울을 떨어뜨림(탄막)
-          if (DROP > 0 && isNeed(t.ch) < 0 && t.y > 0.05 && t.y < 0.6) {
+          if (T >= 10 && DROP > 0 && isNeed(t.ch) < 0 && t.y > 0.05 && t.y < 0.6) {
             t.fireT -= dt * DROP * K.lerp(0.5, 1, D(T));
             if (t.fireT <= 0) { t.fireT = 1.6 + Math.random() * 1.6; bombs.push({ x: t.x, y: t.y + 0.04, vy: K.lerp(0.32, 0.45, D(T)) }); }
           }
@@ -164,8 +190,9 @@
         if (b.y > 1.05) b.dead = true;
         if (!b.dead && hero.hurt <= 0 && Math.abs(b.x * s.W - hx) < base() * 0.05 && Math.abs(b.y * s.H - hy) < base() * 0.07) {
           b.dead = true; hero.hurt = 1;
-          score = Math.max(0, score - 20);
-          fx.burst(hx, hy - 20, 4, "ink"); fx.judge(hx, hy - 60, "miss", "-20"); fx.shake(0.6); api.shake(); K.sfx("bad");
+          var loss = Math.min(score, 20);
+          score -= loss;
+          fx.burst(hx, hy - 20, 4, "ink"); fx.judge(hx, hy - 60, "miss", loss ? "-" + loss : ""); fx.shake(0.6); api.shake(); K.sfx("bad");
           hud();
         }
       });
