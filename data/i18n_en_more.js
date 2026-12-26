@@ -3,6 +3,11 @@
  * 빠진 글 찾기: python tools/i18n_missing.py */
 (function (C) {
   var add = function (k, ko, en) { C["more." + k] = { file: "data/i18n_en_more.js", ko: ko, en: en }; };
+  add("dangjin.r2.ring_rule", "찌가 쑥 잠기면 누르고, 초록 고리로 물고기를 끌어와요!", "Tap when the float sinks, then reel the fish in with the green ring!");
+  add("dangjin.r2.ring_howto", "탭이나 스페이스로 찌를 던져요. 쑥 잠기면 눌러요. 누르면 고리가 위로, 떼면 아래로 가요. 다 끌어오면 흰 줄이 가운데일 때 눌러요. 관찰한 물고기는 놓아줘요.", "Tap or press Space to cast. Tap when the float sinks. Hold to raise the ring and release to lower it. Once the fish is close, tap when the white line is centered. Observe the fish, then release it.");
+  add("dangjin.r2.ring_step1", "찌가 쑥 잠길 때 누르기", "Tap when the float sinks");
+  add("dangjin.r2.ring_step2", "누르면 고리 위로 · 떼면 아래로", "Hold to raise the ring · Release to lower it");
+  add("dangjin.r2.ring_step3", "흰 줄이 가운데일 때 누르기", "Tap when the white line is centered");
   // 공주(12-25 다시 열기)
   add("gongju.story", "공주 공산성과 고마나루 이야기", "Gongju: Gongsanseong Fortress and Gomanaru");
   add("gongju.intro", "공산성 성문에서 수문장 깃발 놀이를 하고, 겨울 장터에서 군밤을 굽고, 고마나루에서 나룻배를 저어 보자!", "Play the gatekeeper flag game at the Gongsanseong gate, roast chestnuts at the winter market, and row a ferry to Gomanaru!");
