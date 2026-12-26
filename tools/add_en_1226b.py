@@ -199,6 +199,20 @@ ROWS += [
   "Four sounds from Cheonjangho Lake (water, birds, a creaking bridge, wind) play in order and the buttons light up. Listen carefully and tap in the same order. Each stage adds one more sound. If you make a mistake, you lose a heart and hear it again. From stage 4, the buttons don't light up; you only hear the sounds."),
  ("cy_simon.how2.s5", "js/lab/cy_simon.js", "4단계부터는 단추가 반짝이지 않고 소리만 들려요.", "From stage 4, the buttons don't light up; you only hear the sounds."),
  ("cy_simon.quiet", "js/lab/cy_simon.js", "이제 소리만 듣고 맞혀요!", "Now listen to the sounds only!"),
+ # ---- 12-26 v16: 청양 그림자 새 과일 · 태안 3판 사진 이름
+ ("cy_shadow.d5", "js/lab/cy_shadow.js", "단감", "Sweet persimmon"),
+ ("cy_shadow.d6", "js/lab/cy_shadow.js", "포도", "Grapes"),
+ ("cy_shadow.d7", "js/lab/cy_shadow.js", "귤", "Tangerine"),
+ ("cy_shadow.d8", "js/lab/cy_shadow.js", "배", "Pear"),
+ ("cy_shadow.d9", "js/lab/cy_shadow.js", "복숭아", "Peach"),
+ ("cy_shadow.n5", "js/lab/cy_shadow.js", "단감은 청양 특산물이 아니에요", "Sweet persimmons are not a Cheongyang specialty"),
+ ("cy_shadow.n6", "js/lab/cy_shadow.js", "포도는 청양 특산물이 아니에요", "Grapes are not a Cheongyang specialty"),
+ ("cy_shadow.n7", "js/lab/cy_shadow.js", "귤은 청양 특산물이 아니에요", "Tangerines are not a Cheongyang specialty"),
+ ("cy_shadow.n8", "js/lab/cy_shadow.js", "배는 청양 특산물이 아니에요", "Pears are not a Cheongyang specialty"),
+ ("cy_shadow.n9", "js/lab/cy_shadow.js", "복숭아는 청양 특산물이 아니에요", "Peaches are not a Cheongyang specialty"),
+ ("hidden.scene1b", "js/lab/hidden.js", "꽃지 한낮", "Kkotji at midday"),
+ ("hidden.scene2b", "js/lab/hidden.js", "꽃지 노을", "Kkotji at sunset"),
+ ("hidden.scene3b", "js/lab/hidden.js", "꽃지 달밤", "Kkotji on a moonlit night"),
 ]
 norm = lambda s: re.sub(r"\s+", " ", s).strip()
 t = open(IP, encoding="utf-8").read()

@@ -4014,5 +4014,16 @@ window.I18N_EN = {
   "cy_simon.how2": {"n":3057,"file":"js/lab/cy_simon.js","source":"12-26","ko":"천장호에서 들리는 네 소리(물소리·새소리·다리 삐걱·바람)가 차례로 울리고 단추가 반짝여요. 잘 듣고, 같은 차례로 단추를 눌러요. 단계마다 소리가 하나씩 늘어나요. 틀리면 하트가 하나 줄고 다시 들려줘요. 4단계부터는 단추가 반짝이지 않고 소리만 들려요.","en":"Four sounds from Cheonjangho Lake (water, birds, a creaking bridge, wind) play in order and the buttons light up. Listen carefully and tap the buttons in the same order. Each stage adds one more sound. If you make a mistake, you lose a heart and hear it again. From stage 4, the buttons don't light up; you only hear the sounds."},
   "cy_simon.howto3": {"n":3058,"file":"data/missions_v13.js","source":"12-26","ko":"천장호에서 들리는 네 소리(물소리·새소리·다리 삐걱·바람)가 차례로 울리고 단추가 반짝여요. 잘 듣고 같은 차례로 눌러요. 단계마다 소리가 하나씩 늘어나요. 틀리면 하트가 하나 줄고 다시 들려줘요. 4단계부터는 단추가 반짝이지 않고 소리만 들려요.","en":"Four sounds from Cheonjangho Lake (water, birds, a creaking bridge, wind) play in order and the buttons light up. Listen carefully and tap in the same order. Each stage adds one more sound. If you make a mistake, you lose a heart and hear it again. From stage 4, the buttons don't light up; you only hear the sounds."},
   "cy_simon.how2.s5": {"n":3059,"file":"js/lab/cy_simon.js","source":"12-26","ko":"4단계부터는 단추가 반짝이지 않고 소리만 들려요.","en":"From stage 4, the buttons don't light up; you only hear the sounds."},
-  "cy_simon.quiet": {"n":3060,"file":"js/lab/cy_simon.js","source":"12-26","ko":"이제 소리만 듣고 맞혀요!","en":"Now listen to the sounds only!"}
+  "cy_simon.quiet": {"n":3060,"file":"js/lab/cy_simon.js","source":"12-26","ko":"이제 소리만 듣고 맞혀요!","en":"Now listen to the sounds only!"},
+  "cy_shadow.d5": {"n":3061,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"단감","en":"Sweet persimmon"},
+  "cy_shadow.d6": {"n":3062,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"포도","en":"Grapes"},
+  "cy_shadow.d9": {"n":3063,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"복숭아","en":"Peach"},
+  "cy_shadow.n5": {"n":3064,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"단감은 청양 특산물이 아니에요","en":"Sweet persimmons are not a Cheongyang specialty"},
+  "cy_shadow.n6": {"n":3065,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"포도는 청양 특산물이 아니에요","en":"Grapes are not a Cheongyang specialty"},
+  "cy_shadow.n7": {"n":3066,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"귤은 청양 특산물이 아니에요","en":"Tangerines are not a Cheongyang specialty"},
+  "cy_shadow.n8": {"n":3067,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"배는 청양 특산물이 아니에요","en":"Pears are not a Cheongyang specialty"},
+  "cy_shadow.n9": {"n":3068,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"복숭아는 청양 특산물이 아니에요","en":"Peaches are not a Cheongyang specialty"},
+  "hidden.scene1b": {"n":3069,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 한낮","en":"Kkotji at midday"},
+  "hidden.scene2b": {"n":3070,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 노을","en":"Kkotji at sunset"},
+  "hidden.scene3b": {"n":3071,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 달밤","en":"Kkotji on a moonlit night"}
 };

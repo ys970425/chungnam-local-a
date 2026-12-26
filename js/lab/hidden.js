@@ -8,7 +8,7 @@
   "rule": "목록 속 물건을 확대경으로 찾아 세 장을 완성해요!",
   "how": "풍경을 눌러 확대 / 확대한 물건 누르기 / 빈 곳은 시간 차감",
   "fact": "태안 꽃지에는 할미바위와 할아비바위가 있어요.",
-  "icon": "v13_hidden_scene1",
+  "icon": "v16_hidden_1",
   "steps": [
     [
       "tap",
@@ -25,26 +25,28 @@
   ],
   "items": [
     [
-      "v13_hidden_scene1",
-      "꽃지아침"
+      "v16_hidden_1",
+      "꽃지 한낮"
     ],
     [
-      "v13_hidden_scene2",
-      "꽃지한낮"
+      "v16_hidden_2",
+      "꽃지 노을"
     ],
     [
-      "v13_hidden_scene3",
-      "꽃지노을"
+      "v16_hidden_3",
+      "꽃지 달밤"
     ]
   ]
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"hidden_scene1":[1,"꽃지아침"],"hidden_scene2":[1,"꽃지한낮"],"hidden_scene3":[1,"꽃지노을"],"hidden_items":[10,"물건"],"hidden_lens":[1,"확대경"]};
+  const sheets={"hidden_scene1":[1,"꽃지 한낮"],"hidden_scene2":[1,"꽃지 노을"],"hidden_scene3":[1,"꽃지 달밤"],"hidden_items":[10,"물건"],"hidden_lens":[1,"확대경"]};
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+  // 12-26: 사진 세 장 = v16_hidden_1(맑은 낮)·2(노을)·3(달밤). 없으면 예전 v13 그림
+  function SCENE(name){const m=/^hidden_scene(\d)$/.exec(name);return m&&window.ASSET_MANIFEST["v16_hidden_"+m[1]]?"v16_hidden_"+m[1]:null;}
   function art(v,name,x,y,w,h,index=0,alpha=1){
-    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
+    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=SCENE(name)||(al?al[0]:"v13_"+name);   // 12-25 alias13.js · 12-26 사진 세 장은 v16_hidden_1~3
     const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
     c.save();c.globalAlpha=alpha;
     if(im && im.ok){
@@ -61,7 +63,7 @@
     }
     c.restore();
   }
-  L.playfield("hidden",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
+  L.playfield("hidden",card,Object.keys(sheets).map(s=>SCENE(s)||"v13_"+s).join(" "),function(lv,rng){
     const g={t:0};
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
@@ -87,11 +89,11 @@
     /* 12-25 [22] 사진(v13_hidden_scene1~3)에는 목록의 물건 10가지가 이미 크게 그려져 있음 → 그 자리를 정답으로(따로 붙이는 스티커 없음).
        자리 = 사진 그림(1672×940)에서 물건 가운데를 재어 판 좌표(900×506)로 바꾼 것. 0 조개 1 불가사리 2 밀짚모자 3 양동이 4 게 5 병 6 수박 7 선글라스 8 운동화 9 사진기 */
     const SPOT=[
-      [[128,371],[222,391],[598,335],[451,338],[467,423],[705,433],[832,259],[683,353],[189,462],[770,260]],
-      [[183,377],[256,420],[737,366],[394,358],[536,326],[623,353],[840,234],[700,421],[164,441],[832,396]],
-      [[269,435],[360,444],[145,323],[358,380],[565,431],[767,425],[73,345],[207,345],[143,442],[241,318]]
+      [[355,294],[556,289],[772,158],[195,360],[462,405],[751,217],[90,241],[746,304],[67,449],[849,207]],   // 12-26 v16_hidden_1~3
+      [[318,349],[667,306],[825,129],[155,355],[477,438],[840,248],[829,414],[129,277],[155,457],[536,244]],
+      [[100,435],[641,355],[759,163],[165,294],[393,444],[840,264],[597,245],[139,111],[746,426],[251,266]]
     ];
-    const inPhoto=()=>!!window.ASSET_MANIFEST["v13_hidden_scene"+(round+1)];
+    const inPhoto=()=>!!(SCENE("hidden_scene"+(round+1))||window.ASSET_MANIFEST["v13_hidden_scene"+(round+1)]);
     function setup(){
       const n=4+lv*2+round,offset=Math.floor(10*rng());
       if(inPhoto()){   // 사진에 그려진 물건 가운데 n가지(겹치지 않게 섞어서)
@@ -139,9 +141,9 @@
     function icon(v,id,x,y,d){
       // 12-26 선생님 의견: 위 목록 그림 = 지금 사진에서 그 물건 자리를 가운데로 104×104(판 좌표) 오린 것. 사진 밖이면 안쪽으로 밂. 초급~고급 모두 같음
       if(inPhoto()){
-        const ph=K.image("v13_hidden_scene"+(round+1));
+        const ph=K.image(SCENE("hidden_scene"+(round+1))||"v13_hidden_scene"+(round+1));
         if(ph?.ok){
-          const sx=ph.width/900,sy=ph.height/506,S=104;
+          const sx=ph.width/900,sy=ph.height/506,S=72;   // 12-26 새 사진은 물건이 작아 72
           const cx=clamp(SPOT[round][id][0]-S/2,0,900-S),cy=clamp(SPOT[round][id][1]-S/2,0,506-S);
           v.c.drawImage(ph,cx*sx,cy*sy,S*sx,S*sy,x-d/2,y-d/2,d,d);return;
         }
