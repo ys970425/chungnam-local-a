@@ -1083,6 +1083,13 @@ body:has(.panel.play) { overflow-x: hidden; }
   }
   /* 12-26 [39]: 판 맨 위 점수 줄(캔버스 HUD 띠) 아래로 내림 — 기억왕·철새·낚시에서 점수 줄 앞부분을 가렸음 */
   body.v10 .panel.play:not(.top-stack) .play-top .play-say { top: calc(100% + 12px + max(64px, 7.4vh)); padding: 6px 14px; z-index: 2; }
+  /* 12-26 [3]: 판 왼쪽에 있으면 게임이 점수 줄 바로 아래 가운데에 쓰는 첫 글(연잎·달리기·논산 길 잇기 등)의 앞부분과 겹쳤음
+     → 판 가운데에 넓게 놓아 3초 동안은 그 글을 통째로 덮음(같은 안내라 내용은 안 빠짐). 3초 뒤 사라지면 게임 글이 그대로 보임 */
+  body.v10 .panel.play:not(.top-stack) .play-top .play-say.say-first {
+    left: calc(50vw - 8px); transform: translateX(-50%); width: min(860px, 80vw); max-width: none; box-sizing: border-box; text-align: center;
+    top: calc(100% + 4px + max(64px, 7.4vh)); min-height: max(104px, 13.5vh); padding: 10px 22px; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
   body.v10 .panel.play.top-stack .play-say.say-new { animation: sayOut3 3.3s forwards; }
 }
 @keyframes sayOut3 { 0%, 90% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }

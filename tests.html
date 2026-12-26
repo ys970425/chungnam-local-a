@@ -28,6 +28,7 @@
 <script src="data/missions.js"></script>
 <script src="data/missions_v13.js"></script>
 <script src="data/regions_draft.js"></script>
+<script src="data/i18n_en.js"></script><!-- 12-26: 힌트 영어 줄 검사용(번역기 js/i18n.js 는 안 불러옴 → 이 페이지 글은 그대로) -->
 <script src="assets/map/chungnam_map.js"></script>
 <script src="assets/img/manifest.js"></script>
 <script src="js/common.js"></script>
@@ -610,6 +611,40 @@
       });
       noHint.push(rid + " " + cnt);
     });
+    // 판 속 우물 문제(js/lab/fort.js 등, LabKit.quizBank): 보기 a 의 맨 앞이 정답
+    var bank = (window.LabKit && LabKit.quizBank) || {}, bankN = 0;
+    Object.keys(bank).forEach(function (g) {
+      var cnt = 0;
+      bank[g].forEach(function (q, j) {
+        bankN++;
+        var h = typeof q.hint === "string" ? q.hint.replace(/\s+/g, " ").trim() : "";
+        if (!h) { cnt++; return; }
+        withHint++;
+        var ans = String(q.a[0] || "").replace(/\s+/g, " ").trim();
+        if (ans && h.indexOf(ans) >= 0) leak.push(g + " 우물 " + (j + 1) + ": " + ans);
+      });
+      noHint.push(g + "(판 속) " + cnt);
+    });
+    add("힌트", "판 속 우물 문제도 힌트 검사에 들어감(LabKit.quizBank)", bankN > 0 && !!bank.fort, Object.keys(bank).join(",") + " " + bankN + "문제");
+    // 12-26 사용자: 천안·아산은 힌트를 다 넣음 → 힌트 없는 문제 0개
+    ["cheonan", "asan"].forEach(function (rid) {
+      var miss = [];
+      (MIS[rid].rounds || []).forEach(function (rd, k) {
+        [rd.quiz].concat(rd.quizAlt || []).forEach(function (q, j) { if (q && !(typeof q.hint === "string" && q.hint.trim())) miss.push((k + 1) + "판 " + (j ? "alt" + j : "main")); });
+      });
+      add("힌트", rid + ": 힌트 없는 문제 0개", miss.length === 0, miss.join(", ") || "모두 있음");
+    });
+    // 힌트 영어: 힌트가 있는 지역 퀴즈는 영어 줄도 있어야 함(i18n 사전에 같은 한국어)
+    (function () {
+      var cat = window.I18N_EN || {}, have = {}, noEn = [];
+      Object.keys(cat).forEach(function (k) { var r = cat[k]; if (r && r.ko && r.en) have[r.ko.replace(/\s+/g, " ").trim()] = 1; });
+      Object.keys(MIS).forEach(function (rid) {
+        (MIS[rid].rounds || []).forEach(function (rd) {
+          [rd.quiz].concat(rd.quizAlt || []).forEach(function (q) { if (q && q.hint && !have[q.hint.replace(/\s+/g, " ").trim()]) noEn.push(rid + ": " + q.hint); });
+        });
+      });
+      add("힌트", "힌트 문장마다 영어 줄이 있음", noEn.length === 0, noEn.join(" / ") || "모두 있음");
+    })();
     add("힌트", "힌트 글에 정답 보기가 그대로 들어 있지 않음(힌트 " + withHint + "개)", leak.length === 0, leak.join(" / ") || "없음");
     add("힌트", "힌트가 없는 문제 수(지역별 · 지금은 실패로 치지 않음)", true, noHint.join(", "));
   })();

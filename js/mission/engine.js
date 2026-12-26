@@ -332,7 +332,8 @@
       var toastBox = el("div", { class: "toast", "aria-live": "polite" });
 
       // 9차 [1]: 판 이름·안내 말·점수·일시정지를 한 줄로(판이 화면을 더 차지하게). 토끼 그림은 설명 화면에서만
-      bubble.className = "bubble play-say say-new";
+      bubble.className = "bubble play-say say-new say-first";   // 12-26: say-first = 판 시작 안내(처음 1초 안의 말). 판 가운데에 크게(css). 그 뒤의 말은 예전처럼 왼쪽 위
+      var sayStart = Date.now();
       panel.appendChild(el("div", { class: "play-top" }, [
         el("span", { class: "round-no", text: mission.lab ? "실험" : (i + 1) + " / " + mission.rounds.length + "판" }),
         el("h2", { text: round.title }),
@@ -365,6 +366,7 @@
         labGame: round.template.indexOf("lab_") === 0, area: area, region: region, img: U.img, el: el,
         say: function (text, pose) {
           bubble.textContent = window.MissionKit && MissionKit.sub ? MissionKit.sub(text) : text;
+          if (Date.now() - sayStart > 1000) bubble.classList.remove("say-first");
           bubble.classList.remove("say-new"); void bubble.offsetWidth; bubble.classList.add("say-new");   // 10차 [6]: 새 말은 잠깐 다 보여 주고 사라짐(css)
           if (pose) { guidePic.innerHTML = ""; guidePic.appendChild(U.img(heroPose(pose), "안내 토끼")); }
         },
