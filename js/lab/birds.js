@@ -137,13 +137,15 @@
       const e=events[index];
       if(e&&g.t>=e.at){
         index++;bias=(rng()-.5)*.235;
-        const gap=Math.abs(y-yAt(e,e.at));
+        const eventY=yAt(e,e.at),gap=Math.abs(y-eventY);
+        if(!e.type&&gap<D.gap[lv]){
+          e.joined=true;
+          joining={t:g.t,y:eventY};
+        }
         if(!e.type){
           if(gap<D.gap[lv]){
             count++;chain++;flash=.7;sound("coin");
             if(chain%3===0){boost=2.4;sound("whoosh");}
-            e.joined=true;
-            joining={t:g.t,y:yAt(e,e.at)};
           }else{chain=0;g.dbg.miss.push(Math.round(g.t)+":"+gap.toFixed(2));}
         }else if(gap<.142){
           chain=0;count=Math.max(0,count-1);sound("miss");g.dbg.hit.push(Math.round(g.t)+":t"+e.type);g.hitAt=g.t;
