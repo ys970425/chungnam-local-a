@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"soko_floor":[2,"바닥"],"soko_box":[4,"상자"],"soko_goal":[4,"주문"],"soko_player":[4,"배달원"]};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let restartPressed=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
@@ -115,7 +114,7 @@
     ];
     // 12-25 밤: 난이도마다 5판(뒤로 갈수록 어려움). 5판을 다 깨면 시간이 남아도 바로 클리어
     const set=LEVELS[lv],goal=set.length,limit=[150,165,180][lv];
-    let done=0,n,map,solution,boxes,targets,player,history,stage,anim=0,stepNo=0,rest=.4,prev=-1,repeat=0,delay=0;
+    let done=0,n,map,solution,boxes,targets,player,history,stage,anim=0,stepNo=0,rest=.4,prev=-1,repeat=0,delay=0,blockedUntil=0;
     function reset(){
       stage=Math.min(done,goal-1);
       [map,solution]=set[stage];n=Math.sqrt(map.length);
@@ -124,27 +123,34 @@
       for(const c of "abcd")if(map.includes(c)){
         boxes.push(map.indexOf(c));targets.push(map.indexOf(c.toUpperCase()));
       }
-      anim=0;
+      anim=0;blockedUntil=0;
     }
     reset();
     function move(i){
       if(i===4){reset();stepNo=0;sound("tap");return;}   // 처음부터(이 판 전체를 처음 자리로)
       const d=[-1,1,-n,n][i],p=player+d,j=boxes.indexOf(p);
       function valid(a,b){return map[b] && map[b]!=="#" && Math.abs(a%n-b%n)<=1;}
-      if(!valid(player,p)||j>=0&&(!valid(p,p+d)||boxes.includes(p+d)))return;
+      if(!valid(player,p)||j>=0&&(!valid(p,p+d)||boxes.includes(p+d))){
+        if(g.t>=blockedUntil){blockedUntil=g.t+.3;sound("miss");}
+        return;
+      }
       history.push([player,boxes.slice()]);
       if(j>=0){boxes[j]+=d;sound(boxes[j]===targets[j]?"coin":"hit");}
-      player=p;anim=1;
+      player=p;anim=1;blockedUntil=0;
     }
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;anim=clamp(anim-dt*9);
       if(g.t>=limit)return finish(done>=goal,done/goal,done+"판 배송 완료!");
-      if((delay-=dt)>0)return;
+      if((delay-=dt)>0){restartPressed=false;return;}
       const dir=k.x<0?0:k.x>0?1:k.y<0?2:k.y>0?3:-1;
       let i=k.action;
-      if(k.click?.y>H*.84)i=Math.min(4,Math.floor(k.click.x/180));
-      if(pulse.delete("KeyZ")||pulse.delete("KeyR"))i=4;
-      if(dir>=0&&(dir!==prev||g.t>=repeat)){i=dir;repeat=g.t+(prev===dir?.15:.27);}
+      const p=k.click;
+      if(p&&p.y>=H*.8585&&p.y<=H*.9815&&p.x>=0&&p.x<900&&Math.abs(p.x%180-90)<=85)i=Math.floor(p.x/180);
+      if(restartPressed)i=4;
+      restartPressed=false;
+      if(i===4){move(i);prev=dir;repeat=Infinity;return;}
+      if(i===undefined&&dir>=0&&(dir!==prev||g.t>=repeat)){i=dir;repeat=g.t+(prev===dir?.15:.27);}
       prev=dir;
       if(i!==undefined)move(i);
       if(boxes.every((p,j)=>p===targets[j])){
@@ -185,6 +191,7 @@
       const last=history.at(-1);
       boxes.forEach((p,i)=>piece("soko_box",p,i,last?.[1][i]??p));
       piece("soko_player",player,Math.floor(g.t*6)%4,last?.[0]??player);
+      if(g.t<blockedUntil)v.label("×",X(player),Y(player)+u*.3,Math.min(36,u*.35),"#ffb48d");
       const inPlace=boxes.filter((p,j)=>p===targets[j]).length;
       v.hud((stage+1)+"/"+goal+"판   ·   배달 완료 "+inPlace+"/"+boxes.length+"   ·   "+Math.ceil(limit-g.t)+"초");
       ["←","→","↑","↓","처음부터"].forEach((s,i)=>button(v,i*180+90,H*.92,170,H*.123,s,i===4));
@@ -194,24 +201,40 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_sokoban;
   MissionTemplates.lab_sokoban=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointermove=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;restartPressed=false;
+      cancel.call(canvas);
+      ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].forEach(key=>document.dispatchEvent(new KeyboardEvent("keyup",{key,code:key})));
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+      if(!K.paused&&!document.hidden&&!e.repeat&&(e.code==="KeyR"||e.code==="KeyZ")){
+        e.preventDefault();restartPressed=true;
+      }
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };

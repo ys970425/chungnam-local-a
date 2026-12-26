@@ -13,6 +13,8 @@
   const ITEMS = [["v13_fish_bobber", "찌"], ["v13_fish_rod", "낚싯대"], ["v13_fish_species", "물고기"]];
   const NEW = {bg:1,rabbit:8,bobber:4,reel:4,ring:2,bar:1,fx:4};
   const OLD = {bg:1,bobber:4,rod:3,species:5,shadow:5,fx:1};
+  const ROD_TIPS = [[.92,.25],[.14,.45],[.98,.30],[.92,.31],[.93,.24],[.96,.30],[.93,.02],[.96,.10]];
+  const FLOAT_SPRITES = [[.50,.02,.825],[.65,.02,.83],[.49,.19,.74],[.81,.04,.50]];
   const assets = Object.keys(NEW).map(id => "v16_fish_" + id)
     .concat(Object.keys(OLD).map(id => "v13_fish_" + id), ["v10_cr_rabbit_right"]);
   let inputForRound = null;
@@ -26,9 +28,9 @@
     return im && im.ok ? im : null;
   }
   function frame(v, im, count, index, x, y, w, h, alpha = 1) {
-    const sw = im.width/count, inset = count > 1 ? 1 : 0;
+    const sw = im.width/count;
     v.c.save(); v.c.globalAlpha = alpha; v.c.imageSmoothingEnabled = sw > w;
-    v.c.drawImage(im, sw*(index%count)+inset, 0, sw-2*inset, im.height, x-w/2,y-h/2,w,h);
+    v.c.drawImage(im, sw*(index%count), 0, sw, im.height, x-w/2,y-h/2,w,h);
     v.c.restore();
   }
   function art(v, name, index, x, y, w, h, alpha) {
@@ -136,14 +138,14 @@
       return {};
     };
 
-    function drawReel(v,x,y) {
+    function drawReel(v,x,y,w) {
       const i = Math.floor(reel)%4;
-      if (art(v,"reel",i,x,y,57,57)) return;
+      if (art(v,"reel",i,x,y,w,w*300/304)) return;
       const rod = image("v13_fish_rod");
       if (!rod) return;
-      const f = [0,1,2,1][i], w = rod.width/3;
+      const f = [0,1,2,1][i], sourceWidth = rod.width/3;
       const left = [.405,.324,.25][f];
-      v.c.drawImage(rod,w*(f+left),rod.height*.69,w*.29,rod.height*.255,x-20,y-17,43,37);
+      v.c.drawImage(rod,sourceWidth*(f+left),rod.height*.69,sourceWidth*.29,rod.height*.255,x-20,y-17,43,37);
     }
     function drawRing(v,x,y,ry) {
       const c = v.c;
@@ -156,54 +158,82 @@
       c.restore();
     }
     function drawLift(v) {
-      const x=235,w=540,y=v.h*.70,h=Math.min(59,v.h*.08);
-      if (!art(v,"bar",0,x+w/2,y,w+14,h+12)) v.box(x-6,y-h/2-6,w+12,h+12,"#172935");
-      v.box(x,y-h/2,w,h,"#86554a");
+      const im=image("v16_fish_bar"), width=660, height=width*240/1580, centerY=v.h*.70;
+      const x=im?450-width/2+width*140/1580:180, w=im?width*1300/1580:540;
+      const h=im?height*142/240:Math.min(59,v.h*.08), y=im?centerY-height*.018:centerY;
+      if (!im) v.box(x-6,y-h/2-6,w+12,h+12,"#172935");
+      v.box(x,y-h/2,w,h,"#633c31");
       v.box(x+w*(1-windowWidth)/2,y-h/2,w*windowWidth,h,"#f3ca61");
       v.box(x+w*(1-centerWidth)/2,y-h/2,w*centerWidth,h,"#72d895");
-      v.box(x+w*needle()-3,y-h/2-7,6,h+14,"#ffffff");
+      const mark=clamp(x+w*needle()-3,x,x+w-6);
+      v.box(mark,y-h/2,6,h,"#fff");
+      if (im) frame(v,im,1,0,450,centerY,width,height);
     }
     g.draw = function (v) {
       live = true;
-      const H = v.h, c = v.c, water = H*.515, farX = 767, nearX = 404;
+      const H = v.h, c = v.c, farX = 767, nearX = 404;
       const large = H > 950, z = large ? 1.23 : 1, size = large ? 30 : 24;
       const freshBg = image("v16_fish_bg"), oldBg = image("v13_fish_bg");
       if (freshBg || oldBg) frame(v,freshBg || oldBg,1,0,450,H/2,900,H);
       else v.box(0,0,900,H,"#23676d");
-      const handX = freshBg ? 245 : 205, handY = freshBg ? H*.36 : H*.343;
-      const tipX = freshBg ? 387 : 392, tipY = freshBg ? H*.21 : H*.195;
+      const water=H*(freshBg ? .50 : .515), rabbitHeight=Math.min(H*.34,296), rabbitWidth=rabbitHeight*228/300;
+      const rabbitX=180, rabbitTop=H*.43-rabbitHeight;
+      const pose=phase==="cast"?age<WINDUP?1:2:phase==="dip"?3:
+        phase==="reel"?4+Math.floor(reel)%2:phase==="lift"?6:phase==="land"?age<.52?6:7:0;
+      const rabbitArt=freshBg && image("v16_fish_rabbit");
+      const [tipU,tipV]=ROD_TIPS[pose];
+      const tipX=rabbitArt ? rabbitX+(tipU-.5)*rabbitWidth : 392;
+      const tipY=rabbitArt ? rabbitTop+tipV*rabbitHeight : H*.195;
+      const handX=rabbitArt ? rabbitX+(pose===5?.21:.18)*rabbitWidth : 205;
+      const handY=rabbitArt ? rabbitTop+rabbitHeight*.64 : H*.343;
       if (freshBg) {
-        const pose = phase === "cast" ? age < WINDUP ? 1 : 2 : phase === "dip" ? 3 :
-          phase === "reel" ? 4+Math.floor(reel)%2 : phase === "lift" ? 6 : phase === "land" ? age < .52 ? 6 : 7 : 0;
-        if (!art(v,"rabbit",pose,169,H*.285,213,H*.33)) {
+        if (rabbitArt) frame(v,rabbitArt,8,pose,rabbitX,rabbitTop+rabbitHeight/2,rabbitWidth,rabbitHeight);
+        else {
           const rabbit=image("v10_cr_rabbit_right");
-          if (rabbit) frame(v,rabbit,1,0,169,H*.285,118,H*.25);
+          if (rabbit) frame(v,rabbit,1,0,rabbitX,H*.43-rabbitHeight/2,rabbitWidth,rabbitHeight);
         }
       }
       function line(x,y,thisTipX=tipX,thisTipY=tipY,slack=0) {
         c.save(); c.strokeStyle="#fff4da"; c.lineWidth=slack?2:3; c.beginPath(); c.moveTo(thisTipX,thisTipY);
         c.quadraticCurveTo((thisTipX+x)/2,(thisTipY+y)/2+slack,x,y); c.stroke(); c.restore();
       }
-      if (phase === "cast") {
+      function drawFloat(index,x,y,slack) {
+        const im=image("v16_fish_bobber"), w=63, h=w*260/184;
+        if (im) {
+          const [u,tie,level]=FLOAT_SPRITES[index], top=y-level*h;
+          line(x+(u-.5)*w,top+tie*h,tipX,tipY,slack);
+          frame(v,im,4,index,x,top+h/2,w,h);
+        } else {
+          line(x,y,tipX,tipY,slack);
+          art(v,"bobber",index,x,y,index===3?49:62,index===3?53:67);
+        }
+      }
+      if (phase === "ready" && rabbitArt) {
+        drawFloat(3,tipX+12,tipY+50,5);
+      } else if (phase === "cast") {
         const p=clamp((age-WINDUP)/(CAST-WINDUP)), wind=clamp(age/WINDUP);
         const bx=mix(tipX,farX,p), by=mix(tipY,water,p)-H*.17*4*p*(1-p);
-        line(bx,by,tipX-58*Math.sin(wind*Math.PI)*(1-p),tipY-H*.04*Math.sin(wind*Math.PI),12*p);
-        art(v,"bobber",3,bx,by,49,53);
+        if (image("v16_fish_bobber")) drawFloat(3,bx,by+52*(1-p),12*p);
+        else {
+          line(bx,by,rabbitArt?tipX:tipX-58*Math.sin(wind*Math.PI)*(1-p),rabbitArt?tipY:tipY-H*.04*Math.sin(wind*Math.PI),12*p);
+          art(v,"bobber",3,bx,by,49,53);
+        }
       } else if (phase === "wait" || phase === "dip") {
         const dip=phase==="dip", fake=!dip&&[.34,.69].some(f=>Math.abs(age-bite*f)<.20);
-        const bx=farX+(fake?6*Math.sin(age*30):0), by=water+(dip?24:fake?8:0);
-        line(bx,by,tipX,tipY,dip?0:22);
-        art(v,"bobber",dip?2:fake?1:0,bx,by,62,67);
+        const bx=farX+(fake?6*Math.sin(age*30):0);
+        const by=water+(image("v16_fish_bobber")?0:dip?24:fake?8:0);
+        drawFloat(dip?2:fake?1:0,bx,by,dip?0:22);
         if (!dip) art(v,"shadow",kind,mix(865,farX,clamp(age/bite)),water+66+7*Math.sin(age*4),114,59,.6);
-        if (dip || age<.25 || fake) art(v,"fx",dip?1:2,bx,water+12,82,71,.78);
+        if (dip && age<.24) art(v,"fx",0,bx+32,water-19,70,59,.85);
+        if (!dip && age<.25) art(v,"fx",1,bx,water-17+age*50,89,75,1-age*3);
       } else if (phase === "reel" || phase === "lift") {
         const x = distance <= START_DISTANCE ? mix(nearX,farX,distance/START_DISTANCE) :
           mix(farX,812,clamp((distance-START_DISTANCE)/(BREAK_DISTANCE-START_DISTANCE)));
         const depth=H*.29, base=H*.84, fy=base-fish*depth, ry=base-ring*depth;
         line(x,fy,tipX,tipY,phase==="reel"&&!inside?57:0);
-        drawReel(v,handX,handY);
-        if (phase==="reel") drawRing(v,x,ry,Math.max(28,depth*radius));
+        drawReel(v,handX,handY,rabbitWidth*.26);
         art(v,"species",kind,x,fy,111,64);
+        if (phase==="reel") drawRing(v,x,ry,Math.max(28,depth*radius));
         panel(v,tr("여기까지!","Reel in here!"),nearX-109,H*.625,large?28:23);
         if (phase==="lift") drawLift(v);
         else {
@@ -213,8 +243,12 @@
       } else if (phase === "land") {
         const p=clamp(age/.95), x=mix(nearX,306,p), y=mix(water,H*.27,p)-H*.19*4*p*(1-p);
         if (age<.63) art(v,"fx",1,nearX,water+20,137+age*40,102,1-age);
+        if (age>.32 && age<.95 && image("v16_fish_fx")) {
+          art(v,"fx",2,nearX,water-6,112+age*49,92,1-age);
+        }
+        if (rabbitArt && age<.87) line(x-40,y,tipX,tipY,8);
         art(v,"species",kind,x,y,154,95,1-.72*clamp((age-.87)/.5));
-        if (trophy) art(v,"fx",3,x+80,y-42,65,65,.76);
+        if (trophy) art(v,"fx",3,x+80,y-42,76,64,.92);
       }
       v.hud(tr("도감 ","Journal ")+total+" / "+goal+"    ·    "+Math.max(0,Math.ceil(LIMIT-g.t))+tr("초","s"));
       book.forEach((n,i)=>{

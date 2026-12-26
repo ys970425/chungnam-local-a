@@ -834,6 +834,22 @@ window.ASSET_MANIFEST = {
   "v14_run_reeds": "assets/img/v14/run_reeds.png",
   "v14_run_village": "assets/img/v14/run_village.png",
   "v14_samgeori": "assets/img/v14/samgeori.png",
+  /* ---------- v16 (assets/img/v16, 12-26) ---------- */
+  "v16_fish_bar": "assets/img/v16/fish_bar.png",
+  "v16_fish_bg": "assets/img/v16/fish_bg.png",
+  "v16_fish_bobber": "assets/img/v16/fish_bobber.png",
+  "v16_fish_fx": "assets/img/v16/fish_fx.png",
+  "v16_fish_rabbit": "assets/img/v16/fish_rabbit.png",
+  "v16_fish_reel": "assets/img/v16/fish_reel.png",
+  "v16_fish_ring": "assets/img/v16/fish_ring.png",
+  "v16_fruit_grape": "assets/img/v16/fruit_grape.png",
+  "v16_fruit_peach": "assets/img/v16/fruit_peach.png",
+  "v16_fruit_pear": "assets/img/v16/fruit_pear.png",
+  "v16_fruit_persimmon": "assets/img/v16/fruit_persimmon.png",
+  "v16_fruit_tangerine": "assets/img/v16/fruit_tangerine.png",
+  "v16_hidden_1": "assets/img/v16/hidden_1.png",
+  "v16_hidden_2": "assets/img/v16/hidden_2.png",
+  "v16_hidden_3": "assets/img/v16/hidden_3.png",
   /* ---------- 예전 그림 ---------- */
   "guide_idle": "assets/img/gpt/guide_idle.png",  // S01
   "guide_wave": "assets/img/gpt/guide_wave.png",  // S01
