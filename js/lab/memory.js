@@ -40,8 +40,6 @@
   const BACK=12,FRONTS=12;
   // 닮은 짝(초급에는 한 판에 같이 나오지 않게): 소라 1·5, 문어 2·10, 게 4·9 (앞면 칸 번호)
   const LOOK={1:"a",5:"a",2:"b",10:"b",4:"c",9:"c"};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   const ALT={"memory_bg":function(v,x,y,w,h){const c=v.c,gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"#3f7f8f");gr.addColorStop(1,"#7a6448");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);},"memory_tide":function(v,x,y,w,h,alpha){const c=v.c;c.save();c.globalAlpha=.78*alpha;c.fillStyle="#2f86b8";c.fillRect(x-w/2,y-h/2,w,h);c.globalAlpha=alpha;c.fillStyle="#d8f1ff";c.fillRect(x-w/2,y-h/2,w,6);c.restore();},"memory_cards:0":"v12_mud_crab","memory_cards:1":"v12_mud_kijogae","memory_cards:2":"v12_mud_shells","memory_cards:3":"v12_mud_gim","memory_cards:4":"v12_mud_gim_bundle","memory_cards:5":"v10_sea_gull_1","memory_cards:6":"v10_sea_fish","memory_cards:7":"v10_sea_sailboat","memory_cards:8":"v10_sea_fishboat","memory_cards:9":"jellyfish"};
   // 12-25 [23]: v13 그림이 오기 전에는 있는 그림으로(글자 상자 대신). 값 = 그림 ID 또는 [ID, 자를 x, y, 너비, 높이]. null = 그리지 않음(이름 글만)
@@ -117,6 +115,7 @@
       return {x:450+(i%4-1.5)*w,y:h/2+(Math.floor(i/4)+.5-pairs/4)*d,w:w-10,d:d-10};
     }
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;
       if(g.t>=limit){
         if(!tide)sound("splash");
@@ -133,7 +132,9 @@
       }else if(g.t>=preview && k.click){
         const item=deck.find((o,i)=>{
           const {x,y,w,d}=layout(i);
-          return !o.done && o!==first && Math.abs(k.click.x-x)<w/2 && Math.abs(k.click.y-y)<d/2;
+          const face=Math.min(w,d);
+          const square=!!window.ASSET_MANIFEST.v13_memory_cards;
+          return !o.done && o!==first && Math.abs(k.click.x-x)<(square?face:w)/2 && Math.abs(k.click.y-y)<(square?face:d)/2;
         });
         if(item){sound('tap');
           if(first){second=item;delay=first.id===item.id?.48:.94;}
@@ -194,6 +195,11 @@
           else if(o.shade)shade(v,o.id,size);
           else art(v,"memory_cards",0,0,size,size,o.id);
         }
+        if(o===first||o===second){
+          const sw=V13?Math.min(w,d):w,sh=V13?sw:d;
+          c.strokeStyle=second?(first.id===second.id?"#7dffb0":"#ffac87"):"#ffe07a";
+          c.lineWidth=5;c.strokeRect(-sw/2+3,-sh/2+3,sw-6,sh-6);
+        }
         c.restore();
       });
       v.hud("완성 "+round+" / 목표 "+goal+"판    ·    "+found+"/"+pairs+"쌍    ·    "+Math.max(0,Math.ceil(limit-g.t))+"초");
@@ -211,4 +217,38 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
+  const start=MissionTemplates.lab_memory;
+  MissionTemplates.lab_memory=function(api,cfg){
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.onpointermove=null;
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;
+      cancel.call(canvas);
+    }
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
+    }
+    api.cleanup(reset);
+  };
 })(LabKit,MissionKit);

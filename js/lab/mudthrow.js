@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"mud_bg":[1,"축제"],"mud_tgt_gim":[1,"김"],"mud_tgt_kijogae":[1,"키조개"],"mud_tgt_crab":[1,"꽃게"],"mud_tgt_oyster":[1,"굴"],"mud_tgt_octopus":[1,"주꾸미"],"mud_bonus":[1,"풍선"],"mud_arrow":[2,"촉"],"mud_ball":[3,"진흙"],"mud_hand":[3,"손"],"mud_splat":[4,"철퍽"],"mud_star":[1,"별"],"mud_ring":[1,"착지"]};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let held=false, space=false, cancelCharge=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0;   // 12-25 alias13.js
@@ -99,7 +98,8 @@
       g.targets.push({ base:a, d:[0.7,0.3,0.6,0.3,0.7,1][i], phase:rnd()*6.28, id:i, until:0 });
     });
     function angle(o,t) {
-      return o.base + Math.sin(t*speed+o.phase)*(o.id===5 ? 0.49 : o.id===2 ? .32+lv*.05 : D.drift[lv]);
+      const intro=t<10 ? 0.6+0.04*t : 1;
+      return o.base + Math.sin(t*speed+o.phase)*intro*(o.id===5 ? 0.49 : o.id===2 ? .32+lv*.05 : D.drift[lv]);
     }
     g.start=function () {
       if (!g.ball && !g.held && g.t<end) { g.held=true; g.d=0; }
@@ -161,14 +161,18 @@
   }
     const m=sim(lv,Math.floor(rng()*1e7));
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;
       if(!k.auto){
+        if(cancelCharge){
+          cancelCharge=false;m.held=false;m.d=0;m.a=0;
+        }
         // 12-25 밤 [17]: 누른 곳 방향으로 던짐(짧게 톡 눌러도 그 자리 방향). 조준하지 않았으면 정면(던질 때마다 정면으로 돌아옴)
         const aimAt=p=>clamp(Math.atan2((p.x/900-.5)/.82,Math.max(.09,.89-p.y/H)),-1,1);
         if(k.click&&!m.ball&&!m.held)m.a=aimAt(k.click);
         if(held && k.target&&!m.ball)m.a=aimAt(k.target);
         else m.a=clamp(m.a+k.x*dt*1.25,-1,1);
-        if(held||keys.has("Space")||k.click){
+        if(held||space||k.click){
           if(!m.held&&!m.ball)sound("tap");
           m.start();
         }else if(m.held){m.release();m.a=0;sound("whoosh");}
@@ -210,30 +214,48 @@
         v.label(f.hit?"+"+f.pt:f.hint,clamp(p.x*900,100,800),p.y*H-60*r,28,"#fff3a7");
       }
       art(v,"mud_hand",450,H-78+22*(m.held?m.d:0),126,104,m.held?1:b?2:0);
+      if(g.t<10&&!m.held&&!b&&!f)v.label("누른 만큼 멀리",240,H*.89,H>950?29:22);
       v.hud(m.points+" / "+m.need+"점    ·    "+Object.keys(m.bag).length+"/5종    ·    "+Math.ceil(end-m.t)+"초");
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_mudthrow;
   MissionTemplates.lab_mudthrow=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,drag=canvas.onpointermove,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;held=true;
+    };
+    canvas.onpointermove=function(e){if(e.pointerId===owner)drag.call(canvas,e);};
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;held=false;}
+    });
+    function reset(){
+      owner=null;held=false;space=false;cancelCharge=true;
+      cancel.call(canvas);
+      ["ArrowLeft","ArrowRight"].forEach(key=>document.dispatchEvent(new KeyboardEvent("keyup",{key,code:key})));
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+      if(e.type==="keyup"){if(e.code==="Space")space=false;return;}
+      if(e.code==="Space"&&!e.repeat&&!K.paused&&!document.hidden&&e.target.tagName!=="BUTTON"){
+        e.preventDefault();space=true;
+      }
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false],[document,"keyup",key,true]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };

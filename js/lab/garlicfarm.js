@@ -41,8 +41,7 @@
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   // 12-25 밤: v13 그림 도착 — 밭 4(흙·마늘·구멍·돌) · 토끼 8(왼·오·위·아래 각 2) · 그물 주머니 3 · 펼친 그물 4(가운데·가로·세로·끝) · 동물 6(숨음·나옴·잡힘)
   const sheets={"gf_tiles":[4,"밭"],"gf_rabbit":[8,"토끼"],"gf_bomb":[3,"그물"],"gf_blast":[4,"펼침"],"gf_animals":[6,"동물"],"gf_items":[3,"도구"]};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let netPressed=false, cancelRoute=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   // v13 에 없는 칸은 지금 그림 그대로: 짚 더미(흙 위 짚단) · 망가진 밭 · 도구 3종
   const ALT={"gf_items:0":"v12_gf_item_roll","gf_items:1":"v12_gf_item_boots","gf_items:2":"v12_gf_item_nets","ruined":"v12_gf_tile_ruined","hay":"v10_wj_hay"};
@@ -95,7 +94,7 @@
   function valid(a,b){return b>=0 && b<W*7 && dist(a,b)===1;}
   var D=L.D.garlicfarm;
   function sim(lv,seed){
-    var rng=L.rng(seed),spawn=1,think=0;
+    var rng=L.rng(seed),spawn=[2.1,1.6,1.3][lv],think=0;
     var rocks=new Set([20,42,24,38,3,59].slice(0,D.rocks[lv]));
     var shrubs=new Set([2,6,56,60]);
     var crop=new Set();
@@ -177,17 +176,18 @@
     }
     function animalStep(a){
       if(a.caught && g.p===a.p){
-        g.rescued++;g.streak++;sound("coin");return false;
+        g.rescued++;g.streak++;g.feedback={p:a.p,text:"+1",t:g.t};sound("coin");return false;
       }
       if(a.caught)return g.t<a.until;
       if(g.t-a.born<[8,6,4.9][lv]-(a.kind?.6:0))return true;
       const target=Array.from(crop).sort((i,j)=>dist(a.p,i)-dist(a.p,j))[0];
       crop.delete(target);g.ruined.add(target);g.saved=crop.size;g.streak=0;sound("miss");
+      g.feedback={p:target,text:"−1",t:g.t};
       return false;
     }
     g.step=function(dt,dir){
       g.t+=dt;g.cool-=dt;g.rest-=dt;
-      if(g.t>=spawn){spawnAnimal();spawn+=D.interval[lv]+.78;}
+      if(g.t>=spawn){spawnAnimal();spawn+=D.interval[lv]+(g.t<10?1.38:.78);}
       if(g.cool<=0 && g.rest<=0 && dirs[dir]){
         var next=g.p+dirs[dir];
         if(valid(g.p,next)&&!blocked(next)){
@@ -229,7 +229,9 @@
     let target=null;
     const size=()=>Math.min(98,H*.107);
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;
+      if(cancelRoute){cancelRoute=false;target=null;}
       let dir=k.dir||(k.x?(k.x<0?"left":"right"):k.y?(k.y<0?"up":"down"):null);
       const p=k.click,u=size();
       if(dir)target=null;
@@ -237,9 +239,14 @@
         const a=Math.floor((p.x-450)/u+4.5),b=Math.floor((p.y-H*.478)/u+3.5);
         if(a>=0&&a<9&&b>=0&&b<7)target=a+b*9;
       }
-      if(p?.y>H*.86||pulse.delete("Space"))f.place();
+      if((p&&p.y>H*.872&&p.y<H*.98&&Math.abs(p.x-450)<333)||netPressed)f.place();
+      netPressed=false;
       if(f.p===target)target=null;
-      f.step(dt,dir||(target!==null?f.toward(target):null));
+      if(!dir&&target!==null){
+        dir=f.toward(target);
+        if(!dir)target=null;
+      }
+      f.step(dt,dir);
       if(g.t>=75)finish(f.saved>=f.goal,f.saved/24,"지킨 마늘 "+f.saved+"개 · 데려간 동물 "+f.rescued+"마리");
     };
     g.bot=noise=>({dir:f.bot(noise)});
@@ -273,6 +280,10 @@
       const k=clamp(f.cool/f.pace),a=f.from??f.p;
       art(v,"gf_rabbit",X(f.p)*(1-k)+X(a)*k,Y(f.p)*(1-k)+Y(a)*k,u*.91,u*.91,
         Object.keys(dirs).indexOf(f.face)*2+(k>.5?1:0));
+      if(f.feedback&&g.t-f.feedback.t<.75){
+        const q=f.feedback;
+        v.label(q.text,X(q.p),Y(q.p)-u*.48,30,q.text==="+1"?"#fff377":"#ffbf9a");
+      }
       v.hud("마늘 "+f.saved+" / 목표 "+f.goal+"    ·    구조 "+f.rescued+"    ·    "+Math.ceil(75-g.t)+"초");
       button(v,450,H*.926,666,H*.107,(f.msgAt!==undefined&&g.t-f.msgAt<1.2?f.message+"!   ·   ":"")+"그물 놓기   ·   길이 "+f.range+"   /   최대 "+f.max,true);
     };
@@ -280,24 +291,40 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_garlicfarm;
   MissionTemplates.lab_garlicfarm=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.onpointermove=null;
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;netPressed=false;cancelRoute=true;
+      cancel.call(canvas);
+      ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].forEach(key=>document.dispatchEvent(new KeyboardEvent("keyup",{key,code:key})));
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+      if(e.code==="Space"&&!e.repeat&&!K.paused&&!document.hidden&&e.target.tagName!=="BUTTON"){
+        e.preventDefault();netPressed=true;
+      }
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };

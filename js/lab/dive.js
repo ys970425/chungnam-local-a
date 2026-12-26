@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"dive_bg_surface":[1,"수면"],"dive_bg_mid":[1,"물속"],"dive_bg_deep":[1,"바닥"],"dive_life":[5,"생물"],"dive_net":[1,"그물"],"dive_ray":[1,"햇살"],"dive_wave":[1,"물결"],"dive_swim":[4,"잠수부"],"dive_boat":[1,"배"]};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let cancelMotion=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   // 12-25 밤 [18]: v13 잠수 그림이 오기 전에는 있는 그림으로(비율 지켜 칸 안에 맞춤). [그림, 칸 수, 쓸 칸]
   const ALT={dive_boat:["v10_sea_fishboat"],dive_swim:["v10_cr_rabbit_right"],dive_net:["v12_gf_net"],
@@ -116,7 +115,7 @@
     var rng=L.rng(seed),err=L.rng(seed+41),capacity=D.air[lv],wait=0;
     var a={t:0,x:0.35,y:top,   // 33) 시작 자리 = 가운데 왼쪽(배는 오른쪽 x=700)
 vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
-      hazards:[],shells:[],keys:{},cool:0,slow:0,turn:0,schools:[],nextSchool:1.2,fcool:0};
+      hazards:[],shells:[],keys:{},cool:0,slow:0,turn:0,schools:[],nextSchool:[3.8,3.1,2.5][lv],fcool:0};
     for(var i=0;i<5;i++)a.shells.push({x:0.11+i*0.195,ready:0});
     for(i=0;i<D.hazards[lv];i++){
       a.hazards.push({net:i%2===1,y:0.34+0.43*i/(D.hazards[lv]-1),phase:rng()*6.28});
@@ -131,6 +130,7 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
       if(noise)a.target.x+=0.15*(err()-0.5);
     }
     a.step=function(dt,auto){
+      a.recovered=false;
       a.t+=dt; a.slow-=dt; a.cool-=dt;
       if(auto)plan();
       var dx=+!!a.keys.ArrowRight-!!a.keys.ArrowLeft, dy=+!!a.keys.ArrowDown-!!a.keys.ArrowUp;
@@ -166,6 +166,7 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
       }else a.air-=dt;
       if(a.air<=0){
         a.air=capacity; a.bag=0; a.y=top; a.vy=0; a.target=null; a.cool=1;
+        a.vx=0; a.recovered=true;
         a.msg="숨을 고르고 다시!"; a.grade="miss";
       }
       a.shells.forEach(function(o){
@@ -179,18 +180,23 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
     };
     return a;
   }
-    let a,flash=0,face=1;
+    let a,flash=0,face=1,ignoredTarget=null;
     const seed=Math.floor(rng()*1e7);
     g.bot=noise=>({auto:true,noise});
     g.step=function(dt,k){
+      if(g.done)return;
       if(!a)a=game(lv,seed,k.noise);
       g.t+=dt;flash-=dt;
+      if(!k.auto&&cancelMotion){
+        cancelMotion=false;a.vx=a.vy=0;
+      }
       a.keys={ArrowRight:k.x>0,ArrowLeft:k.x<0,ArrowUp:k.y<0,ArrowDown:k.y>0};
-      if(k.target)a.target={x:k.target.x/900,y:k.target.y/H};
+      if(k.target&&k.target!==ignoredTarget)a.target={x:k.target.x/900,y:k.target.y/H};
       else if(!k.auto)a.target=null;
       const n=a.bag,score=a.count,cool=a.cool,fc=a.fcool;
       a.step(dt,k.auto);
-      if(n!==a.bag||score!==a.count||cool<a.cool||fc<a.fcool){
+      if(a.recovered)ignoredTarget=k.target;
+      if(a.recovered||n!==a.bag||score!==a.count||cool<a.cool||fc<a.fcool){
         sound(a.count>score?"coin":a.bag>n?"splash":"miss");flash=.72;
       }
       if(a.count>=a.goal){   // 목표를 채우면 바로 끝: 700점 + 남은 1초마다 10점(최대 1000)
@@ -245,29 +251,44 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
       v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");
       v.box(0,H>950?85:63,900*a.air/D.air[lv],10,a.air<2.6?"#fe9664":"#7ae2e2");
       if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.948,29,"#ffed89");
+      else if(t<10)v.label("바닥에서 잠깐 멈추기",450,H*.948,29,"#ffed89");
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_dive;
   MissionTemplates.lab_dive=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,drag=canvas.onpointermove,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.onpointermove=function(e){if(e.pointerId===owner)drag.call(canvas,e);};
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;cancelMotion=true;
+      cancel.call(canvas);
+      ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].forEach(key=>document.dispatchEvent(new KeyboardEvent("keyup",{key,code:key})));
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };
