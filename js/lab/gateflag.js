@@ -92,7 +92,9 @@
       if (!on) { const p = clamp(time / span); v.box(64, by + bhh + 7, 772, 13 * z, "#2b1a10"); v.box(64, by + bhh + 7, 772 * p, 13 * z, p < 0.3 ? "#ff7d55" : "#7fe3c0"); }
       [[0, 26, "#1f4fa8", "#fff"], [1, 460, "#f4f1e4", "#fff"]].forEach(([i, x, color]) => {
         const upNow = !!(flags & (1 << i)), y = H * 0.83, h = H * 0.145; v.box(x, y, 414, h, color); c.lineWidth = 5; c.strokeStyle = upNow ? "#ffd45e" : "#5b3a1c"; c.strokeRect(x, y, 414, h);
-        v.label((i ? "백기 →" : "← 청기"), x + 207, y + h * 0.36, 34 * z, "#fff3d0"); v.label(upNow ? "눌러서 내리기" : "눌러서 올리기", x + 207, y + h * 0.75, 21 * z, "#fff");
+        c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = i ? "#3a2412" : "#ffffff";   // 흰 단추는 진한 글자(흰 글자는 휴대폰에서 안 보임)
+        c.font = "800 " + 34 * z + "px Pretendard, sans-serif"; c.fillText(i ? "백기 →" : "← 청기", x + 207, y + h * 0.36);
+        c.font = "800 " + 22 * z + "px Pretendard, sans-serif"; c.fillText(upNow ? "눌러서 내리기" : "눌러서 올리기", x + 207, y + h * 0.75);
       });
       v.hud("구령 " + Math.min(round + (rest > 0 ? 0 : 1), total) + " / " + total + "    ·    " + streak + "연속", hp);
     };

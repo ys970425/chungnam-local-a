@@ -34,7 +34,7 @@
     sandwind: { steps: [st("arrows", "네 방향으로 버티기"), st("drag", "가고 싶은 쪽으로 끌기"), st("lr", "바람 반대로 이동")], items: [it("v10_fx_dust", "모래 덩어리"), it("v10_obs_fence", "울타리 안쪽"), it("v10_hand_wind", "바람 주의")] },
     hidden: { steps: [st("tap", "목록 확인"), st("tap", "확대경 켜기"), st("tap", "숨은 물건 선택")], items: [it("v10_sea_gull_1", "갈매기"), it("v12_mud_shells", "조개껍데기"), it("v10_sea_sailboat", "돛단배")] },
     // 12-26: 서천 2판 mosi(카드 순서) → mosirun(모시 배달 리듬 달리기). mosi.js 는 js/lab/_archive
-    mosirun: { steps: [st("tap", "박자에 맞춰 눌러 점프"), st("tap", "하늘에서는 누르는 동안 위로"), st("tap", "부딪히면 그 구간부터 다시")], items: [] },   // v14 그림은 여러 칸이 한 줄이라 작은 그림 칸에 통째로 찌그러져 보여 뺌
+    mosirun: { steps: [st("tap", "박자에 맞춰 눌러 점프"), st("tap", "하늘에서는 누르는 동안 위로"), st("tap", "부딪히면 그 구간부터 다시")], items: [it("v14_ic_runner", "모시 배달 토끼"), it("v14_ic_wheel", "뛰어넘을 것"), it("v14_ic_glider", "모시 천 타기")] },   // v14 그림은 여러 칸이 한 줄이라 작은 그림 칸에 통째로 찌그러져 보여 뺌
     /* 2026-12-22 코덱스 PR #26~#30 게임 */
     fishing: { steps: [st("tap", "쏙 잠기면 누르기"), st("hold", "누르면 팽팽하게"), st("space", "떼면 느슨하게")], items: [it("v10_sea_fish", "관찰 도감"), it("v10_balloon_red", "빨간 찌"), it("v10_cr_splash", "깊은 입질")] },
     tilt: { steps: [st("arrows", "판 기울이기"), st("drag", "가운데에서 끌기"), st("tap", "떼면 감속")], items: [it("v10_wj_gem", "소금 결정"), it("v10_obs_puddle", "물 조심"), it("asan_bucket", "목표 통")] },
@@ -50,10 +50,10 @@
     /* 2026-12-25 코덱스 PR #40·#46~#48 게임(설명 단계는 각 게임 카드와 같음) */
     towerdef: { steps: [st("tap", "아래 도구 고르기"), st("tap", "빈 자리에 놓기 · 다시 눌러 강화"), st("tap", "출발 누르기")], items: [it("v13_td_towers", "허수아비·울타리·물뿌리개"), it("v13_td_animals", "돌려보낼 동물"), it("v13_td_map", "인삼밭 길")] },
     // 12-26: 새 gateflag.js·roast.js 카드와 같게. 그림 칸(items)은 v14 그림이 여러 칸 한 줄이라 작은 칸에 찌그러져 보여 뺌(ferry·mosirun 과 같음)
-    gateflag: { steps: [st("lr", "← 청기 올리고 내리기"), st("lr", "→ 백기 올리고 내리기"), st("tap", "‘말고’와 ‘마!’ 조심하기")], items: [] },
-    roast: { steps: [st("tap", "초록 칸에서 눌러 뒤집고 담기"), st("tap", "주문대로 맛과 포장 고르기"), st("tap", "손님을 눌러 건네기")], items: [] },
+    gateflag: { steps: [st("lr", "← 청기 올리고 내리기"), st("lr", "→ 백기 올리고 내리기"), st("tap", "‘말고’와 ‘마!’ 조심하기")], items: [it("v14_ic_guard", "백제 수문장"), it("v14_ic_soldier", "병사"), it("v14_ic_jinmyosu", "진묘수")] },
+    roast: { steps: [st("tap", "초록 칸에서 눌러 뒤집고 담기"), st("tap", "주문대로 맛과 포장 고르기"), st("tap", "손님을 눌러 건네기")], items: [it("v14_ic_honeynut", "맛"), it("v14_ic_giftbox", "포장"), it("v14_ic_guest", "손님")] },
     // 12-26: 새 ferry.js(누르면 위로 · 가만히 있으면 아래로 · 나무 사이로 지나기) 카드와 같게
-    ferry: { steps: [st("tap", "눌러서 위로 올라가기"), st("tap", "가만히 있으면 아래로"), st("tap", "나무 사이로 지나기")], items: [] }   // v14 그림은 여러 칸이 한 줄이라 작은 그림 칸에 통째로 찌그러져 보여 뺌
+    ferry: { steps: [st("tap", "눌러서 위로 올라가기"), st("tap", "가만히 있으면 아래로"), st("tap", "나무 사이로 지나기")], items: [it("v14_ic_boat", "나룻배"), it("v14_ic_branch", "나무"), it("v14_ic_nut", "알밤")] }   // v14 그림은 여러 칸이 한 줄이라 작은 그림 칸에 통째로 찌그러져 보여 뺌
   };
   /* 먼저 열린 4곳의 틀 */
   var OLD = {

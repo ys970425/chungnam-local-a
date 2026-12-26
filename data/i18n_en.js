@@ -2528,12 +2528,12 @@ window.I18N_EN = {
   "lab.chestnut.L47.2": {"n":370,"file":"js/lab/chestnut.js","source":"L47:32","ko":"알밤 +1","en":"Chestnut +1"},
   "lab.chestnut.L67.1": {"n":1824,"file":"js/lab/chestnut.js","source":"L67:98","ko":"75초","en":"75 s"},
   "lab.chestnut.L77.1": {"n":1825,"file":"js/lab/chestnut.js","source":"L77:71","ko":"나무 흔들기","en":"Shake tree"},
-  "lab.chestnut.L81.1": {"n":1826,"file":"js/lab/chestnut.js","source":"L81:13","ko":"알밤 ","en":"Albam (chestnuts) "},
+  "lab.chestnut.L81.1": {"n":1826,"file":"js/lab/chestnut.js","source":"L81:13","ko":"알밤 ","en":"Chestnut "},
   "lab.chestnut.L81.2": {"n":1827,"file":"js/lab/chestnut.js","source":"L81:26","ko":"개 목표! 스페이스를 꾹 누르다 놓고 ← →로 받아요.","en":"goal! Hold and release Space, then catch with ← →."},
   "lab.chestnut.L89.1": {"n":1241,"file":"js/lab/chestnut.js","source":"L89:47","ko":"great","en":"great"},
   "lab.chestnut.L94.1": {"n":1185,"file":"js/lab/chestnut.js","source":"L94:54","ko":"초","en":"s"},
   "lab.chestnut.L98.1": {"n":339,"file":"js/lab/chestnut.js","source":"L98:18","ko":"공주는 밤(알밤)으로 알려져 있어요.","en":"Gongju is known for its chestnuts (albam)."},
-  "lab.chestnut.L99.1": {"n":1826,"file":"js/lab/chestnut.js","source":"L99:43","ko":"알밤 ","en":"Albam (chestnuts) "},
+  "lab.chestnut.L99.1": {"n":1826,"file":"js/lab/chestnut.js","source":"L99:43","ko":"알밤 ","en":"Chestnut "},
   "lab.chestnut.L99.2": {"n":1078,"file":"js/lab/chestnut.js","source":"L99:57","ko":"개","en":"items"},
   "lab.chestnut.L99.3": {"n":1195,"file":"js/lab/chestnut.js","source":"L99:77","ko":"clear","en":"clear"},
   "lab.chestnut.L99.4": {"n":1126,"file":"js/lab/chestnut.js","source":"L99:85","ko":"good","en":"good"},
@@ -3997,5 +3997,7 @@ window.I18N_EN = {
   "gongju.r2.howto2": {"n":3040,"file":"data/missions_v13.js","source":"12-26","ko":"막대가 노란 칸이나 초록 칸에 올 때 화로를 눌러 뒤집고, 한 번 더 눌러 담아요. 손님이 원하는 맛과 포장을 고른 뒤 손님을 눌러 건네요. 큰 밤은 천천히, 작은 밤은 빨리 익어요.","en":"When the bar reaches the yellow or green zone, tap the stove to flip, then tap again to take out. Pick the flavor and wrapping the customer wants, then tap the customer to hand it over. Big chestnuts cook slowly; small ones cook fast."},
   "gongju.r2.howto2.s1": {"n":3041,"file":"data/missions_v13.js","source":"12-26","ko":"막대가 노란 칸이나 초록 칸에 올 때 화로를 눌러 뒤집고, 한 번 더 눌러 담아요.","en":"When the bar reaches the yellow or green zone, tap the stove to flip, then tap again to take out."},
   "gongju.r2.howto2.s2": {"n":3042,"file":"data/missions_v13.js","source":"12-26","ko":"손님이 원하는 맛과 포장을 고른 뒤 손님을 눌러 건네요.","en":"Pick the flavor and wrapping the customer wants, then tap the customer to hand it over."},
-  "gongju.r2.howto2.s3": {"n":3043,"file":"data/missions_v13.js","source":"12-26","ko":"큰 밤은 천천히, 작은 밤은 빨리 익어요.","en":"Big chestnuts cook slowly; small ones cook fast."}
+  "gongju.r2.howto2.s3": {"n":3043,"file":"data/missions_v13.js","source":"12-26","ko":"큰 밤은 천천히, 작은 밤은 빨리 익어요.","en":"Big chestnuts cook slowly; small ones cook fast."},
+  "items.jinmyosu": {"n":3044,"file":"data/missions_v13.js","source":"12-26","ko":"진묘수","en":"Jinmyosu (stone guardian)"},
+  "items.mosiglide": {"n":3045,"file":"data/missions_v13.js","source":"12-26","ko":"모시 천 타기","en":"Glide on ramie cloth"}
 };

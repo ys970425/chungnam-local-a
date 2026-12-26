@@ -37,6 +37,10 @@ ROWS = [
  ("gongju.r3.howto2.s2", M, "위아래 나무 사이로 지나가요.", "Pass between the trees above and below."),
  ("gongju.r3.howto2.s3", M, "알밤 5개를 모으면 하트가 1개 늘어요.", "Collect 5 chestnuts to get 1 more heart."),
  ("gongju.r3.howto2.s4", M, "끝까지 가면 고마나루에 도착해요!", "Reach the end to arrive at Gomanaru!"),
+ # ---- 12-26 마무리: 새 게임 설명 화면 작은 그림 이름(사용자가 준 영어)
+ ("items.jinmyosu", M, "진묘수", "Jinmyosu (stone guardian)"),
+ ("items.albam", M, "알밤", "Chestnut"),
+ ("items.mosiglide", M, "모시 천 타기", "Glide on ramie cloth"),
  # ---- 천안 1판 snake 윗줄(영어 화면에 한글로 남던 것)
  ("snake.hud.deliv", "js/mission/templates/snake.js", "배달 {n}번", "Deliveries {n}"),
  ("snake.bump.wall", "js/mission/templates/snake.js", "-{n} 벽", "-{n} Wall"),
