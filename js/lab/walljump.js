@@ -191,10 +191,32 @@
     var lv = L.lv(cfg), s = K.stage6(api, { aspect: 1.2, aspectPhone: 1.35, flex: 1.1, flexPhone: 1.35 }), fx = K.fx6(), G = Sim(lv), M = (run.cur = G).M, acc = 0, over = false, cam = 0, T = 0, pool = null, left = DUR, bw = 0.15, botOn = L.bot(), dust = [];   // 자동(시연·확인): 받침에 선 뒤 0.15초에 누름
     var I = L.imgs("wj_block wj_block_moss wj_burr wj_coin wj_gem wj_goal wj_stone wj_tile wj_rabbit_cling wj_rabbit_fall wj_rabbit_hurt wj_rabbit_jump wj_rabbit_stand wj_rabbit_walk_1 wj_rabbit_walk_2 wj_rabbit_walk_3 fx_dust tex_wall tex_wall_moss tex_wall_rough tex_roof_wall wj_slab wj_crenel wj_ladder wj_hay fp_brazier road_flags fp_flag_yellow fp_flag_blue bird_magpie_1 bird_magpie_2 onggi_brown onggi_dark"), SKY = K.sprites(["bg_asan_steam"]);
     s.hudDefs([{ id: "c", icon: "v10_wj_coin", text: "0" }, { id: "g", icon: "v10_wj_gem", text: "0" }, { id: "h", icon: "v10_wj_goal", text: "0%" }]);
-    function press() { if (!over) pool = D.early[lv]; }
-    api.cleanup(K.keys({ " ": press, ArrowUp: press, Enter: press }));
-    K.holdButtons(s.controls, [{ id: "j", label: "뛰기 ▲", cls: "wide" }], function (id, on) { if (on) press(); });
-    s.canvas.style.touchAction = "none"; s.canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); press(); });
+    function press() { if (!over && !K.paused && !document.hidden) pool = D.early[lv]; }
+    function reset() { pool = null; }
+    function pointer(e) {
+      if (e.button !== 0 || (e.pointerType === "touch" && !e.isPrimary)) return;
+      e.preventDefault();
+      press();
+    }
+    function key(e) {
+      if (["Escape", "p", "P", "ㅔ"].includes(e.key)) { reset(); return; }
+      if (![" ", "ArrowUp", "Enter"].includes(e.key) || e.target.closest?.("button,input,select,textarea")) return;
+      e.preventDefault();
+      if (!e.repeat) press();
+    }
+    function pauseButton(e) { if (e.target.closest(".pause-btn, .pause-go")) reset(); }
+    var jump = U.el("button", { type: "button", class: "btn kit-btn wide", text: "뛰기 ▲" });
+    jump.addEventListener("click", function (e) { if (!e.detail) press(); });
+    s.controls.appendChild(jump);
+    s.canvas.style.touchAction = "none";
+    var listeners = [[s.canvas, "pointerdown", pointer], [jump, "pointerdown", pointer],
+      [document, "keydown", key], [document, "click", pauseButton], [window, "blur", reset],
+      [document, "visibilitychange", reset]];
+    listeners.forEach(function (x) { x[0].addEventListener(x[1], x[2], true); });
+    api.cleanup(function () {
+      reset();
+      listeners.forEach(function (x) { x[0].removeEventListener(x[1], x[2], true); });
+    });
     function ts() { return s.W / 9; }
     function sy(y) { return s.H - (y - cam) * ts(); }
     function tick(dt, quiet) {

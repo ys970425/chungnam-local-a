@@ -117,4 +117,30 @@
     next();
     return g;
   });
+  const start = MissionTemplates.lab_ns_lights;
+  MissionTemplates.lab_ns_lights = function (api, cfg) {
+    start(api, cfg);
+    const canvas = api.area.querySelector(".kit-canvas");
+    function ignoreSecondary(event) {
+      if (event.pointerType === "touch" && !event.isPrimary) event.stopImmediatePropagation();
+    }
+    function reset() { canvas.onpointercancel(); }
+    function pauseKey(event) {
+      if (["Escape", "p", "P", "ㅔ"].includes(event.key)) reset();
+    }
+    function pauseButton(event) {
+      if (event.target.closest(".pause-btn, .pause-go")) reset();
+    }
+    const listeners = [
+      [canvas, "pointerdown", ignoreSecondary],
+      [canvas, "pointermove", ignoreSecondary],
+      [canvas, "pointercancel", ignoreSecondary],
+      [document, "keydown", pauseKey],
+      [document, "click", pauseButton],
+      [window, "blur", reset],
+      [document, "visibilitychange", reset]
+    ];
+    listeners.forEach(([node, type, handler]) => node.addEventListener(type, handler, true));
+    api.cleanup(() => listeners.forEach(([node, type, handler]) => node.removeEventListener(type, handler, true)));
+  };
 })();
