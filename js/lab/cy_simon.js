@@ -1,6 +1,7 @@
 /* 청양 2판 — 천장호 소리 기억 (12-23, Claude Code)
    사이먼(소리·빛 따라 하기) 방식: 천장호의 네 소리(물소리·새소리·다리 삐걱·바람)가 차례로 울리면 같은 차례로 누름. 단계마다 하나씩 늘어남.
    초급 3단계(3→5개, 단계마다 다시 듣기 1번) · 중급 4단계(3→6개, 조금 빠름, 다시 듣기 모두 1번) · 고급 5단계(4→8개, 빠름, 다시 듣기 없음)
+   12-26 선생님 의견: 4·5단계(stage 3부터)는 들려줄 때 단추가 반짝이지 않고 소리만(소리를 꺼 두었으면 전처럼 반짝임). 아이가 누를 때는 반짝임
    틀리면 하트 −1 하고 같은 차례를 다시 들려줌. 하트 3개. 소리는 js/sound.js 의 water·bird·creak·wind */
 (function () {
   "use strict";
@@ -14,7 +15,7 @@
   var card = {
     title: "천장호 소리 기억", extraGame: true, soft: "cheongyang", icon: "v13_cy_snd_water",
     rule: "들려준 소리를 같은 차례로 눌러요!",
-    how: "천장호에서 들리는 네 소리(물소리·새소리·다리 삐걱·바람)가 차례로 울리고 단추가 반짝여요. 잘 듣고, 같은 차례로 단추를 눌러요. 단계마다 소리가 하나씩 늘어나요. 틀리면 하트가 하나 줄고 다시 들려줘요.",
+    how: "천장호에서 들리는 네 소리(물소리·새소리·다리 삐걱·바람)가 차례로 울리고 단추가 반짝여요. 잘 듣고, 같은 차례로 단추를 눌러요. 단계마다 소리가 하나씩 늘어나요. 틀리면 하트가 하나 줄고 다시 들려줘요. 4단계부터는 단추가 반짝이지 않고 소리만 들려요.",
     fact: "천장호 출렁다리에는 황룡과 호랑이 이야기가 전해져요.",
     steps: [["tap", "소리를 잘 듣기"], ["tap", "같은 차례로 누르기"], ["tap", "다시 듣기 단추"]],
     items: PADS.map(function (p) { return [p.id, p.name]; })
@@ -33,7 +34,8 @@
     function add() { seq.push(Math.floor(rng() * 4)); }
     for (var i = 0; i < P.start; i++) add();
     function say(t) { msg = t; msgT = 1.8; }
-    function play(i) { lit = i; litT = Math.min(0.5, P.gap * 0.7); L.sfx(PADS[i].snd); }
+    function quiet() { return stage >= 3 && !!(window.Snd && Snd.on && Snd.on()); }   // 소리가 켜져 있을 때만 소리만 들려줌
+    function play(i, q) { if (!q) { lit = i; litT = Math.min(0.5, P.gap * 0.7); } L.sfx(PADS[i].snd); }
     function show(delay) { mode = "show"; mt = delay; showI = 0; pos = 0; }
     function layout() {
       var P2 = h > 950; z = P2 ? 1.45 : 1;
@@ -56,12 +58,12 @@
       if (mode === "show") {
         mt -= dt;
         if (mt <= 0) {
-          if (showI < seq.length) { play(seq[showI]); showI++; mt = P.gap; }
+          if (showI < seq.length) { play(seq[showI], quiet()); showI++; mt = P.gap; }
           else { mode = "input"; pos = 0; say("이제 같은 차례로 눌러요!"); }
         }
         return;
       }
-      if (mode === "clear") { mt -= dt; if (mt <= 0) { add(); show(0.5); } return; }
+      if (mode === "clear") { mt -= dt; if (mt <= 0) { add(); show(0.5); if (stage === 3 && quiet()) { say("이제 소리만 듣고 맞혀요!"); mt = 1.8; } } return; }
       if (mode !== "input" || !k.click) return;
       layout();
       var p = k.click;

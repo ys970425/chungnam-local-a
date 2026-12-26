@@ -39,7 +39,7 @@
   const keys=new Set(), pulse=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
-  const ALT={"petals_bg":function(v,x,y,w,h){const c=v.c,gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"#5fa7a0");gr.addColorStop(1,"#1f5a63");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);},"petals_drop:0":"v10_cr_lotus","petals_drop:1":"v10_fx_petals","petals_drop:2":"v10_cr_lily_flower","petals_rabbit":"v10_cr_rabbit_right"};
+  const ALT={"petals_bg":function(v,x,y,w,h){const c=v.c,gr=c.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,"#5fa7a0");gr.addColorStop(1,"#1f5a63");c.fillStyle=gr;c.fillRect(x-w/2,y-h/2,w,h);},"petals_drop:0":"v10_cr_lotus","petals_drop:1":"v10_fx_petals","petals_drop:2":"v10_cr_lily_flower","petals_rabbit":"v10_cr_rabbit_up"};   // 12-26 선생님 의견: 토끼 뒷모습
   // 12-25 [23]: v13 그림이 오기 전에는 있는 그림으로(글자 상자 대신). 값 = 그림 ID 또는 [ID, 자를 x, y, 너비, 높이]. null = 그리지 않음(이름 글만)
   const ALT_IDS=[...new Set(Object.values(ALT).filter(Boolean).map(a=>[].concat(a)[0]))];
   function altArt(v,name,x,y,w,h,index,alpha){

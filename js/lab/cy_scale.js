@@ -1,6 +1,6 @@
 /* 청양 3판 — 청양 장터 무게 저울 (12-23, Claude Code)
    왼쪽 접시의 특산물 무게만큼 오른쪽 접시에 추를 올려 저울을 수평으로 맞춤. 추 쟁반은 모든 저울이 같이 씀(나눠 담기 머리 쓰기).
-   초급: 저울 1개, 추 1·5·10, 시간 제한 없음, 남는 추가 있음 · 중급: 저울 2개, 추 2·3·5·10, 90초, 추를 남김없이 나눠 담기 · 고급: 저울 3개, 같은 추, 60초
+   초급: 저울 1개, 추 1·5·10, 시간 제한 없음, 남는 추가 있음 · 중급: 저울 2개, 추 2·3·4·5·7·8·10, 90초, 필요 없는 추 2~3개 섞임 · 고급: 저울 3개, 같은 추, 60초, 필요 없는 추 3개(12-26 선생님 의견)
    한 판 = 3단계. 저울을 눌러 고르고, 쟁반의 추를 누르면 고른 저울에 올라감. 접시 위 추를 누르면 쟁반으로 돌아옴 */
 (function () {
   "use strict";
@@ -9,7 +9,7 @@
   var card = {
     title: "청양 장터 무게 저울", extraGame: true, soft: "cheongyang", icon: "v13_cy_scale",
     rule: "특산물 무게만큼 추를 올려 저울을 수평으로!",
-    how: "저울을 눌러 고르고, 아래 쟁반의 추를 눌러 오른쪽 접시에 올려요. 추의 합이 왼쪽 특산물의 무게와 같으면 수평이 돼요. 접시 위 추를 누르면 쟁반으로 돌아와요. 중급·고급은 저울이 여러 개라서 추를 잘 나눠야 해요.",
+    how: "저울을 눌러 고르고, 아래 쟁반의 추를 눌러 오른쪽 접시에 올려요. 추의 합이 왼쪽 특산물의 무게와 같으면 수평이 돼요. 접시 위 추를 누르면 쟁반으로 돌아와요. 중급·고급은 저울이 여러 개라서 추를 잘 나눠야 하고, 필요 없는 추도 섞여 있어요.",
     fact: "청양고추는 칠갑산 주변 산간계곡과 일교차가 큰 기후에서 잘 자라요.",
     steps: [["tap", "저울 고르기"], ["tap", "추 올리기·내리기"], ["tap", "모두 수평이면 다음 단계"]],
     items: [["v13_cy_scale", "나무 저울"], ["v13_cy_pepper", "청양고추"], ["v13_cy_gugija", "구기자"]]
@@ -17,8 +17,8 @@
   var IMGS = GOODS.map(function (o) { return o.id; }).concat(["v13_cy_scale", "v13_cy_bg_market"]).join(" ");
   var LV = [
     { scales: 1, set: [1, 5, 10], time: 0 },
-    { scales: 2, set: [2, 3, 5, 10], time: 90, pool: [4, 5, 6] },
-    { scales: 3, set: [2, 3, 5, 10], time: 60, pool: [6, 7, 7] }
+    { scales: 2, set: [2, 3, 4, 5, 7, 8, 10], time: 90, pool: [4, 5, 6], extra: [2, 3] },
+    { scales: 3, set: [2, 3, 4, 5, 7, 8, 10], time: 60, pool: [6, 7, 7], extra: [3, 3] }
   ];
 
   LabKit.playfield("cy_scale", card, IMGS, function (lv, rng) {
@@ -45,6 +45,9 @@
           ws.forEach(function (w, i) { targets[who[i]] += w; plan.push({ w: w, s: who[i] }); });
           tries++;
         } while (tries < 40 && targets.some(function (t, i) { return targets.indexOf(t) !== i; }));
+        // 12-26: 필요 없는 추를 쟁반에만 더 섞음(plan·정답 무게는 그대로)
+        var ex = P.extra[0] + Math.floor(rng() * (P.extra[1] - P.extra[0] + 1));
+        for (var e = 0; e < ex; e++) ws.push(pick(P.set));
       }
       scales = targets.map(function (t, i) { return { goal: t, g: goods[i % goods.length], tilt: -0.3 }; });
       tray = V.shuffle(ws.map(chip), rng);
@@ -73,8 +76,11 @@
           w = Math.min(sw - 16, P2 ? 600 : 440), y = top + r * (bh + 14), pan = Math.max(40, Math.min(w * 0.4, 170 * z, (bh * 0.76 - w * 0.17 - 76 * z) / 0.88));
         return { cx: cx, box: { x: cx - w / 2, y: y, w: w, h: bh }, w: w, pan: pan, beamY: y + bh * 0.24 };
       });
-      var free = tray.filter(function (c) { return c.on < 0; }), cs = Math.min(110 * z, 820 / Math.max(6, free.length)), ty = bot + (h - bot) * 0.56;
-      free.forEach(function (c, i) { c.b = { x: 450 + (i - (free.length - 1) / 2) * cs - cs * 0.43, y: ty - cs * 0.43, w: cs * 0.86, h: cs * 0.86 }; });
+      // 12-26: 휴대폰(세로로 긴 판)에서 추가 7개 넘으면 두 줄로 → 추가 작아지지 않게
+      var free = tray.filter(function (c) { return c.on < 0; }), two = P2 && free.length > 6, per = two ? Math.ceil(free.length / 2) : free.length,
+        cs = Math.min(110 * z, 820 / Math.max(two ? 4 : 6, per)), ty = bot + (h - bot) * 0.56;
+      free.forEach(function (c, i) { var r = two ? Math.floor(i / per) : 0, k = i - r * per, inRow = two ? (r ? free.length - per : per) : free.length, y = ty + (two ? (r - 0.5) * cs : 0);
+        c.b = { x: 450 + (k - (inRow - 1) / 2) * cs - cs * 0.43, y: y - cs * 0.43, w: cs * 0.86, h: cs * 0.86 }; });
       B.trayY = Math.min(bot, top + rows * (bh + 14) + 6);
       scales.forEach(function (s, i) {
         var on = tray.filter(function (c) { return c.on === i; }), L2 = B.sc[i], px = L2.cx + L2.w * 0.27, a = s.tilt,
@@ -138,7 +144,7 @@
       });
       // 쟁반
       v.box(0, B.trayY, 900, h - B.trayY, "rgba(52,30,12,.84)");
-      V.text(v, scales.length > 1 ? "저울을 고르고 추를 눌러요 · 추를 남김없이 나눠요" : "추를 눌러 저울에 올려요 · 남는 추도 있어요", 450, B.trayY + 24 * z, 21 * z, "#FFE9B0", 700);
+      V.text(v, scales.length > 1 ? "저울을 고르고 추를 눌러요 · 필요 없는 추도 섞여 있어요" : "추를 눌러 저울에 올려요 · 남는 추도 있어요", 450, B.trayY + 24 * z, 21 * z, "#FFE9B0", 700);
       tray.forEach(function (ch) {
         if (!ch.b) return; var bb = ch.b;
         V.panel(v, bb.x, bb.y + 3, bb.w, bb.h, "rgba(20,10,4,.5)", null, 0, bb.w * 0.3);

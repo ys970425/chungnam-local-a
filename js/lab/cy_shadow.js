@@ -1,6 +1,7 @@
 /* 청양 1판 — 청양 특산물 그림자 맞추기 (12-23, Claude Code)
    모양 끼우기 장난감처럼: 아래 쟁반의 특산물을 누르고, 위 판에서 같은 모양 그림자를 눌러 끼움. 단계마다 개수가 늘어남.
    초급 3단계(3·3·4개, 시간 제한 없음, 틀리면 맞는 그림자가 반짝) · 중급 3단계(4·5·5개, 90초) · 고급 3단계(5·6·6개, 60초, 그림자가 천천히 돎)
+   12-26 선생님 의견: 쟁반에 그림자가 없는 다른 과일(딸기·사과·감·고구마·대추)을 초급 1·중급 2·고급 3개 섞음. 어느 그림자에 넣어도 틀림("청양 특산물이 아니에요"). 그림자를 다 채우면 남은 과일이 있어도 다음 단계
    특산물 = 헬피 7차 소재(청양군 문화관광 특산품 페이지)에 이름이 나온 것만: 청양고추·구기자·밤·표고버섯·토마토·맥문동 */
 (function () {
   "use strict";
@@ -9,16 +10,20 @@
     { id: "v13_cy_pepper", name: "청양고추" }, { id: "v13_cy_gugija", name: "구기자" }, { id: "v13_cy_chestnut_nut", name: "밤" },
     { id: "v13_cy_shiitake", name: "표고버섯" }, { id: "v13_cy_tomato", name: "토마토" }, { id: "v13_cy_maekmundong", name: "맥문동" }
   ];
+  var DECOYS = [
+    { id: "v13_ns_strawberry", name: "딸기" }, { id: "v9_icon_apple", name: "사과" }, { id: "v9_oeam_persimmon", name: "감" },
+    { id: "v13_ns_sweetpotato", name: "고구마" }, { id: "v13_ns_jujube", name: "대추" }
+  ];
   var card = {
     title: "청양 특산물 그림자 맞추기", extraGame: true, soft: "cheongyang", icon: "v13_cy_pepper",
     rule: "특산물을 누르고, 같은 모양 그림자를 눌러요!",
-    how: "아래 쟁반에서 특산물을 하나 누른 다음, 위 판에서 같은 모양의 그림자를 눌러 끼워요. 단계가 올라가면 개수가 늘어나요. 고급은 그림자가 천천히 돌아요.",
+    how: "아래 쟁반에서 특산물을 하나 누른 다음, 위 판에서 같은 모양의 그림자를 눌러 끼워요. 단계가 올라가면 개수가 늘어나요. 쟁반에는 그림자가 없는 다른 과일도 섞여 있어요. 고급은 그림자가 천천히 돌아요.",
     fact: "청양고추와 구기자는 청양의 특산물이에요. 청양은 전국에서 구기자를 가장 많이 생산해요.",
     steps: [["tap", "특산물 고르기"], ["tap", "같은 그림자 누르기"], ["tap", "모두 끼우면 다음 단계"]],
     items: [["v13_cy_pepper", "청양고추"], ["v13_cy_gugija", "구기자"], ["v13_cy_chestnut_nut", "밤"]]
   };
-  var IMGS = ITEMS.map(function (o) { return o.id; }).concat(["v13_cy_bg_table"]).join(" ");
-  var LV = [{ stages: [3, 3, 4], time: 0, spin: 0 }, { stages: [4, 5, 5], time: 90, spin: 0 }, { stages: [5, 6, 6], time: 60, spin: 0.55 }];
+  var IMGS = ITEMS.concat(DECOYS).map(function (o) { return o.id; }).concat(["v13_cy_bg_table"]).join(" ");
+  var LV = [{ stages: [3, 3, 4], time: 0, spin: 0, decoy: 1 }, { stages: [4, 5, 5], time: 90, spin: 0, decoy: 2 }, { stages: [5, 6, 6], time: 60, spin: 0.55, decoy: 3 }];
 
   LabKit.playfield("cy_shadow", card, IMGS, function (lv, rng) {
     var L = window.LabKit, stageClear = 0, P = LV[lv], g = { t: 0 }, stage = -1, slots = [], tray = [], sel = null, placed = 0, total = 0, wrong = 0, combo = 0, best = 0,
@@ -29,7 +34,8 @@
       if (stage >= P.stages.length) { endT = 0.01; return; }
       var n = P.stages[stage], pick = V.shuffle(ITEMS.slice(), rng).slice(0, n);
       slots = V.shuffle(pick.map(function (o, i) { return { it: o, done: false, a0: rng() * 6.28, pop: 0 }; }), rng);
-      tray = V.shuffle(pick.map(function (o) { return { it: o, used: false }; }), rng);
+      var fake = V.shuffle(DECOYS.slice(), rng).slice(0, P.decoy).map(function (o) { return { it: o, used: false, decoy: true }; });
+      tray = V.shuffle(pick.map(function (o) { return { it: o, used: false }; }).concat(fake), rng);
       banner = 1.4; msg = ""; L.sfx("level");
     }
     next();
@@ -71,6 +77,9 @@
       var hitS = slots.filter(function (o) { return !o.done && Math.hypot(p.x - o.x, p.y - o.y) < o.s * 0.55; })[0];
       if (!hitS) return;
       if (!sel) { say("먼저 아래 쟁반에서 특산물을 골라요"); L.sfx("tick"); return; }
+      if (sel.decoy) {   // 그림자가 없는 과일: 어느 그림자에 넣어도 틀림
+        wrong++; combo = 0; L.sfx("miss"); var lc = sel.it.name.charCodeAt(sel.it.name.length - 1) - 0xAC00; say(sel.it.name + (lc >= 0 && lc % 28 ? "은" : "는") + " 청양 특산물이 아니에요"); sel = null; return;
+      }
       if (hitS.it === sel.it) {
         hitS.done = true; hitS.pop = 1; sel.used = true; sel = null; placed++; combo++; best = Math.max(best, combo);
         L.sfx(combo >= 3 ? "level" : "coin"); say(combo >= 3 ? combo + "번 연속! 척척이에요" : "딱 맞았어요!");
@@ -85,7 +94,7 @@
     g.bot = function (noise) {
       if (endT || banner > 0.6 || stageClear > 0 || (think -= 1 / 60) > 0) return {};
       think = noise ? 0.5 + rng() * 0.9 : 0.35; layout();
-      if (!sel) { var t = tray.filter(function (o) { return !o.used; })[0]; return t ? { click: { x: t.b.x + t.b.w / 2, y: t.b.y + t.b.h / 2 } } : {}; }
+      if (!sel) { var t = tray.filter(function (o) { return !o.used && !o.decoy; })[0]; return t ? { click: { x: t.b.x + t.b.w / 2, y: t.b.y + t.b.h / 2 } } : {}; }
       var open = slots.filter(function (o) { return !o.done; }), s = open.filter(function (o) { return o.it === sel.it; })[0];
       if (noise && rng() < 0.15) s = open[Math.floor(rng() * open.length)];
       return s ? { click: { x: s.x, y: s.y } } : {};

@@ -24,7 +24,7 @@ window.V13_ALIAS = {
   dive_net: ["v12_gf_net", 1],
   // 부여 꽃잎: 꽃잎·토끼
   petals_drop: ["v10_fx_petals", 1],
-  petals_rabbit: ["v10_cr_rabbit_right", 1]
+  petals_rabbit: ["v10_cr_rabbit_up", 1]   // 12-26 선생님 의견: 뒷모습
 };
 /* 게임의 art() 가 부름: 있으면 [id, count], 없으면 null */
 window.v13Alias = function (name) {
