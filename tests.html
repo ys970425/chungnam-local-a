@@ -649,6 +649,12 @@
       });
       Object.keys(bank).forEach(function (g) { bank[g].forEach(function (q) { if (q.hint && !have[q.hint.replace(/\s+/g, " ").trim()]) noEn.push(g + ": " + q.hint); }); });
       add("힌트", "힌트 문장마다 영어 줄이 있음", noEn.length === 0, noEn.join(" / ") || "모두 있음");
+      // 12-26: 공주 1판 깃발 구령(js/lab/gateflag.js order)도 나올 수 있는 글마다 영어 줄이 있어야 함
+      if (window.LabKit && LabKit.gateOrder) {
+        var gMiss = {}, gN = {};
+        for (var gi = 0; gi < 4000; gi++) { var o = LabKit.gateOrder(Math.random, gi % 4, Math.random(), gi % 3), tk = o.text.replace(/\s+/g, " ").trim(); gN[tk] = 1; if (!have[tk]) gMiss[tk] = 1; }
+        add("힌트", "깃발 구령마다 영어 줄이 있음(구령 " + Object.keys(gN).length + "가지)", Object.keys(gMiss).length === 0, Object.keys(gMiss).join(" / ") || "모두 있음");
+      }
     })();
     add("힌트", "힌트 글에 정답 보기가 그대로 들어 있지 않음(힌트 " + withHint + "개)", leak.length === 0, leak.join(" / ") || "없음");
     add("힌트", "힌트가 없는 문제 수(지역별 · 지금은 실패로 치지 않음)", true, noHint.join(", "));
