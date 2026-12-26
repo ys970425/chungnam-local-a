@@ -12,7 +12,7 @@ legacy = []
 if os.path.exists(MF):
     for line in io.open(MF, encoding="utf-8"):
         m = re.match(r'\s*"([^"]+)":\s*"([^"]+)",?\s*(//.*)?$', line)
-        if m and not m.group(2).startswith("assets/img/v6/") and not m.group(2).startswith("assets/img/v9/") and not m.group(2).startswith(("assets/img/v10/", "assets/img/v12/", "assets/img/v13/", "assets/img/v14/")):
+        if m and not m.group(2).startswith("assets/img/v6/") and not m.group(2).startswith("assets/img/v9/") and not m.group(2).startswith(("assets/img/v10/", "assets/img/v12/", "assets/img/v13/", "assets/img/v14/", "assets/img/v16/")):
             legacy.append((m.group(1), m.group(2), (m.group(3) or "").strip()))
 
 v6 = sorted(f[:-4] for f in os.listdir(V6) if f.endswith(".png"))
@@ -31,7 +31,10 @@ v13 = sorted(f[:-4] for f in os.listdir(V13) if f.endswith(".png")) if os.path.i
 # 14차: assets/img/v14/*.png → ID "v14_" + 파일 이름 (12-26 사용자가 칸까지 맞춰 넣음)
 V14 = os.path.join(ROOT, "assets", "img", "v14")
 v14 = sorted(f[:-4] for f in os.listdir(V14) if f.endswith(".png")) if os.path.isdir(V14) else []
-ids = set("v14_" + n for n in v14) | set("v13_" + n for n in v13) | set("v12_" + n for n in v12) | set(v6) | set("v9_" + n for n in v9) | set("v10_" + n for n in v10)
+# 16차: assets/img/v16/*.png → ID "v16_" + 파일 이름 (12-26 사용자가 잘라 넣음)
+V16 = os.path.join(ROOT, "assets", "img", "v16")
+v16 = sorted(f[:-4] for f in os.listdir(V16) if f.endswith(".png")) if os.path.isdir(V16) else []
+ids = set("v16_" + n for n in v16) | set("v14_" + n for n in v14) | set("v13_" + n for n in v13) | set("v12_" + n for n in v12) | set(v6) | set("v9_" + n for n in v9) | set("v10_" + n for n in v10)
 out = [
     "/* =====================================================================",
     "   에셋 목록(자동 생성) — 직접 고치지 말고 python tools/build_manifest_v6.py 실행",
@@ -59,6 +62,9 @@ for n in v13:
 out.append("  /* ---------- v14 (assets/img/v14, 12-26) ---------- */")
 for n in v14:
     out.append('  "v14_%s": "assets/img/v14/%s.png",' % (n, n))
+out.append("  /* ---------- v16 (assets/img/v16, 12-26) ---------- */")
+for n in v16:
+    out.append('  "v16_%s": "assets/img/v16/%s.png",' % (n, n))
 out.append("  /* ---------- 예전 그림 ---------- */")
 for (k, p, c) in legacy:
     if k in ids:
@@ -67,4 +73,4 @@ for (k, p, c) in legacy:
 out[-1] = out[-1].replace('",', '"', 1) if out[-1].endswith('",') else out[-1]
 out.append("};")
 io.open(MF, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
-print("v6", len(v6), "v9", len(v9), "v10", len(v10), "v12", len(v12), "v13", len(v13), "v14", len(v14), "legacy", len([l for l in legacy if l[0] not in ids]))
+print("v6", len(v6), "v9", len(v9), "v10", len(v10), "v12", len(v12), "v13", len(v13), "v14", len(v14), "v16", len(v16), "legacy", len([l for l in legacy if l[0] not in ids]))
