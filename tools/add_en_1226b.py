@@ -37,6 +37,12 @@ ROWS = [
  ("gongju.r3.howto2.s2", M, "위아래 나무 사이로 지나가요.", "Pass between the trees above and below."),
  ("gongju.r3.howto2.s3", M, "알밤 5개를 모으면 하트가 1개 늘어요.", "Collect 5 chestnuts to get 1 more heart."),
  ("gongju.r3.howto2.s4", M, "끝까지 가면 고마나루에 도착해요!", "Reach the end to arrive at Gomanaru!"),
+ # ---- 천안 1판 snake 윗줄(영어 화면에 한글로 남던 것)
+ ("snake.hud.deliv", "js/mission/templates/snake.js", "배달 {n}번", "Deliveries {n}"),
+ ("snake.bump.wall", "js/mission/templates/snake.js", "-{n} 벽", "-{n} Wall"),
+ ("snake.bump.pack", "js/mission/templates/snake.js", "-{n} 짐", "-{n} Bundle"),
+ ("snake.bump.wall0", "js/mission/templates/snake.js", "벽", "Wall"),
+ ("snake.bump.pack0", "js/mission/templates/snake.js", "짐", "Bundle"),
  # ---- 서천 2판 mosirun
  ("lab.mosirun.title", R, "모시 배달 리듬 달리기", "Mosi Delivery Rhythm Run"),
  ("lab.mosirun.rule", R, "박자에 맞춰 눌러서 뛰어넘어요!", "Tap to the beat to jump over!"),

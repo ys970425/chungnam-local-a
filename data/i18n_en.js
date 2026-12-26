@@ -3909,5 +3909,8 @@ window.I18N_EN = {
   "seocheon.r2.howto2": {"n":2952,"file":"data/missions_v13.js","source":"12-26","ko":"노란 점이 고리에 들어올 때 누르면 점프해요. 하늘에서는 누르는 동안 위로 올라가요. 부딪히면 그 구간부터 다시 해요.","en":"Tap when the yellow dot enters the ring to jump. In the sky, hold to rise. If you crash, you start that part again."},
   "seocheon.r2.howto2.s1": {"n":2953,"file":"data/missions_v13.js","source":"12-26","ko":"노란 점이 고리에 들어올 때 누르면 점프해요.","en":"Tap when the yellow dot enters the ring to jump."},
   "seocheon.r2.howto2.s2": {"n":2954,"file":"data/missions_v13.js","source":"12-26","ko":"하늘에서는 누르는 동안 위로 올라가요.","en":"In the sky, hold to rise."},
-  "seocheon.r2.howto2.s3": {"n":2955,"file":"data/missions_v13.js","source":"12-26","ko":"부딪히면 그 구간부터 다시 해요.","en":"If you crash, you start that part again."}
+  "seocheon.r2.howto2.s3": {"n":2955,"file":"data/missions_v13.js","source":"12-26","ko":"부딪히면 그 구간부터 다시 해요.","en":"If you crash, you start that part again."},
+  "snake.hud.deliv": {"n":2956,"file":"js/mission/templates/snake.js","source":"12-26","ko":"배달 {n}번","en":"Deliveries {n}"},
+  "snake.bump.wall": {"n":2957,"file":"js/mission/templates/snake.js","source":"12-26","ko":"-{n} 벽","en":"-{n} Wall"},
+  "snake.bump.pack": {"n":2958,"file":"js/mission/templates/snake.js","source":"12-26","ko":"-{n} 짐","en":"-{n} Bundle"}
 };
