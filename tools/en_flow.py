@@ -8,6 +8,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 live = False
+LANG = "ko" if "--ko" in sys.argv else "en"   # 12-26: --ko 면 한국어로 같은 흐름(콘솔 오류 확인용). 결과 en_flow_ko.txt
 base = "game.html"
 screens = ["", "#m=intro"]
 for n in (1, 2, 3):
@@ -17,7 +18,7 @@ screens += ["#m=end&score=2400"]
 lines, allmiss = [], {}
 for rid in args:
     for s in screens:
-        url = "%s?region=%s&test=1&lang=en%s" % (base, rid, s)
+        url = "%s?region=%s&test=1&lang=%s%s" % (base, rid, LANG, s)
         env = dict(os.environ, BUDGET="20000")
         r = subprocess.run([sys.executable, os.path.join(HERE, "probe.py"), "1024", "768", url, os.path.join(HERE, "_probe", "i18n.js")],
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, env=env)
@@ -39,7 +40,7 @@ lines.append("== 영어가 없던 한국어 (%d) ==" % len(allmiss))
 for k in sorted(allmiss):
     lines.append("%s    <- %s" % (k, ", ".join(sorted(allmiss[k]))))
 os.makedirs(os.path.join(HERE, "_peek"), exist_ok=True)
-p = os.path.join(HERE, "_peek", "en_flow%s.txt" % ("_live" if live else ""))
+p = os.path.join(HERE, "_peek", "en_flow%s%s.txt" % ("_live" if live else "", "_ko" if LANG == "ko" else ""))
 open(p, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 print("\n".join(lines[-60:]))
 print("->", p)
