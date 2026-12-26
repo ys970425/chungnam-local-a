@@ -1,202 +1,142 @@
-/* 지역 판과 실험실에서 같은 시뮬레이션을 사용한다. */
-(function(L,K){
+/* 공주 3판. 고마나루 나룻배 — 위아래 나무 사이를 지나 나루에 닿기(12-26 새로 만듦).
+   가만히 있으면 물살에 밀려 아래로 내려가고, 누를 때마다 노를 저어 위로 올라간다. 지역 판과 실험실이 같은 시뮬레이션을 쓴다. */
+(function (L, K) {
   "use strict";
-  const card={
-  "extraGame": true,
-  "soft": "gongju",
-  "title": "고마나루 나룻배 사공",
-  "rule": "번갈아 저어 속도를 내고 나루 앞에서 멈춰요!",
-  "how": "← 왼 노 · → 오른 노 / 한쪽을 더 저어 방향 바꾸기 / 나루에서 손 떼기",
-  "fact": "고마나루는 금강가에 소나무 숲이 있는 옛 강나루예요.",
-  "icon": "v13_ferry_boat",
-  "steps": [
-    [
-      "tap",
-      "← 왼 노 · → 오른 노"
-    ],
-    [
-      "tap",
-      "한쪽을 더 저어 방향 바꾸기"
-    ],
-    [
-      "tap",
-      "나루에서 손 떼기"
-    ]
-  ],
-  "items": [
-    [
-      "v13_ferry_boat",
-      "나룻배"
-    ],
-    [
-      "v13_ferry_branch",
-      "나뭇가지"
-    ],
-    [
-      "v13_ferry_dock",
-      "나루"
-    ]
-  ]
-};
-  // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
-  const sheets={"ferry_bg":[1,"금강"],"ferry_boat":[3,"나룻배"],"ferry_branch":[2,"나뭇가지"],"ferry_dock":[1,"나루"],"ferry_wake":[2,"물살"]};
-  let inputForRound=null;
-  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
-  function art(v,name,x,y,w,h,index=0,alpha=1){
-    const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
-    const im=window.ASSET_MANIFEST[id] && K.image(id),c=v.c;
-    c.save();c.globalAlpha=alpha;
-    if(im && im.ok){
-      const sw=im.width/count;
-      // Prevent adjacent frames bleeding at fractional scale.
-      c.imageSmoothingEnabled=sw>w;
-      const inset=count>1 && sw>4 ? 1 : 0;
-      c.drawImage(im,Math.floor(index%count)*sw+inset,0,sw-2*inset,im.height,x-w/2,y-h/2,w,h);
-    }else{
-      const bg=name.includes("bg")||name.includes("scene")||name.endsWith("map");
-      v.box(x-w/2,y-h/2,w,h,bg?"#20475c":["#267c80","#a46143","#645694","#3372a1","#875473","#637332"][Math.floor(index)%6]);
-      const text=label+(count>1?Math.floor(index+1):"");
-      v.label(text,bg?x-w*.40:x,bg?y-h*.33:y,Math.min(25,w/(text.length+.5),h*.6));
+  const card = {
+    extraGame: true, soft: "gongju",
+    title: "고마나루 나룻배 사공",
+    rule: "눌러서 노를 저어 나무 사이로 지나가요!",
+    how: "누르면 위로 · 가만히 있으면 아래로 / 위아래 나무 사이로 지나기 / 알밤 5개 = 하트 1개",
+    fact: "고마나루는 금강가에 소나무 숲이 있는 옛 강나루예요.",
+    icon: "v14_river_boat",
+    steps: [["tap", "눌러서 위로 올라가기"], ["tap", "가만히 있으면 아래로"], ["tap", "나무 사이로 지나기"]],
+    items: [["v14_river_boat", "나룻배"], ["v14_river_trees", "나무"], ["v14_chest_flavor", "알밤"]]
+  };
+  const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(n, b));
+  const IMGS = "v14_river_bg v14_river_boat v14_river_trees v14_chest_flavor v13_ferry_dock v9_heart";
+  const BX = 235, BW = 128, HITX = 34, HITY = 20, TREEW = 104, TREEHIT = 32;
+  /* [초급, 중급, 고급] */
+  const PAIRS = [16, 24, 32], GAP = [0.43, 0.35, 0.285], SPEED = [205, 245, 285], SPACE = [400, 385, 370], HP = [4, 3, 3], SWAY = [0, 0.045, 0.07];
+  let inputForRound = null;
+
+  L.playfield("ferry", card, IMGS, function (lv, rng) {
+    const g = { t: 0 }, input = inputForRound, total = PAIRS[lv], maxHp = HP[lv];
+    let H = 660, live = false;
+    let y = 0.5, vy = 0, x = 0, hp = maxHp, inv = 0, guide = null, passed = 0, combo = 0, best = 0, nuts = 0, allNuts = 0, stroke = 9, begun = false, arrive = 0, bias = 0;
+    let note = null, over = false;
+    const sound = (n) => { if (live && L.sfx) L.sfx(n); };
+    const say = (text, color, py) => { note = { text, color, t: g.t, y: py }; };
+    /* 나무 짝: 앞의 두 짝은 넓고 가운데. 틈 높이는 앞 짝에서 너무 멀지 않게(꼭 지나갈 수 있게) */
+    const trees = []; let mid = 0.5;
+    for (let i = 0; i < total; i++) {
+      const k = i / (total - 1), gap = GAP[lv] + (i < 2 ? 0.1 : i < 5 ? 0.04 : 0) - 0.02 * k;
+      const reach = i < 2 ? 0.05 : 0.2 + 0.09 * k, lo = gap / 2 + 0.09, hi = 1 - gap / 2 - 0.09;
+      let next = mid + (rng() * 2 - 1) * reach;
+      if (i > 2 && Math.abs(next - mid) < 0.07) next = mid + (mid > 0.5 ? -1 : 1) * (0.1 + rng() * 0.1);
+      mid = clamp(next, lo, hi);
+      trees.push({ x: 860 + i * SPACE[lv], mid, gap, top: Math.floor(rng() * 3), bot: 3 + Math.floor(rng() * 3), sway: k > 0.55 && i % 2 ? SWAY[lv] : 0, ph: rng() * 6,
+        nut: i > 0 && rng() < 0.62 ? (rng() - 0.5) * gap * 0.45 : null });
     }
-    c.restore();
-  }
-  L.playfield("ferry",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
-    const g={t:0},input=inputForRound;
-    let H=660,live=false;
-    function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
-    function finish(win,fraction,msg){
-      g.done=true;g.win=win;g.points=Math.round(1000*clamp(fraction));
-      g.result=msg+" "+card.fact;sound(win?"win":"lose");
+    const goalX = trees[total - 1].x + 520;
+    const center = (o) => clamp(o.mid + o.sway * Math.sin(g.t * 1.7 + o.ph), o.gap / 2 + 0.03, 1 - o.gap / 2 - 0.03);
+    function finish(win) {
+      if (over) return; over = true;
+      g.done = true; g.win = win;
+      const a = passed / total, n = trees.filter((o) => o.nut !== null).length || 1;
+      g.points = Math.round(1000 * clamp(win ? 0.62 + 0.18 * hp / maxHp + 0.1 * allNuts / n + 0.1 * Math.min(1, best / total) : 0.6 * a));
+      g.result = (win ? "고마나루에 도착했어요! " : "나무 " + passed + "곳을 지났어요. ") + card.fact;
+      sound(win ? "win" : "lose");
     }
-    function button(v,x,y,w,h,text,on=false){
-      v.box(x-w/2,y-h/2,w,h,on?"#087960":"#142940f2");
-      v.box(x-w/2,y+h/2-4,w,4,on?"#94efbc":"#76c1dd");
-      v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
+    function hit() {
+      hp--; combo = 0; inv = 1.5; sound("hit"); g.hitAt = g.t;
+      say("−1 ♥", "#ffd3bc", y);
+      if (hp <= 0) { finish(false); return; }
+      const near = trees.find((o) => o.x - x > BX - 70);
+      guide = near ? center(near) : 0.5; vy = 0;
     }
-    const length=425+lv*75,limit=107,dock=255+Math.floor(rng()*390),zone=117-21*lv;
-    const edge=96,settleTime=.72;
-    const logs=Array.from({length:7+lv*3},(_,i)=>({
-      distance:(i+1)*(length-64)/(7+lv*3),x:145+610*rng(),phase:rng()*6
-    })).filter(o=>o.distance>128);
-    let x=450,dx=0,speed=0,travel=0,side=0,last=-1,chain=0,wind=0,drift=0;
-    let bump=0,mooring=0,think=0,notice="",flash=0;
-    function logX(o){return o.x+52*Math.sin(g.t*1.35+o.phase);}
-    function row(dir){
-      if(g.t-last<.17||bump>0)return;
-      const even=dir!==side&&g.t-last<.92;
-      chain=even?chain+1:0;
-      speed=Math.min(12.8,speed+(even?4.95:1.95));
-      dx=clamp(dx-dir*131,-220,220);side=dir;last=g.t;sound(even?"splash":"tap");
-    }
-    g.step=function(dt,k){
-      if(g.done)return;
-      g.t+=dt;flash-=dt;bump-=dt;
-      if(k.stroke)row(k.stroke);
-      if(input&&input.stroke){
-        input.stroke.age+=dt;
-        if(bump>0||input.stroke.age>.12)input.stroke=null;
-        else if(g.t-last>=.17){row(input.stroke.dir);input.stroke=null;}
-      }
-      const remain=length-travel;
-      const current=0.45+0.55*clamp((g.t-5)/5);
-      wind=(22+15*lv)*Math.sin(g.t*.66)*current;
-      drift=(28+13*lv)*Math.sin(.046*travel+1)*current;
-      dx*=Math.exp(-dt*2.3);
-      x=clamp(x+(dx+wind+drift)*dt*(remain<12?.56:1),edge,900-edge);
-      if((x===edge&&dx<0)||(x===900-edge&&dx>0))dx=0;
-      speed*=1-dt*(remain<12?2.5:.87);
-      travel=Math.min(length,travel+speed*dt);
-      for(const o of logs){
-        if(o.passed || Math.abs(o.distance-travel)>4 || Math.abs(logX(o)-x)>91)continue;
-        o.passed=true;speed*=.25;bump=1.1;chain=0;sound("miss");
-        notice="나뭇가지! 잠시 속도가 줄어요";flash=1.1;
-      }
-      if(length-travel<3.5 && Math.abs(dock-x)<zone && speed<2.3){
-        mooring+=dt;
-      }else mooring=0;
-      if(mooring>=settleTime||g.t>=limit)finish(mooring>=settleTime,mooring>=settleTime?1:.9*travel/length,
-        mooring>=settleTime?"나루에 무사히 도착!":"나루까지 "+Math.ceil(length-travel)+"m");
-    };
-    g.bot=function(noise){
-      if((think-=1/60)>0)return {};
-      think=noise?.31+rng()*.65:.36;
-      const remain=length-travel;
-      const obstacle=logs.find(o=>!o.passed&&o.distance>travel-3&&o.distance<travel+31);
-      let aim=remain<72?dock:450;
-      if(obstacle)aim=clamp(logX(obstacle)+(x>logX(obstacle)?169:-169),90,810);
-      const off=aim-x-dx*.33;
-      if(remain<3.5 && Math.abs(off)<zone*.67)return {};
-      return {stroke:Math.abs(off)>65?-Math.sign(off):side===1?-1:1};
-    };
-    g.draw=function(v){
-      const y=H*.61,r=length-travel,scale=H*.009;
-      // Keep the boat and driftwood in the water between the banks.
-      art(v,"ferry_bg",450,H*.51,Math.max(900,H*1.46),H*1.12);
-      const flow=wind+drift;
-      for(let i=0;i<4;i++){
-        const top=H*(.344+((g.t*.05+travel*.006+i*.25)%1)*.33);
-        art(v,"ferry_wake",115+i*224,top,88,75,flow>0?1:0,.54);
-      }
-      if(r<56){
-        const pierY=Math.max(H*.34,y-r*scale-76);
-        // 12-25: 나루 그림(배경 잔교에서 자름, 92:83) 비율 그대로
-        art(v,"ferry_dock",dock,pierY,Math.min(zone*2,104),94);
-        if(r<22){
-          const barY=pierY-57,aligned=Math.abs(dock-x)<zone;
-          v.box(dock-zone-3,barY-3,zone*2+6,18,"#173143");
-          v.box(dock-zone,barY,zone*2,12,aligned?"#24796b":"#8a6637");
-          if(mooring>0)v.box(dock-zone,barY,zone*2*clamp(mooring/settleTime),12,"#98f1c9");
+    g.step = function (dt, k) {
+      if (g.done) return;
+      g.t += dt; inv -= dt; stroke += dt;
+      const flap = k.flap || k.click || (input && input.n > 0);
+      if (input) input.n = 0;
+      if (flap) { begun = true; if (!arrive) { vy = -0.5; stroke = 0; guide = null; sound("splash"); } }
+      if (!begun && g.t > 2.6) begun = true;
+      const speed = SPEED[lv] * (1 + 0.24 * clamp(x / goalX));
+      if (arrive) { arrive += dt; y += (0.5 - y) * Math.min(1, dt * 3); x += speed * 0.55 * Math.max(0, 1 - arrive / 1.5) * dt; if (arrive > 1.7) finish(true); return; }
+      x += speed * dt;
+      if (guide !== null) { y += (guide - y) * Math.min(1, dt * 7); vy = 0; if (inv < 0.75) guide = null; }
+      else if (begun) { vy = Math.min(0.68, vy + 1.42 * dt); y += vy * dt; }
+      else y = 0.5 + Math.sin(g.t * 3) * 0.012;
+      if (y < 0.07) { y = 0.07; vy = Math.max(vy, 0); }
+      if (y > 0.93) { y = 0.93; if (inv <= 0) { hit(); if (g.done) return; } }
+      const area = H - top(), hy = HITY / area;
+      for (const o of trees) {
+        const sx = o.x - x; if (sx < -200 || o.done && o.nut === null) continue; if (sx > 700) break;
+        const c = center(o);
+        if (o.nut !== null && !o.got && Math.abs(sx - BX) < 46 && Math.abs(c + o.nut - y) * area < 48) {
+          o.got = true; nuts++; allNuts++; sound("coin");
+          if (nuts >= 5) { nuts = 0; if (hp < maxHp) { hp++; say("+1 ♥", "#ffe58c", y); sound("level"); } else say("알밤 5개!", "#ffe58c", y); } else say("+1", "#ffe58c", y);
+        }
+        if (o.done) continue;
+        if (Math.abs(sx - BX) < TREEHIT + HITX && inv <= 0 && (y - hy < c - o.gap / 2 || y + hy > c + o.gap / 2)) { hit(); if (g.done) return; }
+        if (sx < BX - TREEHIT - HITX) {
+          o.done = true; passed++; bias = (rng() - 0.5) * 0.12;
+          if (inv <= 0) { combo++; best = Math.max(best, combo); if (combo % 5 === 0) { say(combo + "번 연속!", "#a6f5d2", y); sound("level"); } else sound("tick"); }
         }
       }
-      for(const o of logs){
-        const py=y-(o.distance-travel)*scale;
-        if(py>H*.335&&py<H*.72)art(v,"ferry_branch",logX(o),py,116,67,Math.floor(o.phase)%2,o.passed?.32:1);
-      }
-      const c=v.c;
-      c.save();c.translate(x,y);c.rotate(clamp(dx/920,-.36,.36));
-      art(v,"ferry_boat",0,0,135,135,g.t-last>.24?0:side<0?1:2);c.restore();
-      v.hud("남은 거리 "+Math.ceil(r)+"m   ·   "+Math.ceil(limit-g.t)+"초   ·   "+chain+"연속");
-      const steer=r<3.5?Math.abs(x-dock)<zone?"손 떼고 정박!":x<dock?"왼 노로 오른쪽 →":"오른 노로 왼쪽 ←":"번갈아 저어요";
-      const arrows=n=>n<0?"←":"→";
-      button(v,450,H*.188,810,H*.085,flash>0?notice:steer+"     바람 "+arrows(wind)+"   물살 "+arrows(drift));
-      button(v,225,H*.909,415,H*.133,"← 왼 노",r<3.5?x<dock-zone:side!==-1);
-      button(v,675,H*.909,415,H*.133,"오른 노 →",r<3.5?x>dock+zone:side!==1);
+      if (x + BX > goalX - 60) { arrive = 0.001; sound("level"); }
     };
-    const draw=g.draw;
-    g.draw=function(v){H=v.h;live=true;draw(v);};
+    g.bot = function (noise) {
+      const o = trees.find((q) => q.x - x > BX - TREEHIT - HITX - 6), aim = o ? center(o) + 0.045 : 0.5;
+      return { flap: y + vy * 0.05 > aim + (noise ? bias : 0) && vy > -0.12 };
+    };
+    const top = () => 64 * (H > 950 ? 1.35 : 1);
+    function cell(v, id, n, i, px, py, w, h, o) {
+      const im = K.image(id); if (!window.ASSET_MANIFEST[id] || !im || !im.ok) return;
+      const sw = im.width / n, c = v.c; h = h || w * im.height / sw;
+      c.save(); c.translate(px, py); if (o && o.rot) c.rotate(o.rot); if (o && o.alpha !== undefined) c.globalAlpha = o.alpha;
+      c.drawImage(im, i * sw + 1, 0, sw - 2, im.height, -w / 2, o && o.bottom ? -h : o && o.top ? 0 : -h / 2, w, h); c.restore();
+    }
+    g.draw = function (v) {
+      H = v.h; live = true;
+      const c = v.c, T = top(), area = H - T, Y = (p) => T + p * area, big = H > 950 ? 1.3 : 1;
+      const bg = K.image("v14_river_bg");
+      if (bg && bg.ok) {   // 한 장씩 좌우를 뒤집어 이어 붙임(이음매가 보이지 않게)
+        const bw = Math.ceil(area * bg.width / bg.height), off = x * 0.92, first = Math.floor(off / bw);
+        for (let i = first; i * bw - off < 900; i++) { const px = Math.round(i * bw - off); c.save(); if (i % 2) { c.translate(px + bw, 0); c.scale(-1, 1); c.drawImage(bg, 0, T, bw + 1, area); } else c.drawImage(bg, px, T, bw + 1, area); c.restore(); }
+      } else v.box(0, 0, 900, H, "#1b7f9c");
+      if (goalX - x < 1100) { const d = K.image("v13_ferry_dock"); if (d && d.ok) { const w = 300 * big, h = w * d.height / d.width; c.drawImage(d, goalX - x + 40, Y(0.5) - h / 2, w, h); } if (!arrive) v.label("고마나루", goalX - x + 40 + 150 * big, Y(0.5) - 120 * big, 30 * big, "#fff1b0"); }
+      for (const o of trees) {
+        const sx = o.x - x; if (sx < -120 || sx > 1020) continue;
+        const cy = center(o), a = Y(cy - o.gap / 2), b = Y(cy + o.gap / 2), im = K.image("v14_river_trees"), r = im && im.ok ? im.height / (im.width / 6) : 2.8;
+        const up = Math.max(TREEW * r, a - T + 14), dn = Math.max(TREEW * r, H - b + 14);
+        c.save(); c.beginPath(); c.rect(0, T, 900, H - T); c.clip();
+        cell(v, "v14_river_trees", 6, o.top, sx, a, TREEW, up, { bottom: true }); cell(v, "v14_river_trees", 6, o.bot, sx, b, TREEW, dn, { top: true }); c.restore();
+        if (o.nut !== null && !o.got) cell(v, "v14_chest_flavor", 6, 0, sx, Y(cy + o.nut) + Math.sin(g.t * 4 + o.ph) * 3, 50 * big);
+      }
+      const f = inv > 0.9 ? 3 : stroke < 0.12 ? 1 : stroke < 0.32 ? 2 : 0;
+      if (!(inv > 0 && Math.floor(inv * 10) % 2)) cell(v, "v14_river_boat", 4, f, BX, Y(y) - 14 * big, BW * big, 0, { rot: clamp(vy * 0.42, -0.22, 0.26) });
+      if (g.hitAt !== undefined && g.t - g.hitAt < 0.18) v.box(0, T, 900, area, "rgba(255,90,60,.22)");
+      if (note && g.t - note.t < 0.95) v.label(note.text, BX, clamp(Y(note.y) - 66 * big - 40 * (g.t - note.t), T + 60, H - 30), 34 * big, note.color);
+      v.hud("나무 " + passed + " / " + total + "    ·    알밤 " + nuts + " / 5    ·    연속 " + combo, hp);
+      const p = clamp((x + BX) / goalX); v.box(0, T - 7, 900, 7, "#0b1a26"); v.box(0, T - 7, 900 * p, 7, "#78efd7");   // 나루까지 온 거리
+      if (!begun) v.label("누르면 노를 저어 위로 올라가요", 450, H * 0.8, 32 * big, "#fff1b0");
+      else if (arrive) v.label("고마나루 도착!", 450, H * 0.3, 46 * big, "#fff1b0");
+    };
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
-  const start=MissionTemplates.lab_ferry;
-  MissionTemplates.lab_ferry=function(api,cfg){
-    const input={stroke:null};
-    inputForRound=input;
-    try{start(api,cfg);}finally{inputForRound=null;}
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function reset(){input.stroke=null;}
-    function enabled(){return !K.paused&&!document.hidden;}
-    function queue(dir){if(!input.stroke)input.stroke={dir,age:0};}
-    canvas.onpointerdown=function(e){
-      if(!enabled()||e.button!==0)return;
-      const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-      if(x<0||x>1||y<0.24||y>1)return;
-      e.preventDefault();
-      queue(x<.5?-1:1);
-    };
-    canvas.onpointermove=null;
-    function key(e){
-      if(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ"){reset();return;}
-      if(!enabled()||e.repeat)return;
-      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
-        e.preventDefault();
-        queue(e.key==="ArrowLeft"?-1:1);
-      }
-    }
-    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
-    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
-      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
-      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
-    }
-    api.cleanup(reset);
+  /* 손가락·키를 빠르게 눌러도 놓치지 않게 따로 받음. 멈춤·창 이동 때는 비움 */
+  const start = MissionTemplates.lab_ferry;
+  MissionTemplates.lab_ferry = function (api, cfg) {
+    const input = { n: 0 }; inputForRound = input;
+    try { start(api, cfg); } finally { inputForRound = null; }
+    const canvas = api.area.querySelector("canvas.kit-canvas");
+    const ok = () => !K.paused && !document.hidden;
+    canvas.onpointerdown = function (e) { if (ok() && e.button === 0) { e.preventDefault(); input.n = 1; } };
+    canvas.onpointermove = null;
+    const reset = () => { input.n = 0; };
+    api.cleanup(K.keys({ " ": () => { if (ok()) input.n = 1; }, ArrowUp: () => { if (ok()) input.n = 1; }, Enter: () => { if (ok()) input.n = 1; }, w: () => { if (ok()) input.n = 1; }, "ㅈ": () => { if (ok()) input.n = 1; } }));
+    window.addEventListener("blur", reset); document.addEventListener("visibilitychange", reset);
+    api.cleanup(() => { window.removeEventListener("blur", reset); document.removeEventListener("visibilitychange", reset); reset(); });
   };
-})(LabKit,MissionKit);
+})(LabKit, MissionKit);

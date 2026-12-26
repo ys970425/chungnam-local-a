@@ -806,6 +806,22 @@ window.ASSET_MANIFEST = {
   "v13_watch_mother": "assets/img/v13/watch_mother.png",
   "v13_watch_rabbit": "assets/img/v13/watch_rabbit.png",
   "v13_wj_coin": "assets/img/v13/wj_coin.png",
+  /* ---------- v14 (assets/img/v14, 12-26) ---------- */
+  "v14_chest_flavor": "assets/img/v14/chest_flavor.png",
+  "v14_chest_guests": "assets/img/v14/chest_guests.png",
+  "v14_chest_pack": "assets/img/v14/chest_pack.png",
+  "v14_gate_crowd": "assets/img/v14/gate_crowd.png",
+  "v14_gate_deco": "assets/img/v14/gate_deco.png",
+  "v14_gate_guard": "assets/img/v14/gate_guard.png",
+  "v14_gate_soldiers": "assets/img/v14/gate_soldiers.png",
+  "v14_river_bg": "assets/img/v14/river_bg.png",
+  "v14_river_boat": "assets/img/v14/river_boat.png",
+  "v14_river_trees": "assets/img/v14/river_trees.png",
+  "v14_run_obst": "assets/img/v14/run_obst.png",
+  "v14_run_rabbit": "assets/img/v14/run_rabbit.png",
+  "v14_run_reeds": "assets/img/v14/run_reeds.png",
+  "v14_run_village": "assets/img/v14/run_village.png",
+  "v14_samgeori": "assets/img/v14/samgeori.png",
   /* ---------- 예전 그림 ---------- */
   "guide_idle": "assets/img/gpt/guide_idle.png",  // S01
   "guide_wave": "assets/img/gpt/guide_wave.png",  // S01
