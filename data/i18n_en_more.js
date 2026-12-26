@@ -165,6 +165,33 @@
   // 12-26 서천 3판 관찰(새 그림: 어미 고니 3동작·풀숲)
   add("seocheon.r3.item.mother", "어미 고니(오른쪽 = 뒤돌아봄)", "Mother swan (right = looking back)");
   add("seocheon.r3.howto2", "왼쪽을 꾹 누르면(→) 탐방로를 걸어요. 어미 고니가 고개를 들면 오른쪽을 꾹 눌러(Space) 풀숲에 숨어요. 뒤돌아볼 때 들키면 기회가 줄어요. 관찰창에 도착하면 눌러서 사진을 찍어요.", "Hold the left side (→) to walk along the trail. When the mother swan lifts her head, hold the right side (Space) to hide in the grass. If she looks back and spots you, you lose a chance. At the viewing window, tap to take a photo.");
+  // 당진 3판 · 합덕제 물길 내기
+  add("dangjin.r3.water.title", "합덕제 물길 내기", "Hapdeokje Waterways");
+  add("dangjin.r3.water.rule", "물길을 그려 모든 논에 물을 채워요!", "Draw waterways to fill every rice paddy!");
+  add("dangjin.r3.water.how", "초급 3개, 중급 2개, 고급 1개까지 동시에 그려요. 물방울이 뜨는 논으로 이어요. 가득 찬 논에 더 흘러도 괜찮아요.", "Draw up to 3 channels on Beginner, 2 on Intermediate, or 1 on Advanced at a time. Lead water to the paddies marked with drops. Extra water in a full paddy is fine.");
+  add("water.title", "논에 물길 내기", "Waterways to the Rice Paddies");
+  add("water.draw", "물길을 이어 그려요", "Draw connected waterways");
+  add("water.undo", "한 줄 취소", "Undo last line");
+  add("water.undo_help", "마지막 물길만 지워요", "Erase just the last waterway");
+  add("water.clear", "모두 지우기", "Erase all");
+  add("water.keep", "채운 물은 남아요", "Water already in the paddies stays");
+  add("water.needs", "물이 필요한 곳", "Needs water");
+  add("water.full", "물이 찬 논", "Full paddy");
+  add("water.gate", "수문", "Sluice gate");
+  add("water.close_gate", "누르면 닫혀요", "Tap to close");
+  add("water.open_gate", "누르면 열려요", "Tap to open");
+  add("water.first", "선을 그어 물을 논으로 보내요!", "Draw a line to send water to the paddies!");
+  add("water.first_gate", "물길을 긋고, 수문을 열어 딱 필요한 만큼만!", "Draw a channel and open the gate to let just enough water through!");
+  add("water.undo_limit", "한 줄 취소 후 다시 그어요!", "Undo a line and draw again!");
+  add("water.length_limit", "남은 길이가 부족해요!", "You don't have enough line left!");
+  add("water.left", "{n}곳 남음", "{n} remaining");
+  add("water.puzzle_done", "{n}번 문제 끝!", "Puzzle {n} complete!");
+  add("water.puzzles_done", "{n}문제를 풀었어요!", "Puzzles solved: {n}!");
+  add("water.all_full", "모든 논에 물을 채웠어요!", "You filled every rice paddy!");
+  add("water.puzzle", "{n} / {total}번", "Puzzle {n} / {total}");
+  add("water.length", "남은 길이 {n}%", "Line left: {n}%");
+  add("water.channels", "물길 {n}/{max}", "Channels: {n}/{max}");
+  add("water.start", "물길 {max}개로 논을 채워요. 다 찬 논은 그대로 두세요!", "Fill the paddies with up to {max} channels. Leave the full paddies as they are!");
   // 언어 단추
   add("ui.lang", "언어 바꾸기 / Change language", "Change language");
 })(window.I18N_EN = window.I18N_EN || {});
