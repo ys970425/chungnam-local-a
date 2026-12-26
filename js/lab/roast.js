@@ -17,7 +17,7 @@
   /* 밤 크기 [익는 시간(초), 그림 크기] */
   const NUT = [[1.3, 0.62], [2.0, 0.82], [2.9, 1.04]];
   /* [초급, 중급, 고급] 화로 수, 알맞은 시간, 손님 자리, 목표, 기다리는 시간, 맛 수, 포장 수 */
-  const STOVES = [3, 4, 4], WINDOW = [1.2, 0.85, 0.6], SEATS = [1, 2, 3], GOAL = [7, 11, 15], WAIT = [27, 25, 24], FLAV = [2, 3, 3], PACK = [1, 2, 2], TIME = 90, MISSES = [6, 7, 8], MAX = 8;
+  const STOVES = [3, 4, 4], WINDOW = [1.5, 1.1, 0.8], SEATS = [1, 2, 3], GOAL = [6, 9, 12], WAIT = [32, 30, 28], FLAV = [2, 3, 3], PACK = [1, 2, 2], TIME = 90, MISSES = [7, 8, 9], MAX = 8;
   const FNAME = ["그냥", "꿀", "콩고물"], PNAME = ["봉지", "선물 상자"];
   let inputForRound = null;
 

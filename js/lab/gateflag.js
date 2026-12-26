@@ -82,9 +82,9 @@
       const sh = H * (tall ? 0.165 : 0.235), show = rest <= 0 && cmd && first > 0.22;
       [92, 228, 672, 808].forEach((x, i) => { const w = wrongMen[i], f = mood === 1 && rest > 0 ? 3 : show && w ? w : 0; cell(v, "v14_gate_soldiers", 4, f, x, base + H * 0.115 - (cheer > 0 ? hop(i) : 0), sh); });
       cell(v, "v14_gate_deco", 4, 2, 340, base + H * 0.155, sh * 0.62); cell(v, "v14_gate_deco", 4, 3, 566, base + H * 0.155, sh * 0.62, { flip: true });
-      const gh = H * (tall ? 0.27 : 0.39), frame = rest > 0 && round ? (mood === 1 ? 5 : mood === 2 ? 4 : flags) : flags;
+      const gh = H * (tall ? 0.27 : 0.39), frame = flags;   // 12-26 선생님 의견: 수문장은 마지막에 든 깃발 모습 그대로(기뻐하는 것은 뒤의 병사·백성)
       c.fillStyle = "rgba(40,20,5,.3)"; c.beginPath(); c.ellipse(450, H * 0.79, 92 * z, 13 * z, 0, 0, 7); c.fill();
-      cell(v, "v14_gate_guard", 6, frame, 450 + (mood === 2 && rest > 0.7 ? Math.sin(g.t * 50) * 6 : 0), H * 0.795 - (cheer > 0 && mood === 1 ? hop(0) : 0), gh);
+      cell(v, "v14_gate_guard", 6, frame, 450 + (mood === 2 && rest > 0.7 ? Math.sin(g.t * 50) * 6 : 0), H * 0.795, gh);
       /* 구령판 */
       const by = T + H * 0.075, bhh = H * 0.115, on = rest > 0;
       v.box(64, by, 772, bhh, on ? (mood === 1 ? "#0b6b4c" : mood === 2 ? "#8c2f22" : "#2b1a10") : "#2b1a10"); c.lineWidth = 5; c.strokeStyle = "#e8bb62"; c.strokeRect(64, by, 772, bhh);
