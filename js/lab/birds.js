@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"birds_bg_far":[1,"겨울하늘"],"birds_bg_mid":[1,"천수만"],"birds_bg_near":[1,"물결"],"birds_player":[4,"가창오리"],"birds_flock":[4,"큰기러기"],"birds_obstacles":[3,"돌풍"]};   // 12-25 밤: 피할 것 3칸 = 돌풍 · 갈대 · 먹구름
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let flapPressed=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
@@ -113,7 +112,8 @@
       const kinds=i<2?[1,2,5]:NEW2()?[1,2,3,4,5,6]:[1,2,3,4,5],type=kinds[Math.floor(rng()*kinds.length)];
       // 갈대(5): 바닥에 서 있음. y = 부딪힘을 보는 높이(줄기 가운데쯤), 그림은 바닥선(REED_FOOT)에 붙여 그림
       const y0=type===1?.72:type===2?.3+rng()*.18:type===3?.32+rng()*.36:type===5?.79:type===6?.24+rng()*.2:.45+rng()*.25;
-      events.push({at:at,y:y0,type:type,ph:rng()*6});
+      const ph=rng()*6;
+      if(at>=9)events.push({at:at,y:y0,type:type,ph:ph});
     }
     for(let i=0;i<D.friends[lv];i++){
       events.push({at:3+i*beat,y:.27+rng()*.44,type:0});
@@ -125,9 +125,11 @@
     events.sort((a,b)=>a.at-b.at);
     // 움직이는 것: 갈매기 떼는 출렁, 풍선은 지나가기 전까지 아래에서 떠오름(부딪힘은 지나가는 순간의 높이로 봄)
     const yAt=(e,t)=>e.type===3?e.y+.07*Math.sin(t*2.6+e.ph):e.type===4?Math.min(.9,e.y+Math.max(0,e.at-t)*.09):e.y;
-    let y=.48,vy=0,count=0,chain=0,index=0,flash=0,bias=0,scroll=0,boost=0;
+    let y=.48,vy=0,count=0,chain=0,index=0,flash=0,bias=0,scroll=0,boost=0,feedback=null;
     g.step=function(dt,k){
-      const flap=k.flap||k.click||pulse.delete("Space")||pulse.delete("ArrowUp");
+      if(g.done)return;
+      const flap=k.flap||k.click||flapPressed;
+      flapPressed=false;
       if(flap){vy=-.39;sound("jump");}
       g.t+=dt;flash-=dt;boost-=dt;
       vy=Math.min(.55,vy+dt*.8);y=clamp(y+vy*dt,.16,.86);
@@ -139,11 +141,11 @@
         const gap=Math.abs(y-yAt(e,e.at));
         if(!e.type){
           if(gap<D.gap[lv]){
-            count++;chain++;flash=.7;sound("coin");
+            count++;chain++;flash=.7;feedback={t:g.t,text:"+1",color:"#fff08f"};sound("coin");
             if(chain%3===0){boost=2.4;sound("whoosh");}
-          }else{chain=0;g.dbg.miss.push(Math.round(g.t)+":"+gap.toFixed(2));}
+          }else{chain=0;feedback={t:g.t,text:"×",color:"#ffb0a0"};g.dbg.miss.push(Math.round(g.t)+":"+gap.toFixed(2));}
         }else if(gap<.142){
-          chain=0;count=Math.max(0,count-1);sound("miss");g.dbg.hit.push(Math.round(g.t)+":t"+e.type);g.hitAt=g.t;
+          chain=0;count=Math.max(0,count-1);sound("miss");g.dbg.hit.push(Math.round(g.t)+":t"+e.type);g.hitAt=g.t;g.hitType=e.type;
         }
       }
       if(g.t>=75)finish(count>=goal,count/goal,count+"마리와 도착했어요!");
@@ -195,32 +197,48 @@
         else art(v,"birds_flock",x,ey,80,61,frame);
       }
       v.hud(count+" / "+goal+"마리    ·    연속 "+chain+"    ·    "+Math.ceil(75-g.t)+"초");
-      if(g.hitAt!==undefined&&g.t-g.hitAt<.9)v.label(["","돌풍","먹구름","갈매기 떼",window.ASSET_MANIFEST.v13_birds_obstacles2?"열기구":"풍선","갈대","비행기"][events[index-1]?.type||0]+"에 부딪혔어요!  −1",450,H*.92,32,"#ffb0a0");
+      if(feedback&&g.t-feedback.t<.7)v.label(feedback.text,355,Math.max(H>950?112:83,y*H-56),36,feedback.color);
+      if(g.hitAt!==undefined&&g.t-g.hitAt<.9)v.label(["","돌풍","먹구름","갈매기 떼",window.ASSET_MANIFEST.v13_birds_obstacles2?"열기구":"풍선","갈대","비행기"][g.hitType]+"에 부딪혔어요!  −1",450,H*.92,32,"#ffb0a0");
       else if(boost>0)v.label("순풍!  "+chain+"연속",450,H*.92,32,"#ffea91");
-      else if(g.t<5)v.label("누르면 날갯짓",450,H*.92,30);
+      else if(g.t<10)v.label("누르면 날갯짓",450,H*.92,30);
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_birds;
   MissionTemplates.lab_birds=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.onpointermove=null;
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;flapPressed=false;
+      cancel.call(canvas);
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+      if((e.code==="Space"||e.key==="ArrowUp")&&!e.repeat&&!K.paused&&!document.hidden&&e.target.tagName!=="BUTTON"){
+        e.preventDefault();flapPressed=true;
+      }
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };
