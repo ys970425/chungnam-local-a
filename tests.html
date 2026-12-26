@@ -592,6 +592,56 @@
     fr4.src = "game.html?region=cheonan&test=1&demo=1#m=auto&pausetest=1";
     document.body.appendChild(fr4);
   }
+  // 12-26 퀴즈 힌트: ① 자료 — 힌트 글에 정답 보기가 그대로 들어 있으면 실패, 힌트 없는 문제 수(지역별, 지금은 알림만)
+  (function () {
+    var leak = [], noHint = [], withHint = 0;
+    Object.keys(MIS).forEach(function (rid) {
+      if (MIS[rid].draft) return;
+      var cnt = 0;
+      (MIS[rid].rounds || []).forEach(function (rd, k) {
+        [rd.quiz].concat(rd.quizAlt || []).forEach(function (q, j) {
+          if (!q) return;
+          var h = typeof q.hint === "string" ? q.hint.replace(/\s+/g, " ").trim() : "";
+          if (!h) { cnt++; return; }
+          withHint++;
+          var ans = String(q.choices[q.answer] || "").replace(/\s+/g, " ").trim();
+          if (ans && h.indexOf(ans) >= 0) leak.push(rid + " " + (k + 1) + "판 " + (j ? "alt" + j : "main") + ": " + ans);
+        });
+      });
+      noHint.push(rid + " " + cnt);
+    });
+    add("힌트", "힌트 글에 정답 보기가 그대로 들어 있지 않음(힌트 " + withHint + "개)", leak.length === 0, leak.join(" / ") || "없음");
+    add("힌트", "힌트가 없는 문제 수(지역별 · 지금은 실패로 치지 않음)", true, noHint.join(", "));
+  })();
+  // ② 화면 — 힌트가 있으면 "힌트 보기" 단추가 보이고, 눌러도 보기·단추 자리 그대로, 맞히면 +100. 없으면 단추 없음
+  //    (자료는 건드리지 않고 test 모드 주소 #…&hint=글 로 잠깐 힌트를 줌)
+  var hintWait = {};
+  [["yesan", 1, "시험용 힌트예요"], ["hongseong", 2, ""]].forEach(function (c) {
+    if (!MIS[c[0]]) return;
+    pending++; hintWait[c[0]] = c;
+    var hf = document.createElement("iframe");
+    hf.style.cssText = "position:absolute;left:-3000px;top:0;width:1024px;height:768px;border:0";
+    hf.src = "game.html?region=" + c[0] + "&test=1#m=quiz" + c[1] + "&qv=0" + (c[2] ? "&hint=" + encodeURIComponent(c[2]) : "") + "&hinttest=1";
+    document.body.appendChild(hf);
+  });
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (!d || d.kind !== "hint-test" || !hintWait[d.region]) return;
+    var c = hintWait[d.region]; hintWait[d.region] = null; pending--;
+    if (c[2]) {
+      add("힌트", d.region + ": 힌트가 있으면 \"힌트 보기\" 단추가 보임(높이 48px 이상)", d.btnShown && d.hintH >= 48, "보임=" + d.btnShown + ", 높이 " + d.hintH);
+      add("힌트", d.region + ": 누르면 설명 자리에 \"힌트: …\"", d.hintText === "힌트: " + c[2], d.hintText);
+      add("힌트", d.region + ": 힌트를 눌러도·답을 골라도 보기와 단추 자리 그대로", d.sameAfterHint && d.sameAfterPick, "힌트 뒤 " + d.sameAfterHint + ", 답 뒤 " + d.sameAfterPick);
+      add("힌트", d.region + ": 힌트를 봐도 맞히면 +100점", d.bonus === 100 && /^정답! \+100점/.test(d.resText), d.bonus + " · " + d.resText);
+      add("힌트", d.region + ": 답을 고르면 힌트 단추는 사라지고 \"다음\"이 나옴", d.hintGone && d.nextShown, "힌트 숨김=" + d.hintGone + ", 다음=" + d.nextShown);
+    } else {
+      add("힌트", d.region + ": 힌트가 없으면 단추가 없음", d.hasHint === false && d.btnShown === false, "hasHint=" + d.hasHint + ", 보임=" + d.btnShown);
+      add("힌트", d.region + ": 힌트 없이 답을 골라도 자리 그대로, +100점", d.sameAfterPick && d.bonus === 100, "자리 " + d.sameAfterPick + ", " + d.bonus);
+    }
+  });
+  setTimeout(function () {
+    Object.keys(hintWait).forEach(function (k) { if (hintWait[k]) { hintWait[k] = null; pending--; add("힌트", k + ": 힌트 화면 검사 응답", false, "응답 없음"); } });
+  }, 90000);
   window.addEventListener("message", function (e) {
     var d = e.data;
     if (d && d.kind === "flow-test" && d.pauseRun && flowWait["pause:" + d.region]) {

@@ -1086,3 +1086,26 @@ body:has(.panel.play) { overflow-x: hidden; }
   body.v10 .panel.play.top-stack .play-say.say-new { animation: sayOut3 3.3s forwards; }
 }
 @keyframes sayOut3 { 0%, 90% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+/* ---------- 12-26 퀴즈 힌트 단추(지역 퀴즈 engine.js showQuiz · 판 속 퀴즈 labkit.js L.quiz) ----------
+   - "다음"과 "힌트 보기"는 같은 칸(quiz-next-slot)에 겹쳐 놓음 → 바뀌어도 칸 크기 그대로
+   - 설명 자리(quiz-result.qr)는 정답·오답·힌트 글을 보이지 않게 겹쳐(qr-res) 가장 긴 글 높이를 처음부터 잡음
+   - 단추 그림은 지금 쓰는 나무 단추. 보기보다 작은 글·폭, 높이 48px 이상 */
+.quiz-next-slot { display: inline-grid; justify-items: center; align-items: center; }
+.quiz-next-slot > * { grid-area: 1 / 1; }
+.quiz-result.qr { display: grid; }
+.quiz-result.qr > span { grid-area: 1 / 1; }
+.quiz-result.qr > .qr-res { visibility: hidden; }
+.quiz-result.qr.hint { color: #6b4a2a; }
+.btn.quiz-hint, .lab-quiz .btn.lab-hint {
+  min-height: 48px; min-width: 0; font-size: 17px; padding: 0 1.1em;   /* 나무 끝 장식(그림 폭 2em)이 글자를 덮지 않게 옆을 넉넉히 */
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+/* PC 퀴즈 판넬은 내용이 길면 통째로 줄임(engine.js fitBody, zoom = --qz) → 줄인 만큼 키워서 화면에서는 늘 48px·17px */
+.btn.quiz-hint { min-height: calc(max(48px, var(--fs, 0px) * 2.3) / var(--qz, 1)); font-size: calc(max(15px, var(--fs, 15px) * .8) / var(--qz, 1)); }
+.btn.quiz-hint.wait { visibility: hidden; }
+.btn.quiz-hint:focus-visible, .lab-quiz .btn.lab-hint:focus-visible { outline: none; filter: drop-shadow(0 0 3px #FFD95A) drop-shadow(0 0 2px #FFD95A); }
+.lab-quiz-res.qr { display: grid; }
+.lab-quiz-res.qr > span { grid-area: 1 / 1; }
+.lab-quiz-res.qr > .qr-res { visibility: hidden; }
+.lab-quiz-hint-row { display: flex; justify-content: center; margin-top: 8px; }
+.lab-quiz-hint-row .lab-hint.done { visibility: hidden; }

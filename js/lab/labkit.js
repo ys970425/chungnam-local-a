@@ -153,13 +153,28 @@
     if (document.querySelector(".lab-quiz")) return;
     var host = document.createElement("div"), list = q.a.map(function (t, i) { return { t: t, ok: !i }; }).sort(function () { return Math.random() - 0.5; });
     host.className = "pause-veil lab-quiz"; host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", title);
-    host.innerHTML = '<div class="pause-panel"><p class="pause-sub"></p><h2></h2><div class="lab-quiz-row"></div><p class="lab-quiz-res" aria-live="polite"></p></div>';
+    host.innerHTML = '<div class="pause-panel"><p class="pause-sub"></p><h2></h2><div class="lab-quiz-row"></div><p class="lab-quiz-res qr" aria-live="polite"></p></div>';
     host.querySelector(".pause-sub").textContent = title; host.querySelector("h2").textContent = q.q;
     var row = host.querySelector(".lab-quiz-row"), res = host.querySelector(".lab-quiz-res"), t = 0;
+    /* 12-26 힌트: q.hint 가 있으면 "힌트 보기" 단추(틀린 뒤에도 다시 볼 수 있음). 확인 모드에서는 주소 #…&hint=글 로 잠깐 줘 볼 수 있음.
+       설명 자리는 맞음·틀림·힌트 글을 보이지 않게 겹쳐(qr-res) 긴 쪽 높이를 미리 잡음 → 글이 바뀌어도 보기·단추가 움직이지 않음 */
+    var thm = window.Store && Store.testMode && /[#&]hint=([^&]*)/.exec(location.hash);
+    var hint = thm ? decodeURIComponent(thm[1]) : (typeof q.hint === "string" ? q.hint.trim() : "");
+    ["맞았어요! " + q.ex, "아쉬워요. 다시 골라 봐요!", hint ? "힌트: " + hint : ""].forEach(function (s) {
+      if (!s) return; var r = document.createElement("span"); r.className = "qr-res"; r.setAttribute("aria-hidden", "true"); r.textContent = s; res.appendChild(r);
+    });
+    var resText = document.createElement("span"); resText.className = "qr-txt"; res.appendChild(resText);
+    var hintBtn = null;
+    if (hint) {
+      var hr = document.createElement("div"); hr.className = "lab-quiz-hint-row";
+      hintBtn = document.createElement("button"); hintBtn.type = "button"; hintBtn.className = "btn lab-hint"; hintBtn.textContent = "힌트 보기";
+      hintBtn.onclick = function () { resText.textContent = "힌트: " + hint; };
+      hr.appendChild(hintBtn); host.querySelector(".pause-panel").appendChild(hr);
+    }
     function close() { clearTimeout(t); document.removeEventListener("keydown", key, true); if (host.parentNode) host.parentNode.removeChild(host); }
     function pick(b, o) {
-      if (o.ok) { b.classList.add("right"); row.querySelectorAll("button").forEach(function (e) { e.disabled = true; }); res.textContent = "맞았어요! " + q.ex; api.freeze(false); K.sfx("ok"); api.freeze(true); t = setTimeout(function () { close(); api.freeze(false); ok(); }, 2200); }
-      else { if (window.Snd) Snd.sfx("miss"); b.disabled = true; b.classList.add("wrong"); res.textContent = "아쉬워요. 다시 골라 봐요!"; }
+      if (o.ok) { b.classList.add("right"); row.querySelectorAll("button").forEach(function (e) { e.disabled = true; }); if (hintBtn) { hintBtn.disabled = true; hintBtn.classList.add("done"); } resText.textContent = "맞았어요! " + q.ex; api.freeze(false); K.sfx("ok"); api.freeze(true); t = setTimeout(function () { close(); api.freeze(false); ok(); }, 2200); }
+      else { if (window.Snd) Snd.sfx("miss"); b.disabled = true; b.classList.add("wrong"); resText.textContent = "아쉬워요. 다시 골라 봐요!"; }
     }
     function key(e) { var i = "1234".indexOf(e.key); if (e.key && e.key.length === 1 && i >= 0) { e.preventDefault(); e.stopPropagation(); var b = row.children[i]; if (b && !b.disabled) b.click(); } }
     list.forEach(function (o, i) { var b = document.createElement("button"); b.type = "button"; b.className = "btn choice"; b.textContent = (i + 1) + ". " + o.t; b.onclick = function () { pick(b, o); }; row.appendChild(b); });

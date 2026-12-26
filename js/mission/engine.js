@@ -76,7 +76,8 @@
       var body = box && box.querySelector(".win-body");
       if (!body || !body.isConnected) return;
       var kids = Array.prototype.slice.call(body.children), z = 1;
-      function set(v) { kids.forEach(function (k) { k.style.zoom = v === 1 ? "" : v; }); }
+      // 12-26: 줄인 비율을 CSS 에도 알려 줌(--qz) → 힌트 단추는 줄어도 화면에서 높이 48px·글자 크기를 지킴(mission.css)
+      function set(v) { kids.forEach(function (k) { k.style.zoom = v === 1 ? "" : v; if (v === 1) k.style.removeProperty("--qz"); else k.style.setProperty("--qz", v); }); }
       set(1);
       if ((window.innerWidth || 0) < 720 || false) return;
       if (box.classList.contains("result")) return;   // 12-22 밤 [1-4]: 엔딩은 줄이지 않고 안쪽을 스크롤(단추 줄은 아래에 붙어 있음)
@@ -630,12 +631,34 @@
         pool.forEach(function (x, k) { if (x.flag === want) qi = k; });
       }
       var q = pool[qi];
+      // 12-26 힌트: 화면 확인(test 모드)에서만 #…&hint=글 로 잠깐 힌트를 줘 볼 수 있음(자료는 그대로)
+      var thm = Store.testMode && /[#&]hint=([^&]*)/.exec(location.hash);
+      if (thm) q = Object.assign({}, q, { hint: decodeURIComponent(thm[1]) });
+      var hint = typeof q.hint === "string" && q.hint.trim() ? q.hint.trim() : "";
       clear(); scr("quiz");
       // 12-22 밤 [1-2]: 보기를 누르면 설명 글·"다음" 단추가 새로 생겨 판이 다시 가운데 정렬되며 보기가 밀리고 작아졌음
       //  → 설명 글(더 긴 쪽 문장)과 "다음" 단추 자리를 처음부터 잡아 두고 보이지만 않게 함
-      var resultP = el("p", { class: "quiz-result wait", text: "다음에 맞혀 봐요 — " + q.explain, "aria-hidden": "true" });
+      // 12-26 힌트: 설명 자리에 "힌트: …"도 나오므로 두 글을 같은 칸에 겹쳐 놓은 보이지 않는 자리표(qr-res)로 긴 쪽 높이를 잡음
+      var resText = el("span", { class: "qr-txt" });
+      var resultP = el("p", { class: "quiz-result qr wait", "aria-hidden": "true", "aria-live": "polite" }, [
+        el("span", { class: "qr-res", text: "다음에 맞혀 봐요 — " + q.explain, "aria-hidden": "true" }),
+        el("span", { class: "qr-res", text: "정답! +100점 — " + q.explain, "aria-hidden": "true" }),
+        hint ? el("span", { class: "qr-res", text: "힌트: " + hint, "aria-hidden": "true" }) : null,
+        resText
+      ]);
       var row = el("div", { class: "choice-row" });
       var nextBtn = el("button", { class: "btn primary big quiz-next wait", type: "button", text: "다음", tabindex: "-1", "aria-hidden": "true" });
+      // 12-26 힌트: 답을 고르기 전에는 "다음" 자리에 "힌트 보기"(같은 칸에 겹침 → 바뀌어도 자리 그대로). 힌트가 없는 문제는 단추 없음
+      var hintBtn = hint ? el("button", { class: "btn quiz-hint", type: "button", text: "힌트 보기" }) : null;
+      if (hintBtn) {
+        nextBtn.classList.add("has-hint");
+        hintBtn.addEventListener("click", function () {
+          if (answered) return;
+          resText.textContent = "힌트: " + hint;
+          resultP.className = "quiz-result qr hint";
+          resultP.removeAttribute("aria-hidden");
+        });
+      }
       var answered = false;
 
       // 보기 순서는 매번 섞음(자료의 answer 는 원래 순서의 번호)
@@ -665,9 +688,10 @@
           }
           if (!correct) { b.classList.remove("shake-x"); void b.offsetWidth; b.classList.add("shake-x"); }
           resultP.style.minHeight = resultP.offsetHeight + "px";   // 정답 문장이 더 짧아도 높이 그대로
-          resultP.textContent = (correct ? "정답! +100점 — " : "다음에 맞혀 봐요 — ") + q.explain;
-          resultP.className = "quiz-result " + (correct ? "ok" : "no");
+          resText.textContent = (correct ? "정답! +100점 — " : "다음에 맞혀 봐요 — ") + q.explain;   // 힌트를 봤어도 점수는 같음
+          resultP.className = "quiz-result qr " + (correct ? "ok" : "no");
           resultP.removeAttribute("aria-hidden");
+          if (hintBtn) { hintBtn.classList.add("wait"); hintBtn.disabled = true; hintBtn.setAttribute("tabindex", "-1"); hintBtn.setAttribute("aria-hidden", "true"); }
           nextBtn.classList.remove("wait"); nextBtn.removeAttribute("tabindex"); nextBtn.removeAttribute("aria-hidden");
           try { nextBtn.focus({ preventScroll: true }); } catch (e) { nextBtn.focus(); }
         });
@@ -684,7 +708,9 @@
             el("div", { class: "quiz-scroll" }, [el("h2", { text: q.q })]),
             el("div", { class: "quiz-board" }, [row]),
             resultP,
-            el("div", { class: "btn-row center" }, [nextBtn, forceBtn(i === mission.rounds.length - 1 ? "엔딩으로 ▶" : null, goNext)])
+            el("div", { class: "btn-row center" }, [el("span", { class: "quiz-next-slot" }, [nextBtn, hintBtn]),
+              // 12-26: 지역 미션은 아래 demoButton 이 같은 자리(오른쪽 위 고정)에 또 생겨 두 단추가 겹쳐 보였음 → 실험(lab)에서만 이 단추
+              mission.lab ? forceBtn(i === mission.rounds.length - 1 ? "엔딩으로 ▶" : null, goNext) : null])
           ])
         ])
       ]));
@@ -698,6 +724,25 @@
       // 스크린샷용(test 모드): #m=quizN&pick=K → 원래 순서 K번 보기를 누른 화면
       var pk = Store.testMode && /pick=(\d)/.exec(location.hash);
       if (pk) setTimeout(function () { var bt = row.children[order.indexOf(Number(pk[1]))]; if (bt) bt.click(); }, 300);
+      // 스크린샷용(test 모드): #…&showhint=1 → 힌트 단추를 누른 화면(pick 이 있으면 그보다 먼저)
+      if (hintBtn && Store.testMode && /showhint=1/.test(location.hash)) setTimeout(function () { hintBtn.click(); }, 150);
+      // 12-26 힌트 검사(tests.html, test 모드 #…&hinttest=1): 힌트 단추 유무 → 누름 → 보기·단추 자리 그대로인지 → 정답 → +100점인지 알림
+      if (Store.testMode && /hinttest=1/.test(location.hash)) setTimeout(function () {
+        function box(e) { var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(","); }
+        var out = { kind: "hint-test", region: region.id, round: i, hasHint: !!hint, btnShown: !!(hintBtn && hintBtn.offsetWidth && getComputedStyle(hintBtn).visibility === "visible") };
+        var before = box(row) + "|" + box(nextBtn.parentNode) + "|" + box(resultP);
+        if (hintBtn) {
+          hintBtn.click();
+          out.hintText = resText.textContent; out.hintH = hintBtn.offsetHeight;
+          out.sameAfterHint = before === box(row) + "|" + box(nextBtn.parentNode) + "|" + box(resultP);
+        }
+        var rb = row.querySelector("[data-right]"); if (rb) rb.click();
+        out.sameAfterPick = before === box(row) + "|" + box(nextBtn.parentNode) + "|" + box(resultP);
+        out.bonus = state.quizBonus[i]; out.resText = resText.textContent;
+        out.hintGone = !hintBtn || getComputedStyle(hintBtn).visibility === "hidden";
+        out.nextShown = getComputedStyle(nextBtn).visibility === "visible";
+        try { window.parent.postMessage(out, "*"); } catch (e) { /* 혼자 열었을 때 */ }
+      }, 400);
     }
 
     /* ---------- 6. 엔딩 ---------- */

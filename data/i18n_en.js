@@ -3703,5 +3703,7 @@ window.I18N_EN = {
   "format.scalePepper": {"n":2746,"file":"js/lab/cy_scale.js","source":"L136","ko":"청양고추 {n}","en":"Chili peppers {n}"},
   "format.weightsN": {"n":2747,"file":"js/lab/cy_scale.js","source":"L137","ko":"추 {n}","en":"Weights {n}"},
   "format.moreN": {"n":2748,"file":"js/lab/cy_scale.js","source":"L137","ko":"{n} 더","en":"{n} more"},
-  "lab.cy_scale.tooHeavy": {"n":2749,"file":"js/lab/cy_scale.js","source":"L137","ko":"너무 무거워요","en":"Too heavy"}
+  "lab.cy_scale.tooHeavy": {"n":2749,"file":"js/lab/cy_scale.js","source":"L137","ko":"너무 무거워요","en":"Too heavy"},
+  "quiz.hintBtn": {"n":2750,"file":"js/mission/engine.js","source":"showQuiz","ko":"힌트 보기","en":"Show hint"},
+  "format.hintLine": {"n":2751,"file":"js/mission/engine.js","source":"showQuiz","ko":"힌트: {hint}","en":"Hint: {hint}"}
 };

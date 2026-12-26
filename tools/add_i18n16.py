@@ -381,6 +381,9 @@ FORMS = [
  ("format.weightsN", "js/lab/cy_scale.js", "L137", "추 {n}", "Weights {n}"),
  ("format.moreN", "js/lab/cy_scale.js", "L137", "{n} 더", "{n} more"),
  ("lab.cy_scale.tooHeavy", "js/lab/cy_scale.js", "L137", "너무 무거워요", "Too heavy"),
+ # 12-26 퀴즈 힌트 단추(engine.js showQuiz · labkit.js L.quiz). 힌트 문장은 {hint} 자리에서 다시 번역됨(문장마다 영어 줄을 더하면 바뀜)
+ ("quiz.hintBtn", "js/mission/engine.js", "showQuiz", "힌트 보기", "Show hint"),
+ ("format.hintLine", "js/mission/engine.js", "showQuiz", "힌트: {hint}", "Hint: {hint}"),
 ]
 
 t = open(P, encoding="utf-8").read()
