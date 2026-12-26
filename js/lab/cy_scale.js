@@ -133,8 +133,8 @@
         V.pic(v, s.g.id, lx, ly - b.pan * 0.06, b.pan * 0.62, b.pan * 0.5, s.g.name);
         V.text(v, s.goal + "", lx, ly + b.pan * 0.3, 30 * z, "#FFE27A");
         V.panel(v, rx - b.pan / 2, ry - b.pan * 0.42, b.pan, b.pan * 0.84, "rgba(255,250,236,.6)", "#7A5230", 2, 12);
-        V.text(v, s.g.name + " " + s.goal, b.cx, b.box.y + b.box.h - 56 * z, 22 * z, "#4A2C12", 800);
-        V.text(v, ok ? "수평!" : S < s.goal ? "추 " + S + " · " + (s.goal - S) + " 더" : "추 " + S + " · 너무 무거워요", b.cx, b.box.y + b.box.h - 22 * z, 24 * z, ok ? "#9CF3A6" : S > s.goal ? "#FF9C8A" : "#FFF3C4");
+        V.text(v, s.g.name + " " + s.goal, b.cx, b.box.y + b.box.h - 56 * z, 22 * z, "#4A2C12", 800, null, b.box.w * 0.94);
+        V.text(v, ok ? "수평!" : S < s.goal ? "추 " + S + " · " + (s.goal - S) + " 더" : "추 " + S + " · 너무 무거워요", b.cx, b.box.y + b.box.h - 22 * z, 24 * z, ok ? "#9CF3A6" : S > s.goal ? "#FF9C8A" : "#FFF3C4", null, null, b.box.w * 0.94);
       });
       // 쟁반
       v.box(0, B.trayY, 900, h - B.trayY, "rgba(52,30,12,.84)");

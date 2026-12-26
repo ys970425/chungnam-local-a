@@ -42,8 +42,10 @@
     }, []);
     lines.forEach(function (l, i) { c.fillText(l, x, y + (i - (lines.length - 1) / 2) * lh); });
   };
-  V.text = function (v, t, x, y, size, color, weight, align) {
-    var c = v.c; c.save(); c.font = (weight || 800) + " " + size + "px Pretendard, sans-serif"; c.textAlign = align || "center"; c.textBaseline = "middle";
+  V.text = function (v, t, x, y, size, color, weight, align, maxW) {
+    var c = v.c; c.save(); c.font = (weight || 800) + " " + size + "px Pretendard, sans-serif";
+    /* maxW 를 주면 그 폭 안에 들도록 글자를 줄임(영어처럼 긴 글) */
+    if (maxW) { var tw = c.measureText(t).width; if (tw > maxW) { size = Math.max(size * 0.55, size * maxW / tw); c.font = (weight || 800) + " " + size + "px Pretendard, sans-serif"; } } c.textAlign = align || "center"; c.textBaseline = "middle";
     c.lineWidth = Math.max(3, size / 6); c.strokeStyle = "rgba(30,18,8,.75)"; c.lineJoin = "round"; c.strokeText(t, x, y);
     c.fillStyle = color || "#FFF7E2"; c.fillText(t, x, y); c.restore();
   };
@@ -76,7 +78,9 @@
   V.banner = function (v, t, sub, k) {
     var a = Math.min(1, k * 3), y = v.h * 0.42, z = v.h > 950 ? 1.5 : 1;
     v.c.save(); v.c.globalAlpha = a; v.box(0, y - 58 * z, 900, (sub ? 124 : 100) * z, "rgba(24,14,6,.78)");
-    V.text(v, t, 450, y - (sub ? 12 : -2) * z, 44 * z, "#FFE27A"); if (sub) V.text(v, sub, 450, y + 38 * z, 24 * z, "#FFF3D6", 700);
+    /* 긴 제목(영어 등)은 판 폭(860) 안에 들도록 글자를 줄임 — measureText 도 번역된 글로 잼 */
+    var fs = 44 * z; v.c.font = "800 " + fs + "px Pretendard, sans-serif"; var tw = v.c.measureText(t).width; if (tw > 860) fs = Math.max(24 * z, fs * 860 / tw);
+    V.text(v, t, 450, y - (sub ? 12 : -2) * z, fs, "#FFE27A"); if (sub) V.text(v, sub, 450, y + 38 * z, 24 * z, "#FFF3D6", 700);
     v.c.restore();
   };
 })();

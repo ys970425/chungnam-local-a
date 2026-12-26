@@ -214,7 +214,7 @@
       K.text(ctx, "보관 (C)", L.sx + L.side / 2, L.y + bh + c * 0.3 + fs, fs);
       if (held) piece(held, L.sx + L.side / 2, L.y + bh + c * 0.3 + bh * 0.62, pc);
       K.text(ctx, "토굴 안", L.sx + L.side / 2, L.y + c * ROWS - fs * 2.4, Math.round(fs * 0.85));
-      K.text(ctx, "14~15℃", L.sx + L.side / 2, L.y + c * ROWS - fs * 1.1, Math.round(fs * 0.85), { color: "#C8F0A8" });
+      K.text(ctx, "13~15℃",L.sx + L.side / 2, L.y + c * ROWS - fs * 1.1, Math.round(fs * 0.85), { color: "#C8F0A8" });
       fx.draw(ctx);
       ctx.restore();
       if (T < 3) K.text(ctx, "한 줄을 가득 채우면 사라져요!", L.x + c * COLS / 2, L.y + c * 4, Math.round(Math.max(13, c * 0.65)));

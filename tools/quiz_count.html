@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>퀴즈 수</title></head>
+<body><pre id="out"></pre>
+<script src="../data/regions.js"></script>
+<script src="../data/missions.js"></script>
+<script src="../data/missions_v13.js"></script>
+<script>
+  // 12-26: 지역마다 판별 퀴즈 수(원래 퀴즈 1 + quizAlt). python tools/quiz_count.py 로 읽음
+  var M = window.MISSIONS || {}, rows = [], total = 0;
+  Object.keys(M).forEach(function (id) {
+    var per = (M[id].rounds || []).map(function (r) { return 1 + (r.quizAlt || []).length; });
+    var s = per.reduce(function (a, b) { return a + b; }, 0);
+    total += s;
+    rows.push(id + "\t" + per.join("+") + "\t" + s);
+  });
+  rows.push("합계\t\t" + total);
+  document.getElementById("out").textContent = rows.join("\n");
+</script>
+</body></html>
