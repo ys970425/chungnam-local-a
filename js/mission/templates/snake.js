@@ -182,7 +182,7 @@
     function reset() {
       var x = G.start.x, y = G.start.y;   // 12-26: 세로 큰길 위에서 갈림길 쪽(아래)으로 출발
       body = [{ x: x, y: y }, { x: x, y: Math.max(0, y - 1) }, { x: x, y: Math.max(0, y - 2) }];
-      prev = []; acc = 0; dir = "down"; queue = []; carry = 0; items = [];
+      prev = []; acc = 0; dir = "down"; queue = []; stopped = false; carry = 0; items = [];
       if (deliveries === undefined) { deliveries = 0; score = 0; }
       target = Math.floor(Math.random() * 3);
       spawnItem();
@@ -204,8 +204,13 @@
     function turn(d) {
       /* 12차: 입력 대기열 2칸. 마지막으로 예약한 방향과 비교하므로 빠르게 두 번 누르면 차례로 두 번 꺾임 */
       if (over || K.paused || queue.length >= 2) return;
-      var r = queue.length ? queue[queue.length - 1] : dir;
-      if (d !== r && !back(d, r)) queue.push(d);
+      if (stopped) {   // 멈춰 기다리는 중: 누른 쪽으로 바로 출발. 온 길 쪽을 누르면 줄을 돌려 나감
+        stopped = false; queue = [];
+        if (isNeck(d)) flip(); else { stepBack(d); dir = d; }
+        acc = stepGap(T); return;
+      }
+      if (queue.length) { var r = queue[queue.length - 1]; if (d !== r && !back(d, r)) queue.push(d); }
+      else if (d !== dir && !isNeck(d)) queue.push(d);
     }
     function bump(why) {
       stat.bumps++;
@@ -219,28 +224,35 @@
       api.shake();
       fx.judge(cellX(body[0].x), cellY(body[0].y) - 20, "miss", (loss ? "-" + loss + " " : "") + why);
       K.sfx("bad");
-      // 막히지 않은 쪽으로 돌기
-      var opts = ["up", "right", "down", "left"].filter(function (d) {
-        var v = dirs[d], nx = body[0].x + v[0], ny = body[0].y + v[1];
-        return walk(nx, ny) && !body.some(function (b) { return b.x === nx && b.y === ny; });
-      });
-      if (opts.length) { dir = opts[Math.floor(Math.random() * opts.length)]; queue = []; }
+      halt();
       hud();
     }
     function onGate(x, y) { return G.gates.some(function (q) { return inGate(q, x, y); }); }
-    /* 가장자리 칸에서 바깥으로 못 나갈 때: 막히지 않은 옆 방향(가능하면 안쪽)으로 조용히 돌기. 충돌 아님 */
-    function slideAlong() {
-      var h = body[0], c2 = dirs[dir], aim = carry >= NEED ? G.gates[target] : items[0] || G.start;
-      function free(x, y) { return walk(x, y) && !body.some(function (b) { return b.x === x && b.y === y; }); }
-      var opts = ["up", "down", "left", "right"].filter(function (d) { var v = dirs[d]; return !(v[0] === -c2[0] && v[1] === -c2[1]) && d !== dir && free(h.x + v[0], h.y + v[1]); });
-      if (!opts.length) {   // 막다른 곳: 줄을 뒤집어 온 길로 돌아 나감(벌점 없음)
-        body.reverse(); prev = []; var a = body[0], b2 = body[1];
-        ["up", "down", "left", "right"].forEach(function (d) { if (dirs[d][0] === a.x - b2.x && dirs[d][1] === a.y - b2.y) dir = d; });
-        queue = []; return;
-      }
-      function rank(d) { var v = dirs[d], x = h.x + v[0], y = h.y + v[1]; return (free(x + c2[0], y + c2[1]) ? 0 : 100) + Math.abs(x - aim.x) + Math.abs(y - aim.y); }
-      opts.sort(function (p, q) { return rank(p) - rank(q); });
-      dir = opts[0]; queue = [];
+    /* 토끼가 스스로 방향을 바꾸지 않음. 비스듬한 길만 옆으로 비켜 따라가고, 더 갈 수 없으면 멈춰서 기다림 */
+    var stopped = false, stops = 0;
+    function free(x, y) { return walk(x, y) && !body.some(function (b) { return b.x === x && b.y === y; }); }
+    function isNeck(d) { var v = dirs[d], h = body[0], n = body[1]; return !!n && n.x === h.x + v[0] && n.y === h.y + v[1]; }
+    function halt() { stopped = true; queue = []; acc = 0; if (stops++ < 2) api.toast("길이 막혔어요. 갈 쪽을 눌러요"); }
+    function flip() {
+      body.reverse(); prev = []; var a = body[0], n = body[1];
+      Object.keys(dirs).forEach(function (d) { if (dirs[d][0] === a.x - n.x && dirs[d][1] === a.y - n.y) dir = d; });
+    }
+    function stepBack(d) {   // d 쪽이 막혔고 바로 뒤 칸에서는 갈 수 있으면 한 칸 물러남
+      var v = dirs[d], h = body[0], n = body[1];
+      if (walk(h.x + v[0], h.y + v[1]) || sidestep(d) || !n || !free(n.x + v[0], n.y + v[1])) return;
+      body.shift(); body.push({ x: body[body.length - 1].x, y: body[body.length - 1].y });
+    }
+    function sidestep(d) {   // 좌우로 가다 풀밭일 때만, 위나 아래 2칸 안에서 길이 이어지면 그쪽 한 칸
+      var v = dirs[d], h = body[0], open = [];
+      if (v[1]) return null;
+      [[v[1], v[0]], [-v[1], -v[0]]].forEach(function (u) {
+        for (var k = 1; k <= 2; k++) {
+          var x = h.x + u[0] * k, y = h.y + u[1] * k;
+          if (!free(x, y)) return;
+          if (free(x + v[0], y + v[1])) { open.push(u); return; }
+        }
+      });
+      return open.length === 1 ? open[0] : null;
     }
     function hud() {
       stat.deliveries = deliveries;
@@ -250,8 +262,13 @@
     }
     function move() {
       prev = body.map(function (b) { return { x: b.x, y: b.y }; });   // 보간용: 걸음 전 자리
-      if (queue.length) { var qd = queue.shift(); if (!back(qd, dir)) dir = qd; }
-      var v = dirs[dir], h = body[0];
+      if (stopped) { if (!queue.length) return; stopped = false; }
+      var h = body[0];
+      if (queue.length) {   // 못 가는 쪽을 누르면 가던 길을 그대로 감
+        var qd = queue.shift(), qv = dirs[qd];
+        if (!isNeck(qd) && (walk(h.x + qv[0], h.y + qv[1]) || sidestep(qd) || !walk(h.x + dirs[dir][0], h.y + dirs[dir][1]))) dir = qd;
+      }
+      var v = dirs[dir];
       var nx = h.x + v[0], ny = h.y + v[1];
       // 배달: 짐이 다 찼을 때 반짝이는 길 끝 칸에 닿으면
       var g = G.gates[target];
@@ -275,15 +292,14 @@
         var old = target;
         while (target === old) target = Math.floor(Math.random() * 3);
         safe = Math.max(safe, 0.5);   // 배달 직후 잠깐은 아무것도 충돌로 치지 않음
-        // 다음 걸음이 바깥이면 미리 가장자리를 따라 돌기
-        var v2 = dirs[dir], hx = body[0].x + v2[0], hy = body[0].y + v2[1];
-        if (hx < 0 || hy < 0 || hx >= G.cols || hy >= G.rows) slideAlong();
         hud();
         return;
       }
-      var out = nx < 0 || ny < 0 || nx >= G.cols || ny >= G.rows;
-      // 12-26 선생님 의견: 화면 밖·풀밭으로 가려 하면 부딪힘이 아니라 흙길을 따라 꺾어 줌(흙길로만 다님)
-      if (out || !walk(nx, ny)) { slideAlong(); return; }
+      if (!walk(nx, ny)) {
+        var u = sidestep(dir);
+        if (!u) { halt(); return; }
+        nx = h.x + u[0]; ny = h.y + u[1];
+      }
       // 7차: 충돌은 벽·자기 짐만. 이정표는 지나갈 수 있는 장식
       if (body.slice(0, -1).some(function (b) { return b.x === nx && b.y === ny; })) { if (safe <= 0) { bump("짐"); return; } }
       body.unshift({ x: nx, y: ny });

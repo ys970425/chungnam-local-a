@@ -47,6 +47,7 @@ ROWS = [
  ("snake.bump.pack", "js/mission/templates/snake.js", "-{n} 짐", "-{n} Bundle"),
  ("snake.bump.wall0", "js/mission/templates/snake.js", "벽", "Wall"),
  ("snake.bump.pack0", "js/mission/templates/snake.js", "짐", "Bundle"),
+ ("snake.halt", "js/mission/templates/snake.js", "길이 막혔어요. 갈 쪽을 눌러요", "The path is blocked. Press where to go."),
  # ---- 서천 2판 mosirun
  ("lab.mosirun.title", R, "모시 배달 리듬 달리기", "Mosi Delivery Rhythm Run"),
  ("lab.mosirun.rule", R, "박자에 맞춰 눌러서 뛰어넘어요!", "Tap to the beat to jump over!"),

@@ -4025,5 +4025,6 @@ window.I18N_EN = {
   "cy_shadow.n9": {"n":3068,"file":"js/lab/cy_shadow.js","source":"12-26","ko":"복숭아는 청양 특산물이 아니에요","en":"Peaches are not a Cheongyang specialty"},
   "hidden.scene1b": {"n":3069,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 한낮","en":"Kkotji at midday"},
   "hidden.scene2b": {"n":3070,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 노을","en":"Kkotji at sunset"},
-  "hidden.scene3b": {"n":3071,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 달밤","en":"Kkotji on a moonlit night"}
+  "hidden.scene3b": {"n":3071,"file":"js/lab/hidden.js","source":"12-26","ko":"꽃지 달밤","en":"Kkotji on a moonlit night"},
+  "snake.halt": {"n":3072,"file":"js/mission/templates/snake.js","source":"12-26","ko":"길이 막혔어요. 갈 쪽을 눌러요","en":"The path is blocked. Press where to go."}
 };
