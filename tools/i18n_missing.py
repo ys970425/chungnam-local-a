@@ -22,6 +22,7 @@ for f in files:
     for m in re.finditer(r'"((?:[^"\\\n]|\\.)*)"', t):
         s = m.group(1)
         if not HAN.search(s): continue
+        if re.search(r"[?]\|", s): continue   # 12-26: missions_v13.js 끝 17차 힌트 표의 열쇠("문제?|정답") — 화면에 안 나옴(문제·정답 영어는 따로 있음)
         try: s = json.loads('"' + s + '"')
         except Exception: pass
         if norm(s) in have: continue
