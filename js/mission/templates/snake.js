@@ -1,7 +1,7 @@
 /* =========================================================
    미션 틀: snake — 삼거리 배달 대작전(천안 1판)
    12-26: 새 그림 v14_samgeori(위에서 본 Y자 삼거리, 북=서울·남서=전라도·남동=경상도)를 통째로 깖. 예전의 뒤집기·흐림·직선 길 오려 얹기는 뺌.
-   다닐 수 있는 칸 = 그림의 흙길(ROAD 지도, tools/samgeori_mask.py 가 그림에서 만듦). 풀밭으로는 못 가고 흙길을 따라 꺾임(부딪힘은 자기 짐뿐). 길 끝 세 곳(화면 가장자리의 흙길 칸)이 배달 자리.
+   삼거리는 배경일 뿐이고 토끼는 화면 전체를 다님(움직임은 새 배경을 넣기 전 그대로). ROAD 지도는 길 끝 세 곳(배달 자리)을 찾는 데만 씀.
    보부상 토끼(rabbit_peddler)가 호두(walnut)를 모아 짐(jige_bundle)이 길어지고, 반짝이는 길 끝으로 배달.
    - 길 이름표 3개는 위·아래 이름표 띠 안(놀이 칸 밖)에 고정 → 행렬·호두와 겹치지 않음
    - 가운데 이정표(signpost)는 지나갈 수 있는 장식(7차)
@@ -126,7 +126,7 @@
       G.ox = Math.floor((s.W - G.cols * G.cell) / 2);
       G.oy = G.band + Math.floor((s.H - G.band * 2 - G.rows * G.cell) / 2);
       G.bg = null;   // 배경 캐시 다시 만들기
-      // 그림은 화면을 덮도록 늘려 그림(가운데 맞춤). 칸 가운데·네 귀퉁이 쪽 5점 가운데 3점 넘게가 흙길이면 다닐 수 있는 칸
+      // 그림은 화면을 덮도록 늘려 그림(가운데 맞춤). 칸 가운데·네 귀퉁이 쪽 5점 가운데 3점 넘게가 흙길이면 길 칸
       var im = SP.v14_samgeori, iw = im && im.ok ? im.width : 1672, ih = im && im.ok ? im.height : 941;
       var sc = Math.max(s.W / iw, s.H / ih), dx = (s.W - iw * sc) / 2, dy = (s.H - ih * sc) / 2;
       G.map = { sc: sc, dx: dx, dy: dy, iw: iw, ih: ih };
@@ -148,7 +148,6 @@
       G.walk = raw.map(function (r) { return r.map(function () { return false; }); });
       var st = [[sx, sy]]; if (raw[sy][sx]) G.walk[sy][sx] = true;
       while (st.length) { var p = st.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var nx = p[0] + d[0], ny = p[1] + d[1]; if (nx >= 0 && ny >= 0 && nx < G.cols && ny < G.rows && raw[ny][nx] && !G.walk[ny][nx]) { G.walk[ny][nx] = true; st.push([nx, ny]); } }); }
-      G.start = { x: sx, y: sy };
       // 길 끝(배달 자리) = 화면 가장자리에 닿은 흙길 칸 묶음. 위 = 서울, 왼쪽·아래 왼쪽 = 전라도, 오른쪽·아래 오른쪽 = 경상도
       var top = [], left = [], right = [];
       for (y = 0; y < G.rows; y++) for (x = 0; x < G.cols; x++) {
@@ -170,7 +169,6 @@
       ];
       G.post = [];   // 12-26: 이정표·버드나무는 길 옆 풀밭(그림 위 자리)에 세우는 장식 → 칸을 차지하지 않음
     }
-    function walk(x, y) { return x >= 0 && y >= 0 && x < G.cols && y < G.rows && G.walk[y][x]; }
     function inGate(g, x, y) { return g.cells.some(function (q) { return q.x === x && q.y === y; }); }
     function imgPt(fx, fy) { var M = G.map; return [M.dx + fx * M.iw * M.sc, M.dy + fy * M.ih * M.sc]; }
     layout();
@@ -180,9 +178,9 @@
     var body, dir, queue = [], carry, deliveries, score, items, target, T = 0, acc = 0, safe = 0, over = false, lastDeliverT = -9, prev = [];
     var stat = run.last = { bumps: 0, gateBumps: 0, deliveries: 0 };   // 7차: 테스트용 기록
     function reset() {
-      var x = G.start.x, y = G.start.y;   // 12-26: 세로 큰길 위에서 갈림길 쪽(아래)으로 출발
-      body = [{ x: x, y: y }, { x: x, y: Math.max(0, y - 1) }, { x: x, y: Math.max(0, y - 2) }];
-      prev = []; acc = 0; dir = "down"; queue = []; stopped = false; carry = 0; items = [];
+      var x = Math.floor(G.cols / 2), y = Math.floor(G.rows * 0.3);
+      body = [{ x: x, y: y }, { x: x - 1, y: y }, { x: x - 2, y: y }];
+      prev = []; acc = 0; dir = "right"; queue = []; carry = 0; items = [];
       if (deliveries === undefined) { deliveries = 0; score = 0; }
       target = Math.floor(Math.random() * 3);
       spawnItem();
@@ -193,9 +191,8 @@
         items.some(function (i) { return i.x === x && i.y === y; });
     }
     function spawnItem() {
-      for (var k = 0; k < 300; k++) {
+      for (var k = 0; k < 60; k++) {
         var x = 1 + Math.floor(Math.random() * (G.cols - 2)), y = 1 + Math.floor(Math.random() * (G.rows - 2));
-        if (!walk(x, y)) continue;   // 12-26: 호두는 흙길 위에만
         if (G.gates.some(function (q) { return Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 2; })) continue;   // 12차: 도착 지점 집 위에는 호두를 놓지 않음
         if (!occupied(x, y) && Math.abs(x - body[0].x) + Math.abs(y - body[0].y) > 2) { items.push({ x: x, y: y, t: 0 }); return; }
       }
@@ -204,13 +201,8 @@
     function turn(d) {
       /* 12차: 입력 대기열 2칸. 마지막으로 예약한 방향과 비교하므로 빠르게 두 번 누르면 차례로 두 번 꺾임 */
       if (over || K.paused || queue.length >= 2) return;
-      if (stopped) {   // 멈춰 기다리는 중: 누른 쪽으로 바로 출발. 온 길 쪽을 누르면 줄을 돌려 나감
-        stopped = false; queue = [];
-        if (isNeck(d)) flip(); else { stepBack(d); dir = d; }
-        acc = stepGap(T); return;
-      }
-      if (queue.length) { var r = queue[queue.length - 1]; if (d !== r && !back(d, r)) queue.push(d); }
-      else if (d !== dir && !isNeck(d)) queue.push(d);
+      var r = queue.length ? queue[queue.length - 1] : dir;
+      if (d !== r && !back(d, r)) queue.push(d);
     }
     function bump(why) {
       stat.bumps++;
@@ -224,35 +216,31 @@
       api.shake();
       fx.judge(cellX(body[0].x), cellY(body[0].y) - 20, "miss", (loss ? "-" + loss + " " : "") + why);
       K.sfx("bad");
-      halt();
+      // 막히지 않은 쪽으로 돌기
+      var opts = ["up", "right", "down", "left"].filter(function (d) {
+        var v = dirs[d], nx = body[0].x + v[0], ny = body[0].y + v[1];
+        return nx >= 0 && ny >= 0 && nx < G.cols && ny < G.rows && !body.some(function (b) { return b.x === nx && b.y === ny; }) && !G.post.some(function (p) { return p.x === nx && p.y === ny; });
+      });
+      if (opts.length) { dir = opts[Math.floor(Math.random() * opts.length)]; queue = []; }
       hud();
     }
     function onGate(x, y) { return G.gates.some(function (q) { return inGate(q, x, y); }); }
-    /* 토끼가 스스로 방향을 바꾸지 않음. 비스듬한 길만 옆으로 비켜 따라가고, 더 갈 수 없으면 멈춰서 기다림 */
-    var stopped = false, stops = 0;
-    function free(x, y) { return walk(x, y) && !body.some(function (b) { return b.x === x && b.y === y; }); }
-    function isNeck(d) { var v = dirs[d], h = body[0], n = body[1]; return !!n && n.x === h.x + v[0] && n.y === h.y + v[1]; }
-    function halt() { stopped = true; queue = []; acc = 0; if (stops++ < 2) api.toast("길이 막혔어요. 갈 쪽을 눌러요"); }
-    function flip() {
-      body.reverse(); prev = []; var a = body[0], n = body[1];
-      Object.keys(dirs).forEach(function (d) { if (dirs[d][0] === a.x - n.x && dirs[d][1] === a.y - n.y) dir = d; });
-    }
-    function stepBack(d) {   // d 쪽이 막혔고 바로 뒤 칸에서는 갈 수 있으면 한 칸 물러남
-      var v = dirs[d], h = body[0], n = body[1];
-      if (walk(h.x + v[0], h.y + v[1]) || sidestep(d) || !n || !free(n.x + v[0], n.y + v[1])) return;
-      body.shift(); body.push({ x: body[body.length - 1].x, y: body[body.length - 1].y });
-    }
-    function sidestep(d) {   // 좌우로 가다 풀밭일 때만, 위나 아래 2칸 안에서 길이 이어지면 그쪽 한 칸
-      var v = dirs[d], h = body[0], open = [];
-      if (v[1]) return null;
-      [[v[1], v[0]], [-v[1], -v[0]]].forEach(function (u) {
-        for (var k = 1; k <= 2; k++) {
-          var x = h.x + u[0] * k, y = h.y + u[1] * k;
-          if (!free(x, y)) return;
-          if (free(x + v[0], y + v[1])) { open.push(u); return; }
-        }
+    /* 가장자리 칸에서 바깥으로 못 나갈 때: 막히지 않은 옆 방향(가능하면 안쪽)으로 조용히 돌기. 충돌 아님 */
+    function slideAlong() {
+      var h = body[0];
+      var opts = ["up", "down", "left", "right"].filter(function (d) {
+        var v = dirs[d], c2 = dirs[dir];
+        if (v[0] === -c2[0] && v[1] === -c2[1]) return false;
+        var nx = h.x + v[0], ny = h.y + v[1];
+        return nx >= 0 && ny >= 0 && nx < G.cols && ny < G.rows && !body.some(function (b) { return b.x === nx && b.y === ny; });
       });
-      return open.length === 1 ? open[0] : null;
+      if (!opts.length) return;
+      // 가운데 쪽으로 가는 방향 먼저
+      opts.sort(function (a, b) {
+        function d2(d) { var v = dirs[d]; return Math.abs(h.x + v[0] - G.cols / 2) + Math.abs(h.y + v[1] - G.rows / 2); }
+        return d2(a) - d2(b);
+      });
+      dir = opts[0]; queue = [];
     }
     function hud() {
       stat.deliveries = deliveries;
@@ -262,18 +250,13 @@
     }
     function move() {
       prev = body.map(function (b) { return { x: b.x, y: b.y }; });   // 보간용: 걸음 전 자리
-      if (stopped) { if (!queue.length) return; stopped = false; }
-      var h = body[0];
-      if (queue.length) {   // 못 가는 쪽을 누르면 가던 길을 그대로 감
-        var qd = queue.shift(), qv = dirs[qd];
-        if (!isNeck(qd) && (walk(h.x + qv[0], h.y + qv[1]) || sidestep(qd) || !walk(h.x + dirs[dir][0], h.y + dirs[dir][1]))) dir = qd;
-      }
-      var v = dirs[dir];
+      if (queue.length) { var qd = queue.shift(); if (!back(qd, dir)) dir = qd; }
+      var v = dirs[dir], h = body[0];
       var nx = h.x + v[0], ny = h.y + v[1];
       // 배달: 짐이 다 찼을 때 반짝이는 길 끝 칸에 닿으면
       var g = G.gates[target];
       // 7차: 목적지 칸에 들어가는 것(또는 목적지 칸에서 바깥쪽으로 나가는 것)은 언제나 배달. 충돌로 치지 않음
-      var into = inGate(g, nx, ny), outFrom = inGate(g, h.x, h.y);   // 12-26: 길 끝은 가장자리 흙길 칸 묶음
+      var into = inGate(g, nx, ny), outFrom = inGate(g, h.x, h.y);
       if (carry >= NEED && (into || outFrom)) {
         deliveries++;
         lastDeliverT = T;
@@ -292,14 +275,16 @@
         var old = target;
         while (target === old) target = Math.floor(Math.random() * 3);
         safe = Math.max(safe, 0.5);   // 배달 직후 잠깐은 아무것도 충돌로 치지 않음
+        // 다음 걸음이 바깥이면 미리 가장자리를 따라 돌기
+        var v2 = dirs[dir], hx = body[0].x + v2[0], hy = body[0].y + v2[1];
+        if (hx < 0 || hy < 0 || hx >= G.cols || hy >= G.rows) slideAlong();
         hud();
         return;
       }
-      if (!walk(nx, ny)) {
-        var u = sidestep(dir);
-        if (!u) { halt(); return; }
-        nx = h.x + u[0]; ny = h.y + u[1];
-      }
+      var out = nx < 0 || ny < 0 || nx >= G.cols || ny >= G.rows;
+      // 7차: 길 끝 칸(어느 길이든)에 서 있다가 밖으로 나가려 하면 충돌이 아니라 가장자리를 따라 돌아 줌
+      if (out && onGate(h.x, h.y)) { slideAlong(); return; }
+      if (out) { if (safe <= 0) bump("벽"); return; }
       // 7차: 충돌은 벽·자기 짐만. 이정표는 지나갈 수 있는 장식
       if (body.slice(0, -1).some(function (b) { return b.x === nx && b.y === ny; })) { if (safe <= 0) { bump("짐"); return; } }
       body.unshift({ x: nx, y: ny });
@@ -433,7 +418,7 @@
         if (v[0] === -c2[0] && v[1] === -c2[1]) return;
         var nx = h.x + v[0], ny = h.y + v[1];
         var isGoal = nx === goal.x && ny === goal.y;
-        if (!isGoal && !walk(nx, ny)) return;   // 12-26: 흙길로만
+        if (!isGoal && (nx < 0 || ny < 0 || nx >= G.cols || ny >= G.rows)) return;
         if (body.some(function (b) { return b.x === nx && b.y === ny; }) || G.post.some(function (p) { return p.x === nx && p.y === ny; })) return;
         var dd = Math.abs(nx - goal.x) + Math.abs(ny - goal.y);
         if (dd < bestD) { bestD = dd; best = d; }
