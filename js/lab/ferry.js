@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"ferry_bg":[1,"금강"],"ferry_boat":[3,"나룻배"],"ferry_branch":[2,"나뭇가지"],"ferry_dock":[1,"나루"],"ferry_wake":[2,"물살"]};
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let inputForRound=null;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
@@ -62,7 +61,7 @@
     c.restore();
   }
   L.playfield("ferry",card,Object.keys(sheets).map(s=>"v13_"+s).join(" "),function(lv,rng){
-    const g={t:0};
+    const g={t:0},input=inputForRound;
     let H=660,live=false;
     function sound(name){if(live && LabKit.sfx)LabKit.sfx(name);}
     function finish(win,fraction,msg){
@@ -75,9 +74,10 @@
       v.label(text,x,y,Math.min(H>950?34:26,w/(text.length+.7),h*.56),on?"#fff4ad":"#fff");
     }
     const length=425+lv*75,limit=107,dock=255+Math.floor(rng()*390),zone=117-21*lv;
+    const edge=96,settleTime=.72;
     const logs=Array.from({length:7+lv*3},(_,i)=>({
       distance:(i+1)*(length-64)/(7+lv*3),x:145+610*rng(),phase:rng()*6
-    }));
+    })).filter(o=>o.distance>128);
     let x=450,dx=0,speed=0,travel=0,side=0,last=-1,chain=0,wind=0,drift=0;
     let bump=0,mooring=0,think=0,notice="",flash=0;
     function logX(o){return o.x+52*Math.sin(g.t*1.35+o.phase);}
@@ -86,18 +86,24 @@
       const even=dir!==side&&g.t-last<.92;
       chain=even?chain+1:0;
       speed=Math.min(12.8,speed+(even?4.95:1.95));
-      dx-=dir*131;side=dir;last=g.t;sound(even?"splash":"tap");
+      dx=clamp(dx-dir*131,-220,220);side=dir;last=g.t;sound(even?"splash":"tap");
     }
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;flash-=dt;bump-=dt;
-      const left=pulse.delete("ArrowLeft"),right=pulse.delete("ArrowRight");
-      const dir=k.stroke||(k.click?k.click.x<450?-1:1:left?-1:right?1:0);
-      if(dir)row(dir);
+      if(k.stroke)row(k.stroke);
+      if(input&&input.stroke){
+        input.stroke.age+=dt;
+        if(bump>0||input.stroke.age>.12)input.stroke=null;
+        else if(g.t-last>=.17){row(input.stroke.dir);input.stroke=null;}
+      }
       const remain=length-travel;
-      wind=(22+15*lv)*Math.sin(g.t*.66);
-      drift=(28+13*lv)*Math.sin(.046*travel+1);
-      dx*=1-dt*2.3;
-      x=clamp(x+(dx+wind+drift)*dt*(remain<12?.56:1),61,839);
+      const current=0.45+0.55*clamp((g.t-5)/5);
+      wind=(22+15*lv)*Math.sin(g.t*.66)*current;
+      drift=(28+13*lv)*Math.sin(.046*travel+1)*current;
+      dx*=Math.exp(-dt*2.3);
+      x=clamp(x+(dx+wind+drift)*dt*(remain<12?.56:1),edge,900-edge);
+      if((x===edge&&dx<0)||(x===900-edge&&dx>0))dx=0;
       speed*=1-dt*(remain<12?2.5:.87);
       travel=Math.min(length,travel+speed*dt);
       for(const o of logs){
@@ -105,11 +111,11 @@
         o.passed=true;speed*=.25;bump=1.1;chain=0;sound("miss");
         notice="나뭇가지! 잠시 속도가 줄어요";flash=1.1;
       }
-      if(remain<3.5 && Math.abs(dock-x)<zone && speed<2.3){
+      if(length-travel<3.5 && Math.abs(dock-x)<zone && speed<2.3){
         mooring+=dt;
       }else mooring=0;
-      if(mooring>.72||g.t>=limit)finish(mooring>.72,mooring>.72?1:.9*travel/length,
-        mooring>.72?"나루에 무사히 도착!":"나루까지 "+Math.ceil(length-travel)+"m");
+      if(mooring>=settleTime||g.t>=limit)finish(mooring>=settleTime,mooring>=settleTime?1:.9*travel/length,
+        mooring>=settleTime?"나루에 무사히 도착!":"나루까지 "+Math.ceil(length-travel)+"m");
     };
     g.bot=function(noise){
       if((think-=1/60)>0)return {};
@@ -135,7 +141,12 @@
         const pierY=Math.max(H*.34,y-r*scale-76);
         // 12-25: 나루 그림(배경 잔교에서 자름, 92:83) 비율 그대로
         art(v,"ferry_dock",dock,pierY,Math.min(zone*2,104),94);
-        if(mooring>0)v.box(dock-zone,pierY+43,zone*2*mooring/.72,9,"#78ebbd");
+        if(r<22){
+          const barY=pierY-57,aligned=Math.abs(dock-x)<zone;
+          v.box(dock-zone-3,barY-3,zone*2+6,18,"#173143");
+          v.box(dock-zone,barY,zone*2,12,aligned?"#24796b":"#8a6637");
+          if(mooring>0)v.box(dock-zone,barY,zone*2*clamp(mooring/settleTime),12,"#98f1c9");
+        }
       }
       for(const o of logs){
         const py=y-(o.distance-travel)*scale;
@@ -158,21 +169,33 @@
   // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_ferry;
   MissionTemplates.lab_ferry=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
+    const input={stroke:null};
+    inputForRound=input;
+    try{start(api,cfg);}finally{inputForRound=null;}
     const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
+    function reset(){input.stroke=null;}
+    function enabled(){return !K.paused&&!document.hidden;}
+    function queue(dir){if(!input.stroke)input.stroke={dir,age:0};}
+    canvas.onpointerdown=function(e){
+      if(!enabled()||e.button!==0)return;
+      const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      if(x<0||x>1||y<0.24||y>1)return;
+      e.preventDefault();
+      queue(x<.5?-1:1);
+    };
+    canvas.onpointermove=null;
     function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+      if(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ"){reset();return;}
+      if(!enabled()||e.repeat)return;
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+        e.preventDefault();
+        queue(e.key==="ArrowLeft"?-1:1);
+      }
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };
