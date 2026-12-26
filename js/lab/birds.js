@@ -197,7 +197,7 @@
         else art(v,"birds_flock",x,ey,80,61,frame);
       }
       v.hud(count+" / "+goal+"마리    ·    연속 "+chain+"    ·    "+Math.ceil(75-g.t)+"초");
-      if(feedback&&g.t-feedback.t<.7)v.label(feedback.text,355,y*H-56,36,feedback.color);
+      if(feedback&&g.t-feedback.t<.7)v.label(feedback.text,355,Math.max(H>950?112:83,y*H-56),36,feedback.color);
       if(g.hitAt!==undefined&&g.t-g.hitAt<.9)v.label(["","돌풍","먹구름","갈매기 떼",window.ASSET_MANIFEST.v13_birds_obstacles2?"열기구":"풍선","갈대","비행기"][g.hitType]+"에 부딪혔어요!  −1",450,H*.92,32,"#ffb0a0");
       else if(boost>0)v.label("순풍!  "+chain+"연속",450,H*.92,32,"#ffea91");
       else if(g.t<10)v.label("누르면 날갯짓",450,H*.92,30);

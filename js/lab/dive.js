@@ -251,7 +251,7 @@ vx:0,vy:0,air:capacity,bag:0,count:0,goal:D.goal[lv],
       v.hud("키조개 "+a.count+" / "+a.goal+"   ·   가방 "+a.bag+"/2   ·   숨 "+a.air.toFixed(1)+"초   ·   "+Math.ceil(END-t)+"초");
       v.box(0,H>950?85:63,900*a.air/D.air[lv],10,a.air<2.6?"#fe9664":"#7ae2e2");
       if(flash>0||a.air<2.6||a.bag===2)v.label(flash>0?a.msg:"수면으로 올라가요 ↑",450,H*.948,29,"#ffed89");
-      else if(t<10)v.label("바닥에서 잠깐 멈추기",450,H*.948,29,"#ffed89");
+      else if(t<10)v.label("바닥에서 잠깐 멈추기",450,H*.8,29,"#ffed89");
     };
     const draw=g.draw;
     g.draw=function(v){H=v.h;live=true;draw(v);};
