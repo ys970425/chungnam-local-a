@@ -82,7 +82,7 @@
     g.step=function(dt,k){
       g.t+=dt;stun-=dt;
       const hiding=k.hide??(keys.has("Space")||held&&k.target?.x>=450);
-      const walking=k.go??(k.x>0||held&&k.target?.x<450);
+      const walking=k.go??(keys.has("ArrowRight")||held&&k.target?.x<450);
       hide=clamp(hide+dt*(hiding?9:-7));
       if(pos>=goal){
         if(!photo&&(k.snap||k.click||pulse.has("Space"))){photo=dt;sound("hit");}
@@ -142,22 +142,37 @@
   // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_birdwatch;
   MissionTemplates.lab_birdwatch=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
+    let pointer = null;
+    reset();
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const down=canvas.onpointerdown, move=canvas.onpointermove, cancel=canvas.onpointercancel;
+    function reset(){keys.clear();pulse.clear();held=false;pointer=null;}
+    function clear(){reset();cancel();}
+    canvas.onpointerdown=function(e){
+      if(K.paused || document.hidden || e.button!==0 || pointer!==null || (e.pointerType==="touch"&&!e.isPrimary))return;
+      pointer=e.pointerId;
+      held=true;
+      down.call(this,e);
+    };
+    canvas.onpointermove=function(e){if(e.pointerId===pointer)move.call(this,e);};
+    canvas.onpointerup=function(e){if(e.pointerId===pointer){pointer=null;held=false;}};
+    canvas.onpointercancel=canvas.onlostpointercapture=function(e){if(e.pointerId===pointer)clear();};
     function key(e){
+      if(["Escape","p","P","ㅔ"].includes(e.key)){clear();return;}
+      if(!["ArrowRight","Space"].includes(e.code))return;
       if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+      if(K.paused || document.hidden || e.repeat || e.target.closest?.("button,input,select,textarea"))return;
+      e.preventDefault();
+      keys.add(e.code);if(e.code==="Space")pulse.add(e.code);
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
-    }
-    api.cleanup(reset);
+    function pauseButton(e){if(e.target.closest(".pause-btn, .pause-go"))clear();}
+    const listeners=[[document,"keydown",key],[document,"keyup",key],[document,"click",pauseButton],
+      [window,"blur",clear],[document,"visibilitychange",clear]];
+    for(const [node,type,fn] of listeners)node.addEventListener(type,fn,true);
+    api.cleanup(()=>{
+      reset();
+      for(const [node,type,fn] of listeners)node.removeEventListener(type,fn,true);
+    });
   };
 })(LabKit,MissionKit);

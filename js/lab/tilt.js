@@ -40,7 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"salt_crystal":[1,"흰소금"],"salt_tiles":[5,"염전"],"salt_themes":[3,"염전풍경"]};
-  const keys=new Set(), pulse=new Set();
+  const keys=new Set();
   let held=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
@@ -123,8 +123,12 @@
       g.t+=dt;
       if(g.t>limit)return finish(stage>=goal,stage/goal,stage+"판을 채웠어요!");
       if((flash-=dt)>0)return;
+      if(stage>=goal)return finish(true,1,stage+"판을 채웠어요!");
       const drag=held&&k.target;
-      let tx=mirror*(drag?clamp((drag.x-450)/190,-1,1):k.x),ty=drag?clamp((drag.y-H/2)/157,-1,1):k.y;
+      const browserInput="target" in k;
+      const keyX=browserInput?Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")):k.x;
+      const keyY=browserInput?Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp")):k.y;
+      let tx=mirror*(drag?clamp((drag.x-450)/190,-1,1):keyX),ty=drag?clamp((drag.y-H/2)/157,-1,1):keyY;
       // 기울이기 횟수: 새 방향으로 기울일 때 1번(0.3초 안에 바뀐 것은 한 번으로)
       const d=(Math.abs(tx)>.3?Math.sign(tx):0)+","+(Math.abs(ty)>.3?Math.sign(ty):0);
       if(late&&d!=="0,0"&&d!==lastDir){if(g.t-lastMove>.3)moves++;lastMove=g.t;g.dbg.most=Math.max(g.dbg.most,moves);}
@@ -146,7 +150,13 @@
         if(flash<-.5){flash=.5;notice=bins.find(o=>!o.done).n+"번 통부터 채워요!";sound("miss");}
       }else if(bin){
         bin.done=true;flash=.84;
-        if(bins.every(o=>o.done)){stage++;g.dbg.stageAt.push(Math.round(g.t));sound("level");notice="성공! 다음 판";loadStage();}
+        if(bins.every(o=>o.done)){
+          stage++;
+          g.dbg.stageAt.push(Math.round(g.t));
+          sound("level");
+          if(stage<goal){notice="성공! 다음 판";loadStage();}
+          else notice=stage+"판을 채웠어요!";
+        }
         else{sound("coin");notice="한 통 더!";start();}
       }
     };
@@ -202,7 +212,7 @@
         c.save();c.translate(px(x),y);c.rotate(angle*mirror);c.shadowColor="#173b65";c.shadowBlur=10;c.shadowOffsetY=2;art(v,"salt_crystal",0,0,58,38);c.restore();
       }else{v.box(px(x)-26,y-20,52,40,"#fff");v.label("소금",px(x),y,21);}
       c.restore();
-      v.hud((stage+1)+"단계    ·    완료 "+stage+" / "+goal+(late?"    ·    남은 기울이기 "+Math.max(0,MOVES-moves):"")+"    ·    "+Math.ceil(limit-g.t)+"초");
+      v.hud(Math.min(stage+1,goal)+"단계    ·    완료 "+stage+" / "+goal+(late?"    ·    남은 기울이기 "+Math.max(0,MOVES-moves):"")+"    ·    "+Math.ceil(limit-g.t)+"초");
       button(v,450,H-43,810,68,flash>0?notice:(late?(next?next.n+"번 통 차례 · 미끄럼 칸 조심":""):names[kind])+"  ·  남은 통 "+bins.filter(o=>!o.done).length);
     };
     const draw=g.draw;
@@ -212,22 +222,37 @@
   // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_tilt;
   MissionTemplates.lab_tilt=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
+    let pointer = null;
+    reset();
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const down=canvas.onpointerdown, move=canvas.onpointermove, cancel=canvas.onpointercancel;
+    function reset(){keys.clear();held=false;pointer=null;}
+    function clear(){reset();cancel();}
+    canvas.onpointerdown=function(e){
+      if(K.paused || document.hidden || e.button!==0 || pointer!==null || (e.pointerType==="touch"&&!e.isPrimary))return;
+      pointer=e.pointerId;
+      held=true;
+      down.call(this,e);
+    };
+    canvas.onpointermove=function(e){if(e.pointerId===pointer)move.call(this,e);};
+    canvas.onpointerup=function(e){if(e.pointerId===pointer){pointer=null;held=false;}};
+    canvas.onpointercancel=canvas.onlostpointercapture=function(e){if(e.pointerId===pointer)clear();};
     function key(e){
+      if(["Escape","p","P","ㅔ"].includes(e.key)){clear();return;}
+      if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))return;
       if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+      if(K.paused || document.hidden || e.repeat || e.target.closest?.("button,input,select,textarea"))return;
+      e.preventDefault();
+      keys.add(e.code);
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
-    }
-    api.cleanup(reset);
+    function pauseButton(e){if(e.target.closest(".pause-btn, .pause-go"))clear();}
+    const listeners=[[document,"keydown",key],[document,"keyup",key],[document,"click",pauseButton],
+      [window,"blur",clear],[document,"visibilitychange",clear]];
+    for(const [node,type,fn] of listeners)node.addEventListener(type,fn,true);
+    api.cleanup(()=>{
+      reset();
+      for(const [node,type,fn] of listeners)node.removeEventListener(type,fn,true);
+    });
   };
 })(LabKit,MissionKit);
