@@ -111,7 +111,7 @@
       c.restore();
     }
     const fieldAt=i=>lay().pad(i+off);
-    let turn=0,tank=10-lv*2,now=0,next=1,hand=[],choice=-1,roll=0,think=0,notice="주사위를 눌러 오늘을 확인해요";
+    let turn=0,tank=10-lv*2,now=0,next=1,hand=[],choice=-1,roll=0,think=0,notice="주사위를 눌러 오늘을 확인해요",applied=null;
     const complete=()=>fields.filter(p=>p.rice===4).length;
     function deal(){
       now=next;next=Math.floor(rng()*6);
@@ -123,7 +123,8 @@
     }
     function resolve(i){
       const p=fields[i],a=hand[choice];
-      if(p.rice===4)return;
+      if(p.rice===4){notice="수확 완료";sound("miss");return;}
+      const rice=p.rice;
       if(a===0){if(!tank){notice="저수지가 비었어요";return;}tank--;p.water+=2;}
       if(a===1)p.water=Math.max(1,p.water-2);
       if(a===5)p.rice+=2;
@@ -138,17 +139,19 @@
         q.rice=clamp(q.rice+(damage?-1:now===0?2:1),0,4);
         q.water=clamp(q.water,0,protect===2?3:4);
       });
+      applied={i,delta:p.rice-rice,until:g.t+.75};
       turn++;hand=[];choice=-1;sound("pop");notice="다음 날 주사위를 굴려요";
     }
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;roll-=dt;
       const p=k.click;
       if(p && roll<=0){
         const Lo=lay();
-        if(!hand.length && p.y<Lo.lake)deal();
+        if(!hand.length&&Math.abs(p.y-Lo.top)<=Lo.th*.55&&p.x>=65&&p.x<=500)deal();
         else if(hand.length && p.y>=Lo.cy){
           const i=Math.floor(p.x*hand.length/900);
-          if(i<hand.length){choice=i;notice="적용할 논을 고르세요 · "+effect[now];sound("tap");}
+          if(i>=0&&i<hand.length){choice=i;notice="적용할 논을 고르세요 · "+effect[now];sound("tap");}
         }else if(choice>=0){
           const i=fields.findIndex((q,j)=>{const r=fieldAt(j);return p.x>=r.x0-6&&p.x<=r.x1+6&&p.y>=r.y0-10&&p.y<=r.y1+10;});
           if(i>=0)resolve(i);
@@ -174,7 +177,7 @@
       const Lo=lay(),c=v.c;
       v.box(0,0,900,H,"#5d8a3a");
       board(v,Lo);
-      v.hud((turn+1)+" / "+days+"일   ·   저수지 "+tank+"   ·   수확 "+complete()+"/"+n);
+      v.hud(Math.min(days,turn+1)+" / "+days+"일   ·   저수지 "+tank+"   ·   수확 "+complete()+"/"+n);
       // 저수지 위: 주사위(날씨 그림) · 오늘 · 예보
       const ds=Lo.th*1.1;
       art(v,"harvest_weather",115,Lo.top,ds,ds,roll>0?Math.floor(g.t*18)%6:now);
@@ -182,7 +185,7 @@
       button(v,700,Lo.top,330,Lo.th,"예보 "+weather[next]);
       // 둑길 위 알림
       c.save();c.fillStyle="rgba(20,30,40,.62)";c.fillRect(150,Lo.path-17,600,34);c.restore();
-      v.label(notice,450,Lo.path,H>950?30:24,"#ffe698");
+      v.label(notice,450,Lo.path,Math.min(H>950?30:24,555/Math.max(1,notice.length*.88)),"#ffe698");
       // 논 5칸: 쓰는 칸은 논 그림 + 상태, 남는 칸은 어둡게
       for(let j=0;j<5;j++){
         const r=Lo.pad(j),i=j-off;
@@ -191,6 +194,10 @@
         art(v,"harvest_field",(r.x0+r.x1)/2,r.y0+(ph-bh)/2,s,s,p.hurt==="dry"?6:p.hurt==="flood"?7:p.hurt==="wind"?5:p.rice);
         if(choice>=0&&p.rice<4){c.save();c.strokeStyle="#fff38a";c.lineWidth=4;c.strokeRect(r.x0+2,r.y0+2,pw-4,ph-4);c.restore();}
         button(v,(r.x0+r.x1)/2,r.y1-bh/2,pw-4,bh,p.rice===4?"수확 완료":"물 "+p.water+" · 벼 "+p.rice,p.rice===4);
+        if(applied?.i===i&&g.t<applied.until&&applied.delta){
+          const d=applied.delta;
+          v.label(d>0?"+"+d:"−"+Math.abs(d),(r.x0+r.x1)/2,r.y0+Math.min(36,ph*.2),29,d>0?"#fff38a":"#ffba9d");
+        }
       }
       // 아래: 대비 카드
       const A=Lo.A,y0=Lo.cy;
@@ -206,4 +213,37 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
+  const start=MissionTemplates.lab_harvest;
+  MissionTemplates.lab_harvest=function(api,cfg){
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointermove=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;
+      cancel.call(canvas);
+    }
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
+    }
+    api.cleanup(reset);
+  };
 })(LabKit,MissionKit);

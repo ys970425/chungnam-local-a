@@ -40,8 +40,7 @@
 };
   // 가로 시트의 프레임 수와 미등록 상태에서 보여 줄 이름
   const sheets={"fish_bg":[1,"갯바위"],"fish_bobber":[4,"찌"],"fish_rod":[3,"낚싯대"],"fish_species":[5,"물고기"],"fish_shadow":[5,"그림자"],"fish_fx":[1,"물보라"]};   // 12-25: 그림자 = 물고기 5종과 같은 순서 실루엣
-  const keys=new Set(), pulse=new Set();
-  let held=false;
+  let held=false,space=false,keyTap=false,cancelHold=false;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   function art(v,name,x,y,w,h,index=0,alpha=1){
     const al=window.v13Alias&&v13Alias(name),[count0,label]=sheets[name],count=al?al[1]:count0,id=al?al[0]:"v13_"+name;   // 12-25 alias13.js
@@ -97,11 +96,15 @@
         Math.asin(Math.sin(a*1.45))*.61,Math.sin(a+.7*Math.sin(2*a))][kind];
     }
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;age+=dt;
-      const on=k.down??(held||keys.has("Space")),tap=k.click||pulse.delete("Space")||(on&&!was);
+      if(cancelHold&&k.down===undefined){cancelHold=false;was=false;speed=0;}
+      const on=k.down??(held||space),tap=k.click||keyTap||(on&&!was);
+      keyTap=false;
       was=on;
       if(phase==="wait"){
-        if(age>=bite)enter("dip");
+        if(tap&&bite-age<([.16,.09,.045][lv]))enter("fight");
+        else if(age>=bite)enter("dip");
         else if(tap)enter("away");
       }else if(phase==="dip"){
         if(tap)enter("fight");
@@ -171,24 +174,39 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
-  // 입력 이벤트는 판이 닫힐 때 해제한다.
   const start=MissionTemplates.lab_fishing;
   MissionTemplates.lab_fishing=function(api,cfg){
-    function reset(){keys.clear();pulse.clear();held=false;}
-    reset();start(api,cfg);
-    const canvas=api.area.querySelector("canvas.kit-canvas");
-    function press(){if(!K.paused)held=true;}
-    function release(){held=false;}
-    function key(e){
-      if(e.type==="keyup"){keys.delete(e.code);return;}
-      if(K.paused || e.repeat || e.target.tagName==="BUTTON")return;
-      if(["Space","KeyZ","Enter","KeyA","KeyD"].includes(e.code))e.preventDefault();
-      keys.add(e.code);pulse.add(e.code);
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointermove=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;held=true;
+    };
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;held=false;}
+    });
+    function reset(){
+      owner=null;held=false;space=false;keyTap=false;cancelHold=true;
+      cancel.call(canvas);
     }
-    for(const [node,type,fn] of [[canvas,"pointerdown",press],[canvas,"pointerup",release],
-      [canvas,"lostpointercapture",release],[canvas,"pointercancel",release],
-      [document,"keydown",key],[document,"keyup",key],[window,"blur",reset],[document,"visibilitychange",reset]]){
-      node.addEventListener(type,fn);api.cleanup(()=>node.removeEventListener(type,fn));
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+      if(e.code!=="Space")return;
+      if(e.type==="keyup"){space=false;return;}
+      if(!K.paused&&!document.hidden&&!e.repeat&&e.target.tagName!=="BUTTON"){e.preventDefault();space=keyTap=true;}
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false],[document,"keyup",key,true]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
     }
     api.cleanup(reset);
   };
