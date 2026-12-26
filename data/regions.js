@@ -265,7 +265,7 @@ window.REGIONS = [
   {
     id: "dangjin",
     name: "당진",
-    active: true,
+    active: false,   // 12-26 선생님 의견: 지도에서 닫음(준비 중). 게임 파일은 그대로 둠
     color: "#E8894A",
     gameName: "당진 해맞이 마을 잔치",
     intro: "당진은 왜목마을에서 해돋이와 해넘이를 볼 수 있고, 해나루쌀과 합덕제로 알려진 고장이에요!",

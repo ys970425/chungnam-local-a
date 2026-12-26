@@ -1,7 +1,7 @@
 /* =========================================================
    미션 틀: snake — 삼거리 배달 대작전(천안 1판)
    12-26: 새 그림 v14_samgeori(위에서 본 Y자 삼거리, 북=서울·남서=전라도·남동=경상도)를 통째로 깖. 예전의 뒤집기·흐림·직선 길 오려 얹기는 뺌.
-   다닐 수 있는 칸 = 그림의 흙길(ROAD 지도, tools/samgeori_mask.py 가 그림에서 만듦). 풀밭은 벽과 같음. 길 끝 세 곳(화면 가장자리의 흙길 칸)이 배달 자리.
+   다닐 수 있는 칸 = 그림의 흙길(ROAD 지도, tools/samgeori_mask.py 가 그림에서 만듦). 풀밭으로는 못 가고 흙길을 따라 꺾임(부딪힘은 자기 짐뿐). 길 끝 세 곳(화면 가장자리의 흙길 칸)이 배달 자리.
    보부상 토끼(rabbit_peddler)가 호두(walnut)를 모아 짐(jige_bundle)이 길어지고, 반짝이는 길 끝으로 배달.
    - 길 이름표 3개는 위·아래 이름표 띠 안(놀이 칸 밖)에 고정 → 행렬·호두와 겹치지 않음
    - 가운데 이정표(signpost)는 지나갈 수 있는 장식(7차)
@@ -230,19 +230,16 @@
     function onGate(x, y) { return G.gates.some(function (q) { return inGate(q, x, y); }); }
     /* 가장자리 칸에서 바깥으로 못 나갈 때: 막히지 않은 옆 방향(가능하면 안쪽)으로 조용히 돌기. 충돌 아님 */
     function slideAlong() {
-      var h = body[0];
-      var opts = ["up", "down", "left", "right"].filter(function (d) {
-        var v = dirs[d], c2 = dirs[dir];
-        if (v[0] === -c2[0] && v[1] === -c2[1]) return false;
-        var nx = h.x + v[0], ny = h.y + v[1];
-        return walk(nx, ny) && !body.some(function (b) { return b.x === nx && b.y === ny; });
-      });
-      if (!opts.length) return;
-      // 가운데 쪽으로 가는 방향 먼저
-      opts.sort(function (a, b) {
-        function d2(d) { var v = dirs[d]; return Math.abs(h.x + v[0] - G.cols / 2) + Math.abs(h.y + v[1] - G.rows / 2); }
-        return d2(a) - d2(b);
-      });
+      var h = body[0], c2 = dirs[dir], aim = carry >= NEED ? G.gates[target] : items[0] || G.start;
+      function free(x, y) { return walk(x, y) && !body.some(function (b) { return b.x === x && b.y === y; }); }
+      var opts = ["up", "down", "left", "right"].filter(function (d) { var v = dirs[d]; return !(v[0] === -c2[0] && v[1] === -c2[1]) && d !== dir && free(h.x + v[0], h.y + v[1]); });
+      if (!opts.length) {   // 막다른 곳: 줄을 뒤집어 온 길로 돌아 나감(벌점 없음)
+        body.reverse(); prev = []; var a = body[0], b2 = body[1];
+        ["up", "down", "left", "right"].forEach(function (d) { if (dirs[d][0] === a.x - b2.x && dirs[d][1] === a.y - b2.y) dir = d; });
+        queue = []; return;
+      }
+      function rank(d) { var v = dirs[d], x = h.x + v[0], y = h.y + v[1]; return (free(x + c2[0], y + c2[1]) ? 0 : 100) + Math.abs(x - aim.x) + Math.abs(y - aim.y); }
+      opts.sort(function (p, q) { return rank(p) - rank(q); });
       dir = opts[0]; queue = [];
     }
     function hud() {
@@ -285,11 +282,8 @@
         return;
       }
       var out = nx < 0 || ny < 0 || nx >= G.cols || ny >= G.rows;
-      // 7차: 길 끝 칸(어느 길이든)에 서 있다가 밖으로 나가려 하면 충돌이 아니라 가장자리를 따라 돌아 줌
-      if (out && onGate(h.x, h.y)) { slideAlong(); return; }
-      if (out) { if (safe <= 0) bump("벽"); return; }
-      // 12-26: 풀밭은 벽과 같음(흙길로만 다님)
-      if (!walk(nx, ny)) { if (safe <= 0) bump("벽"); else slideAlong(); return; }
+      // 12-26 선생님 의견: 화면 밖·풀밭으로 가려 하면 부딪힘이 아니라 흙길을 따라 꺾어 줌(흙길로만 다님)
+      if (out || !walk(nx, ny)) { slideAlong(); return; }
       // 7차: 충돌은 벽·자기 짐만. 이정표는 지나갈 수 있는 장식
       if (body.slice(0, -1).some(function (b) { return b.x === nx && b.y === ny; })) { if (safe <= 0) { bump("짐"); return; } }
       body.unshift({ x: nx, y: ny });
@@ -361,7 +355,7 @@
       // 호두: 짙은 갈색 외곽선으로 또렷하게(10차 [6]: 흰 테두리 없앰)
       items.forEach(function (it) {
         var g2 = Math.min(1, it.t / 0.25);
-        K.spr(ctx, SP.walnut, cellX(it.x), cellY(it.y) + Math.sin(T * 5 + it.x) * 2, c * 0.85 * (0.5 + 0.5 * g2), null, { name: "walnut", outline: "#4A2A14" });
+        K.spr(ctx, SP.walnut, cellX(it.x), cellY(it.y) + Math.sin(T * 5 + it.x) * 2, c * 0.85 * (0.5 + 0.5 * g2), null, { name: "walnut", outline: "#FFF6DC" });
       });
       // 짐(뒤에서부터) → 머리(보부상 토끼). 칸 사이를 부드럽게 미끄러지듯(보간)
       var blink = safe > 0 && T - lastDeliverT > 0.6 && Math.floor(T * 12) % 2 === 0;

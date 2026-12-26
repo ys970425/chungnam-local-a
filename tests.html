@@ -477,7 +477,7 @@
   var R = window.REGIONS || [];
   add("regions.js", "칸 14개", R.length === 14, R.length + "개");
   var act = R.filter(function (r) { return r.active; }).map(function (r) { return r.id; }).sort().join(",");
-  add("regions.js", "활성 14곳 모두(2026-12-25 공주 다시 엶)", act === "asan,boryeong,buyeo,cheonan,cheongyang,dangjin,geumsan,gongju,hongseong,nonsan_gyeryong,seocheon,seosan,taean,yesan", act);
+  add("regions.js", "활성 13곳(2026-12-26 당진 닫음 → 지도에 준비 중)", act === "asan,boryeong,buyeo,cheonan,cheongyang,geumsan,gongju,hongseong,nonsan_gyeryong,seocheon,seosan,taean,yesan", act);
   var ids = R.map(function (r) { return r.id; });
   add("regions.js", "ID 겹침 없음", ids.length === new Set(ids).size, "");
   var mapIds = Object.keys((window.CHUNGNAM_MAP || {}).regions || {}).sort().join(",");

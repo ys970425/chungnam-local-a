@@ -99,8 +99,8 @@
         // 9차 [4]: 판정 글자 그림(PERFECT!·GOOD·MISS·COMBO)
         if (kind === "perfect") { fx.ring(x, y, s.W / 5); fx.judge(x, y - 48, "perfect"); }
         else { fx.burst(x, y, 4); fx.judge(x, y - 48, "good"); }
-        if (combo > 0 && combo % 10 === 0) { fx.judge(s.W / 2, s.H * 0.35, "combo", combo); fx.shake(0.3); }
-        if (hits % 8 === 0) { cakes++; s.hudSet("cakes", "호두과자 " + cakes + "개", "good"); fx.burst(s.W / 2, s.H * 0.45, 10, "gold"); K.sfx("gold"); }
+        if (combo > 0 && combo % 10 === 0) { fx.judge(s.W / 2, s.H * 0.16, "combo", combo); fx.shake(0.3); }
+        if (hits % 8 === 0) { cakes++; s.hudSet("cakes", "호두과자 " + cakes + "개", "good"); K.sfx("gold"); }   // 12-26 선생님 의견: 가운데 반짝임 뺌
         K.sfx(kind === "perfect" ? "perfect" : "good");
       }
       s.hudSet("combo", "연속 " + combo);

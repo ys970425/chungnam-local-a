@@ -137,6 +137,15 @@
     };
     const shadow=[];
     function icon(v,id,x,y,d){
+      // 12-26 선생님 의견: 위 목록 그림 = 지금 사진에서 그 물건 자리를 가운데로 104×104(판 좌표) 오린 것. 사진 밖이면 안쪽으로 밂. 초급~고급 모두 같음
+      if(inPhoto()){
+        const ph=K.image("v13_hidden_scene"+(round+1));
+        if(ph?.ok){
+          const sx=ph.width/900,sy=ph.height/506,S=104;
+          const cx=clamp(SPOT[round][id][0]-S/2,0,900-S),cy=clamp(SPOT[round][id][1]-S/2,0,506-S);
+          v.c.drawImage(ph,cx*sx,cy*sy,S*sx,S*sy,x-d/2,y-d/2,d,d);return;
+        }
+      }
       const im=window.ASSET_MANIFEST.v13_hidden_items&&K.image("v13_hidden_items");
       if(lv<2)return art(v,"hidden_items",x,y,d,d,id);
       if(!im?.ok){v.box(x-d/2,y-d/2,d,d,"#122239");v.label("물건"+(id+1),x,y,17);return;}
