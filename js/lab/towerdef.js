@@ -118,19 +118,21 @@
         msg=o?.rank===3?"최고 단계예요":"엽전 "+cost+"개가 필요해요";hint=1.4;return;
       }
       money-=cost;
-      if(o)o.rank++;else tools[i]={kind:choice,rank:1,cool:0};
+      if(o){o.rank++;o.glow=g.t+.55;}
+      else tools[i]={kind:choice,rank:1,cool:0,glow:g.t+.55};
       sound(o?"level":"tap");
     }
     function begin(){wave++;remaining=4+wave;wait=.25;rest=0;sound("tick");}
     g.step=function(dt,k){
+      if(g.done)return;
       g.t+=dt;hint-=dt;
       const p=k.click;
       if(p){
         const y=(p.y-(H-fieldHeight())/2)*640/fieldHeight();
-        if(p.y>H*.815){
+        if(p.y>=H*.835&&p.y<=H*.965&&p.x>=5&&p.x<=895){
           const i=p.x>=750?3:Math.min(2,Math.floor(p.x/250));   // 12-25 밤: 도구 단추 3개(폭 240) + 출발(폭 140)
-          if(i===3){if(rest>0)begin();}
-          else if(i<3){choice=i;hint=0;sound("tap");}
+          if(i===3){if(rest>0&&Math.abs(p.x-825)<=70)begin();}
+          else if(Math.abs(p.x-(125+250*i))<=120){choice=i;hint=0;sound("tap");}
         }else sites.forEach(([x,b],i)=>{if(Math.hypot(p.x-x,y-b)<62)build(i);});
       }
       if(rest>0){
@@ -249,4 +251,37 @@
     g.draw=function(v){H=v.h;live=true;draw(v);};
     return g;
   });
+  const start=MissionTemplates.lab_towerdef;
+  MissionTemplates.lab_towerdef=function(api,cfg){
+    start(api,cfg);
+    const canvas=api.area.querySelector(".kit-canvas");
+    const press=canvas.onpointerdown,cancel=canvas.onpointercancel;
+    let owner=null;
+    canvas.onpointercancel=null;
+    canvas.onpointermove=null;
+    canvas.onpointerdown=function(e){
+      if(owner!==null||K.paused||document.hidden||e.button!==0)return;
+      press.call(canvas,e);
+      owner=e.pointerId;
+    };
+    canvas.addEventListener("pointerup",function(e){
+      if(e.pointerId===owner){owner=null;}
+    });
+    function reset(){
+      owner=null;
+      cancel.call(canvas);
+    }
+    function abort(e){if(e.pointerId===owner)reset();}
+    canvas.addEventListener("pointercancel",abort);
+    canvas.addEventListener("lostpointercapture",abort);
+    function key(e){
+      if(e.type==="keydown"&&(e.key==="Escape"||e.key==="p"||e.key==="P"||e.key==="ㅔ")){reset();return;}
+    }
+    function pauseClick(e){if(e.target.closest(".pause-btn, .pause-go"))reset();}
+    for(const [node,type,fn,capture] of [[document,"keydown",key,true],[document,"click",pauseClick,true],
+      [window,"blur",reset,false],[document,"visibilitychange",reset,false]]){
+      node.addEventListener(type,fn,capture);api.cleanup(()=>node.removeEventListener(type,fn,capture));
+    }
+    api.cleanup(reset);
+  };
 })(LabKit,MissionKit);
