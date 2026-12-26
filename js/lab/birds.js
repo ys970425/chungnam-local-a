@@ -104,6 +104,7 @@
     }
     const D=L.D.birds,goal=D.goal[lv],beat=70/(D.friends[lv]-1);
     const events=[],trail=[];
+    let joining=null;
     /* 12-25 [21] 피할 것 종류·수 늘림: 1 돌풍(아래) 2 먹구름(위) 3 갈매기 떼(위아래로 출렁) 4 풍선 다발(아래에서 떠오름) 5 갈대(바닥에만, 12-25 밤).
        뒤로 갈수록 친구 사이에 피할 것이 하나 더(초급은 절반 뒤부터, 중급은 6번째·고급은 4번째부터) */
     const FIRST=[Math.floor(D.friends[lv]/2),5,3][lv];
@@ -138,7 +139,11 @@
       const e=events[index];
       if(e&&g.t>=e.at){
         index++;bias=(rng()-.5)*.235;
-        const gap=Math.abs(y-yAt(e,e.at));
+        const eventY=yAt(e,e.at),gap=Math.abs(y-eventY);
+        if(!e.type&&gap<D.gap[lv]){
+          e.joined=true;
+          joining={t:g.t,y:eventY};
+        }
         if(!e.type){
           if(gap<D.gap[lv]){
             count++;chain++;flash=.7;feedback={t:g.t,text:"+1",color:"#fff08f"};sound("coin");
@@ -186,12 +191,16 @@
       const frame=Math.floor(g.t*8)%4;
       for(let i=count;i>0;i--){
         const j=Math.ceil(i/2);
-        art(v,"birds_flock",355-j*28,H*trail[Math.min(trail.length-1,6*j)]+(i%2?1:-1)*(39+j*3),45,34,(frame+i)%4);
+        const x=355-j*28,fy=H*trail[Math.min(trail.length-1,6*j)]+(i%2?1:-1)*(39+j*3);
+        const p=joining&&i===count?clamp((g.t-joining.t)/.52):1;
+        const blend=p*p*(3-2*p);
+        art(v,"birds_flock",355+(x-355)*blend,p<1?H*joining.y+(fy-H*joining.y)*blend:fy,
+          80-35*blend,61-27*blend,(frame+i)%4);
       }
       art(v,"birds_player",355,y*H,flash>0?103:89,68,frame);
       for(const e of events){
         const x=355+(e.at-g.t)*900*(D.speed[lv]+g.t*.0012);
-        if(x>1000||e.at<g.t)continue;
+        if(e.joined||x>1000||x<-128)continue;
         const ey=yAt(e,g.t)*H;
         if(e.type)obs(v,e.type,x,e.type===5?H*.95:ey,frame);   // 갈대는 바닥에 뿌리를 둠(하늘에 띄우지 않음)
         else art(v,"birds_flock",x,ey,80,61,frame);
